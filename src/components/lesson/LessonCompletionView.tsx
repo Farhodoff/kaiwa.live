@@ -72,7 +72,7 @@ export const LessonCompletionView: React.FC<LessonCompletionViewProps> = ({
         <div className="space-y-1 px-2">
           <div className="text-[11px] font-medium text-muted-foreground">Umumiy natija</div>
           <div className="text-lg font-bold tabular-nums text-primary">
-            {scoreData ? `${scoreData.score}/${scoreData.total}` : '—'}
+            {scoreData ? `${scoreData.score}/${scoreData.total} (${scoreData.percentage}%)` : '—'}
           </div>
         </div>
 
