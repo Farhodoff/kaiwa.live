@@ -316,18 +316,18 @@ a {
   .sidebar-navigation {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 10px 8px;
+    gap: 1px;
+    padding: 8px;
   }
   .app-sidebar-link {
     position: relative;
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    min-height: 40px;
-    gap: 12px;
-    padding: 8px 12px;
-    border-radius: 12px;
+    min-height: 38px;
+    gap: 11px;
+    padding: 7px 12px;
+    border-radius: 10px;
     color: hsl(var(--muted-foreground));
     font-size: 14px;
     line-height: 20px;
@@ -342,7 +342,7 @@ a {
   }
   .app-sidebar-link[data-active='true'] {
     color: hsl(var(--sidebar-accent));
-    background: hsl(var(--sidebar-accent) / 0.1);
+    background: hsl(var(--sidebar-accent) / 0.12);
     font-weight: 600;
   }
   .app-sidebar-link[data-active='true']::before {
@@ -350,8 +350,8 @@ a {
     position: absolute;
     left: 0;
     top: 50%;
-    width: 3px;
-    height: 22px;
+    width: 3.5px;
+    height: 20px;
     transform: translateY(-50%);
     border-radius: 0 8px 8px 0;
     background: currentColor;
@@ -363,15 +363,21 @@ a {
   }
   .study-page {
     background-image: radial-gradient(
-      ellipse 24rem 15rem at 100% 0%,
-      hsl(var(--primary) / 0.055),
+      ellipse 28rem 18rem at 100% 0%,
+      hsl(var(--primary) / 0.06),
       transparent 72%
     );
     background-repeat: no-repeat;
-    @apply mx-auto w-full max-w-6xl space-y-8 p-4 pb-28 md:p-8 md:pb-12 lg:p-10;
+    @apply mx-auto w-full max-w-6xl space-y-6 p-4 pb-28 sm:space-y-8 sm:p-6 sm:pb-32 md:p-8 md:pb-12 lg:p-10;
   }
   .study-panel {
-    @apply rounded-2xl border border-border bg-card p-5 sm:p-6;
+    @apply rounded-2xl border border-border/70 bg-card/90 p-5 shadow-xs sm:p-6;
+  }
+  .soft-card {
+    @apply rounded-xl border border-border/60 bg-card p-4 shadow-xs sm:rounded-2xl sm:p-6;
+  }
+  .pill-badge {
+    @apply inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-semibold;
   }
 }
 
