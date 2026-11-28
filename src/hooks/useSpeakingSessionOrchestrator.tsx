@@ -95,10 +95,6 @@ export function useSpeakingSessionOrchestrator({
   const startListeningRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    activeScenarioRef.current = activeScenario;
-  }, [activeScenario]);
-
-  useEffect(() => {
     chatHistoryRef.current = chatHistory;
   }, [chatHistory]);
 
@@ -200,6 +196,34 @@ export function useSpeakingSessionOrchestrator({
     onSpeakEnd: handleSpeakEnd,
     onSpeakError: handleSpeakError,
   });
+
+  // Phone background return and visibility synchronization
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const handleForegroundSync = () => {
+      if (document.visibilityState === 'visible' && isLiveSessionRef.current) {
+        unlockAudio();
+        if (
+          !isSpeakingRef.current &&
+          !isThinking &&
+          !isProcessingRef.current &&
+          !isMutedRef.current
+        ) {
+          startListeningRef.current?.();
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleForegroundSync);
+    window.addEventListener('focus', handleForegroundSync);
+    window.addEventListener('pageshow', handleForegroundSync);
+    return () => {
+      document.removeEventListener('visibilitychange', handleForegroundSync);
+      window.removeEventListener('focus', handleForegroundSync);
+      window.removeEventListener('pageshow', handleForegroundSync);
+    };
+  }, [unlockAudio, isThinking]);
 
   // Dynamically calibrate speech tempo based on Persona & JLPT Target Level
   useEffect(() => {

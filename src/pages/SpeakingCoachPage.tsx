@@ -293,8 +293,10 @@ const SpeakingCoachPage: React.FC = () => {
 
   // Leaving the page ends a session. Switching tabs or opening browser tools does not.
   useEffect(() => {
-    const handlePageHide = () => {
-      if (isLiveSessionRef.current) {
+    const handlePageHide = (e: Event) => {
+      // Only end session if page is actually unloading or navigating away, not on transient mobile backgrounding
+      const isPersisted = 'persisted' in e ? Boolean((e as PageTransitionEvent).persisted) : false;
+      if (isLiveSessionRef.current && !isPersisted) {
         endSessionAndSaveRef.current('pagehide');
       }
     };
