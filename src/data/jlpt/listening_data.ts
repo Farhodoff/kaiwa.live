@@ -31,6 +31,7 @@ export interface JlptListeningQuestion {
   correctAnswer: number; // index of options (0-indexed)
   explanationUzbek: string;
   tipUzbek?: string;
+  status?: 'draft' | 'review' | 'published';
 }
 
 export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
@@ -541,7 +542,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'point',
     titleUz: 'Dars qoldirish sababi',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_001.mp3',
     script:
       '女の学生と男の学生が話しています。男の学生はどうして昨日学校を休みましたか？\n女：山田くん、昨日はどうして休んだの？風邪？\n男：ううん、風邪じゃなくて。実は、自転車が途中で壊れちゃって、遅刻しそうだったから家に帰ったんだ。\n女：えー、それだけで休んだの？\n男：うん、テストもない日だったしね。',
     questionText: '男の学生はどうして昨日学校を休みましたか？',
@@ -612,7 +612,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'task',
     titleUz: 'Majlis hujjatlari nusxasi',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_002.mp3',
     script:
       '会社で女の人と男の人が話しています。男の人はまず何をコピーしますか？\n女：田中さん、会議の準備を手伝ってくれませんか？\n男：はい、何をしましょうか？\n女：まずこの企画書を10部コピーしてください。それからスケジュールの表もお願いします。\n男：わかりました。企画書ですね。',
     questionText: '男の人はまず何をコピーしますか？',
@@ -677,7 +676,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'task',
     titleUz: 'Kasalxonada birinchi qadam',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_003.mp3',
     script:
       '病院の受付で女の人と係の人が話しています。女の人はまずどこへ行きますか？\n係員：初診ですね。まずあちらの窓口で問診票を記入して出してください。その後、2階の内科の前でお待ちください。\n女：わかりました。問診票ですね。',
     questionText: '女の人はまず何をしますか？',
@@ -726,7 +724,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'quick',
     titleUz: "Boshliq topshirig'iga javob",
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_004.mp3',
     script:
       '会社で上司に書類の提出を頼まれました。何と答えますか？\n上司：佐藤さん、この報告書を今日中にまとめてもらえるかい？\nあなた：（　）',
     questionText: '質問を聞いて、何と答えますか？',
@@ -780,7 +777,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'point',
     titleUz: 'Dam olish kuni sayohati',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_005.mp3',
     script:
       '男の人と女の人が週末の予定について話しています。2人はどうして山に行くのをやめましたか？\n男：今週末、温泉に行こうか、山に登ろうか。\n女：山登りもいいけど、天気予報見たら土曜日も日曜日も雨が降るって言ってたよ。\n男：本当？雨の中の山道は滑って危ないから、今回は温泉旅館でのんびりしよう。\n女：そうだね、賛成！',
     questionText: '2人はどうして山に行くのをやめましたか？',
@@ -850,7 +846,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'task',
     titleUz: "Mehmonxona xonasidagi ko'rsatma",
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_006.mp3',
     script:
       'ホテルの部屋でフロントからの電話を聞いています。客はチェックアウトのとき鍵をどこに置きますか？\nフロント：お客様、明朝のチェックアウトについてご案内いたします。朝7時前はフロントが無人となりますので、ルームキーはお部屋のテーブルの上に置いたまま、ドアを閉めてご出発ください。\n客：わかりました。テーブルの上ですね。',
     questionText: '客は鍵をどこに置きますか？',
@@ -900,7 +895,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'quick',
     titleUz: "Uzr so'rash va kechirim",
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_007.mp3',
     script: '駅で人とぶつかってしまいました。何と言いますか？\nあなた：（　）',
     questionText: 'こんなとき、何と言いますか？',
     questionTextUz: 'Birov bilan turtilishib ketganda nima deyiladi?',
@@ -939,7 +933,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'summary',
     titleUz: 'Yangi taom xulosasi',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_008.mp3',
     script:
       'レストランで2人が新メニューについて話しています。2人はこの料理をどう思っていますか？\n男：この季節限定のスープ、すごく野菜の甘みが出ているね。\n女：本当！少し辛いけど、体の芯から温まる感じがして、冬にぴったりだわ。\n男：うん、また来週も食べに来たいね。',
     questionText: '2人はこの料理をどう評価していますか？',
@@ -1002,7 +995,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N4',
     type: 'task',
     titleUz: 'Chiqindilarni saralash',
-    audioUrl: '/audio/choukai/n4/shinkanzen_chokai_n4_CD-A_009.mp3',
     script:
       'アパートのゴミ捨て場で管理人と住人が話しています。ペットボトルはいつ出しますか？\n住人：すみません、このペットボトルの回収日は何曜日ですか？\n管理人：ペットボトルと缶は水曜日の朝8時までに出してください。月曜と木曜は燃えるゴミです。\n住人：わかりました。水曜日ですね。',
     questionText: 'ペットボトルは何曜日に出しますか？',
@@ -1055,7 +1047,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'quick',
     titleUz: 'Pochta qayerda?',
-    audioUrl: '/audio/choukai/n3/01 Track 1.mp3',
     script:
       '男の人が女の人に話しかけています。\n男：すみません、この近くに郵便局はありますか？\n女：あ、それなら、この道をまっすぐ行って、最初の角を右に曲がると左側にありますよ。',
     questionText: '郵便局はどこにありますか？',
@@ -1108,7 +1099,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'task',
     titleUz: 'Restoranda vazifa tartibi',
-    audioUrl: '/audio/choukai/n3/02 Track 2.mp3',
     script:
       'レストランで店長とアルバイトの人が話しています。アルバイトの人はこれから何をしますか？\n店長：鈴木さん、テーブルの片付け終わった？\n鈴木：はい、終わりました。次はお皿を洗いましょうか？\n店長：お皿は後でいいから、先に予約のお客様の席を奥の個室に準備しておいてくれる？もうすぐいらっしゃる時間だから。\n鈴木：かしこまりました。すぐ準備します。',
     questionText: '鈴木さんはこれから何をしますか？',
@@ -1174,7 +1164,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'point',
     titleUz: "Grant talablari o'zgarishi",
-    audioUrl: '/audio/choukai/n3/03 Track 3.mp3',
     script:
       '留学生センターで職員が説明しています。奨学金の申請条件で変更されたのは何ですか？\n職員：今年度から申請条件が一部変更されました。成績基準のGPA3.0以上という点は去年と同じですが、アルバイトの週当たり就業時間の上限が、これまでの28時間から20時間以内に制限されることになりました。',
     questionText: '奨学金の申請条件で新しく変更された点は何ですか？',
@@ -1221,7 +1210,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'task',
     titleUz: 'Bazm menyusi tanlovi',
-    audioUrl: '/audio/choukai/n3/04 Track 4.mp3',
     script:
       'オフィスで同僚2人が話しています。男性はこれから何を注文しますか？\n女：来週の歓迎会、お店の予約は済んだ？\n男：席は確保したんだけど、飲み放題のコースにするか料理だけのコースにするか迷っていて。\n女：みんなお酒好きだから、飲み放題付きのコースのほうが安心だよ。\n男：そうだね、じゃあそっちに変更しておくよ。',
     questionText: '男性はどのコースに変更して注文しますか？',
@@ -1291,7 +1279,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'summary',
     titleUz: "Masofaviy ishning ta'siri",
-    audioUrl: '/audio/choukai/n3/05 Track 5.mp3',
     script:
       'テレビでアナウンサーが在宅勤務の調査結果について話しています。調査で明らかになった最も大きなメリットは何ですか？\nアナウンサー：全国の社会人3000人を対象にした意識調査によりますと、テレワークの導入により、通勤による身体的・精神的ストレスが激減したと答えた人が全体の約7割に達し、業務効率化や家族との時間の増加を抑えて最大の利点として挙げられました。',
     questionText: '調査で明らかになった最大のメリットは何ですか？',
@@ -1339,7 +1326,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'point',
     titleUz: "Ko'chmas mulk ijarasi",
-    audioUrl: '/audio/choukai/n3/06 Track 6.mp3',
     script:
       '不動産屋で女性客と店員が話しています。女性がこの部屋を気に入った一番の理由は何ですか？\n店員：こちらのお部屋は、駅からは徒歩15分と少し離れていますが、南向きで日当たりが良く、何より周囲が閑静な住宅街で夜も大変静かです。\n客：駅近の物件も見ましたが、夜勤もあって昼間にぐっすり眠りたいので、この静かさが何より決め手になりますね。ここにします。',
     questionText: '女性がこの部屋に決めた一番の理由は何ですか？',
@@ -1395,7 +1381,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'quick',
     titleUz: 'Maslahatga minnatdorchilik',
-    audioUrl: '/audio/choukai/n3/07 Track 7.mp3',
     script: '先輩に仕事の相談に乗ってもらいました。別れ際に何と言いますか？\nあなた：（　）',
     questionText: 'こんなとき、何と言いますか？',
     questionTextUz:
@@ -1440,7 +1425,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'task',
     titleUz: "Ekskursiya yig'ilishi",
-    audioUrl: '/audio/choukai/n3/08 Track 8.mp3',
     script:
       'ツアーガイドが観光バスの中で案内しています。乗客はバスを降りた後、まず何をしますか？\nガイド：皆様、まもなく目的地の美術館に到着します。到着しましたら、まず入口前の広場で記念撮影を行います。その後、入場チケットをお配りして館内自由見学となります。集合時間は15時です。\n乗客：写真撮影が先なんだね。',
     questionText: '乗客はバスを降りた後、まず何をしますか？',
@@ -1495,7 +1479,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'summary',
     titleUz: 'Muzey qoidalari',
-    audioUrl: '/audio/choukai/n3/09 Track 9.mp3',
     script:
       '美術館の館内放送を聞いています。来館者に呼びかけている主な注意事項は何ですか？\nアナウンス：本日は特別展にご来館いただきありがとうございます。特別展示室内の作品はフラッシュ撮影および動画の撮影が固く禁じられております。また、他のお客様のご迷惑となりますので、携帯電話での通話はお控えください。',
     questionText: '館内放送の主な注意事項は何ですか？',
@@ -1541,7 +1524,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     level: 'N3',
     type: 'task',
     titleUz: "Dori ichish yo'riqnomasi",
-    audioUrl: '/audio/choukai/n3/10 Track 10.mp3',
     script:
       '薬局で薬剤師と患者が話しています。患者は食後すぐにどの薬を飲みますか？\n薬剤師：こちらの白い錠剤は毎食後30分以内に1錠お飲みください。そして、こちらの粉薬は胃を保護するものですので、食事の直後すぐにお飲みください。\n患者：食後すぐは粉薬ですね。わかりました。',
     questionText: '患者は食後すぐにどの薬を飲みますか？',
@@ -2516,7 +2498,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 57,
     level: 'N3',
     type: 'task',
-    audioUrl: '/audio/choukai/n3/11 Track 11.mp3',
     titleUz: "Yangi xodimlar yig'ilishiga tayyorgarlik",
     script:
       '会社で 先輩と 後輩が 新入社員研修の 準備について 話しています。後輩の 女性は 次に 何を しますか？\n先輩：研修の 会場、机の 配置は 終わった？\n女性：はい、グループワーク用に 4人掛けの 島を 5つ 作りました。\n先輩：ありがとう。じゃあ、参加者の 名札と 配布資料を 各机に 並べてくれる？\n女性：わかりました。あ、プロジェクターの 接続確認は もう 済んでいますか？\n先輩：あ、それは まだだ。僕が やっておくから、君は 名札と 資料の 準備を 急いでくれ。\n女性：承知しました！',
@@ -2544,7 +2525,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 58,
     level: 'N3',
     type: 'point',
-    audioUrl: '/audio/choukai/n3/12 Track 12.mp3',
     titleUz: 'Ish almashtirish sababi',
     script:
       '男の人と 女の人が 転職について 話しています。男の人が 転職を 決意した 一番の 理由は 何ですか？\n女：田中さん、来月で 退職されるそうですね。待遇に 不満でも あったんですか？\n男：いえ、給与や 福利厚生には 満足していました。残業も 少なかったですし。\n女：じゃあ、どうして？\n男：もっと 自分の スキルを 活かして、海外向けの 新規事業に 挑戦したかったんです。今の 会社では 国内事業が 中心で、希望の 部署に 空きが なくて。\n女：なるほど、キャリアアップの ための 前向きな 挑戦なんですね。',
@@ -2572,7 +2552,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 59,
     level: 'N3',
     type: 'quick',
-    audioUrl: '/audio/choukai/n3/13 Track 13.mp3',
     titleUz: 'Maslahatga minnatdorlik',
     script: '男：先輩、先日の アドバイスのおかげで、無事に プレゼンが 成功しました！',
     questionText: '先輩は 何と 答えますか？',
@@ -2598,7 +2577,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 60,
     level: 'N3',
     type: 'summary',
-    audioUrl: '/audio/choukai/n3/14 Track 14.mp3',
     titleUz: 'Qayta tiklanadigan energiya',
     script:
       '環境問題の セミナーで 講師が 話しています。\n講師：脱炭素社会の 実現に向けて、太陽光や 風力といった 再生可能エネルギーの 導入が 加速しています。しかし、天候によって 発電量が 変動するという 弱点があります。これを 解決するためには、大容量の 蓄電池技術の 開発と、地域間で 電力を 融通し合う 送電網の 強化が 不可欠です。',
@@ -2619,7 +2597,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 61,
     level: 'N3',
     type: 'point',
-    audioUrl: '/audio/choukai/n3/15 Track 15.mp3',
     titleUz: 'Sport zalini tanlash sababi',
     script:
       '女性二人が フィットネスクラブについて 話しています。二人が 最終的に Aジムを 選んだ 理由は 何ですか？\n女1：ジム、Bジムは プールが あるけど、駅から 徒歩15分で ちょっと 遠いよね。\n女2：そうだね。Aジムは プールは ないけど、駅直結で 24時間 営業だよ。\n女1：仕事帰りに 寄りやすいのが 一番だよね。月謝も Aジムの 方が 2000円 安いし。\n女2：決まり！じゃあ Aジムに 入会しよう。',
@@ -2647,7 +2624,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 62,
     level: 'N3',
     type: 'task',
-    audioUrl: '/audio/choukai/n3/16 Track 16.mp3',
     titleUz: 'Ijara shartnomasini yangilash',
     script:
       '不動産屋で 男の人と 店員が 話しています。男の人は いつまでに 更新手続きの 書類を 出さなければなりませんか？\n店員：マンションの 契約満了が 3月末日となっております。更新を ご希望の場合は、満了の 1ヶ月前までに 書類を ご返送いただく 必要が ございます。\n男：ということは、2月末日までに 必着ですね？\n店員：はい、その通りです。同封の 振込用紙での 更新料の お支払いも 同時に お願いいたします。\n男：わかりました。',
@@ -2669,7 +2645,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 63,
     level: 'N3',
     type: 'quick',
-    audioUrl: '/audio/choukai/n3/17 Track 17.mp3',
     titleUz: "Hamkasbdan yordam so'rash",
     script:
       '女：すみません、今 ちょっと 手が 離せないんですが、この 荷物を 運ぶのを 手伝っていただけませんか？',
@@ -2697,7 +2672,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 64,
     level: 'N3',
     type: 'summary',
-    audioUrl: '/audio/choukai/n3/18 Track 18.mp3',
     titleUz: "Ta'limda o'yinlashtirish (Gamification)",
     script:
       '教育関係の ラジオ番組を 聞いています。\n解説者：最近、語学学習アプリなどに ゲームの 要素を 取り入れる「ゲーミフィケーション」が 注目されています。経験値や バッジの 獲得、連続ログインの 記録などによって、学習者の モチベーションを 維持する 仕組みです。単調になりがちな 基礎学習を 楽しく 習慣化する上で、非常に 有効な 手法と 言えます。',
@@ -2725,7 +2699,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 65,
     level: 'N3',
     type: 'point',
-    audioUrl: '/audio/choukai/n3/19 Track 19.mp3',
     titleUz: "Kompaniya ekskursiyasi bekor bo'lishi",
     script:
       '社内放送を 聞いています。週末の 社員旅行が 延期になった 理由は 何ですか？\nアナウンス：社員の 皆様に ご連絡いたします。今週末に 予定されておりました 秋の 社員旅行ですが、大型の 台風が 接近しており、現地の 交通機関に 大幅な 乱れが 予想されるため、誠に 残念ながら 来月に 延期することとなりました。日程の 詳細は 追って ご連絡いたします。',
@@ -2752,7 +2725,6 @@ export const JLPT_LISTENING_QUESTIONS: JlptListeningQuestion[] = [
     id: 66,
     level: 'N3',
     type: 'quick',
-    audioUrl: '/audio/choukai/n3/20 Track 20.mp3',
     titleUz: 'Hamkasbga minnatdorchilik bildirish',
     script: '女：課長、お忙しいところ、わざわざ お越しいただき ありがとうございました。',
     questionText: '課長は 何と 答えますか？',
