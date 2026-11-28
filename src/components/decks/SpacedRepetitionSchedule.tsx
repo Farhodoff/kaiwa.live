@@ -20,7 +20,8 @@ import {
   FlashcardReviewForecastItem,
   SrsQueueSummary,
 } from '../../services/SpacedRepetitionEngine';
-import { isDue, Rating, Grade } from '../../utils/srs';
+import { isDue, isOverdue, Rating, Grade } from '../../utils/srs';
+import { MistakeVaultService } from '../../services/MistakeVaultService';
 import { toast } from '../../hooks/use-toast';
 import { Button } from '../ui/Button';
 import { useStudyData } from '../../context/StudyPlannerContext';
@@ -39,7 +40,7 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
 }) => {
   const navigate = useNavigate();
   const { language } = useLanguage();
-  const { refreshData } = useStudyData();
+  const { refreshData, subjects } = useStudyData();
   const [lessonReviews, setLessonReviews] = useState<LessonReviewItem[]>([]);
   const [lessonFilter, setLessonFilter] = useState<'all' | 'due' | 'upcoming'>('all');
   const [isSyncingTasks, setIsSyncingTasks] = useState(false);
@@ -59,6 +60,59 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
   const queueSummary: SrsQueueSummary = useMemo(() => {
     return SpacedRepetitionEngine.getFlashcardQueueSummary(flashcards);
   }, [flashcards]);
+
+  // Category-specific Breakdown for Kanji, Lug'at, and Xato savollar
+  const categoryStats = useMemo(() => {
+    const kanjiCards: Flashcard[] = [];
+    const vocabCards: Flashcard[] = [];
+    const mistakeCards: Flashcard[] = [];
+
+    const subjectMap = new Map<string, string>();
+    subjects?.forEach((s) => subjectMap.set(s.id, s.name.toLowerCase()));
+
+    for (const card of flashcards) {
+      if (card.deletedAt) continue;
+      const front = card.front || '';
+      const subjectName = subjectMap.get(card.subjectId) || '';
+
+      if (front.includes('XATO TAHLILI') || front.includes('❓ Savol:')) {
+        mistakeCards.push(card);
+      } else if (
+        subjectName.includes('kanji') ||
+        (front.length <= 2 && /^[\u4e00-\u9faf]+$/.test(front.trim())) ||
+        front.includes('Kanji Master') ||
+        card.back?.includes("Kun'yomi")
+      ) {
+        kanjiCards.push(card);
+      } else {
+        vocabCards.push(card);
+      }
+    }
+
+    const mistakeVaultStats = MistakeVaultService.getStats(userId);
+
+    return {
+      kanji: {
+        total: kanjiCards.length,
+        dueToday: kanjiCards.filter((c) => isDue(c) && !isOverdue(c)).length,
+        overdue: kanjiCards.filter((c) => isOverdue(c)).length,
+        newCards: kanjiCards.filter((c) => (c.repetitions ?? 0) === 0).length,
+      },
+      vocab: {
+        total: vocabCards.length,
+        dueToday: vocabCards.filter((c) => isDue(c) && !isOverdue(c)).length,
+        overdue: vocabCards.filter((c) => isOverdue(c)).length,
+        newCards: vocabCards.filter((c) => (c.repetitions ?? 0) === 0).length,
+      },
+      mistakes: {
+        total: mistakeCards.length + mistakeVaultStats.unresolved,
+        dueToday: mistakeCards.filter((c) => isDue(c)).length + mistakeVaultStats.unresolved,
+        vaultUnresolved: mistakeVaultStats.unresolved,
+        vaultMastered: mistakeVaultStats.mastered,
+        flashcardsCount: mistakeCards.length,
+      },
+    };
+  }, [flashcards, subjects, userId]);
 
   const availableReviewCount = flashcards.filter((card) => !card.deletedAt && isDue(card)).length;
   const hasReviewedCards = flashcards.some(
@@ -227,6 +281,125 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
             <p className="mt-1 text-xs text-muted-foreground">
               {hasReviewedCards ? 'Taxminiy ko‘rsatkich' : 'Hali baholanmagan'}
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ======================================================== */}
+      {/* 1.5. CATEGORY BREAKDOWN: KANJI, LUG'AT & XATO SAVOLLAR   */}
+      {/* ======================================================== */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Layers size={18} className="text-primary" />
+            <h3 className="text-lg font-black tracking-tight text-foreground">
+              {language === 'uz' ? 'Yo‘nalishlar bo‘yicha statistika' : 'カテゴリー別統計'}
+            </h3>
+          </div>
+          <span className="text-xs text-muted-foreground">Kanji, Lug‘at va Xato savollar</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {/* Kanji */}
+          <div className="flex flex-col justify-between rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/10 via-card to-card p-4 transition-all hover:border-indigo-500/40">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                  🈁 Kanji (Hierogliflar)
+                </span>
+                <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-black text-indigo-600 dark:text-indigo-400">
+                  {categoryStats.kanji.total} ta
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Bugun</div>
+                  <div className="text-lg font-black text-amber-500">
+                    {categoryStats.kanji.dueToday}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Kechikkan</div>
+                  <div className="text-lg font-black text-rose-500">
+                    {categoryStats.kanji.overdue}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Yangi</div>
+                  <div className="text-lg font-black text-sky-500">
+                    {categoryStats.kanji.newCards}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Vocab */}
+          <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-card to-card p-4 transition-all hover:border-emerald-500/40">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                  📖 Lug‘at (So‘zlar)
+                </span>
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-black text-emerald-600 dark:text-emerald-400">
+                  {categoryStats.vocab.total} ta
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Bugun</div>
+                  <div className="text-lg font-black text-amber-500">
+                    {categoryStats.vocab.dueToday}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Kechikkan</div>
+                  <div className="text-lg font-black text-rose-500">
+                    {categoryStats.vocab.overdue}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Yangi</div>
+                  <div className="text-lg font-black text-sky-500">
+                    {categoryStats.vocab.newCards}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mistakes */}
+          <div className="flex flex-col justify-between rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-card p-4 transition-all hover:border-amber-500/40">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                  ⚠️ Xato savollar
+                </span>
+                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-black text-amber-600 dark:text-amber-400">
+                  {categoryStats.mistakes.total} ta
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Kutilmoqda</div>
+                  <div className="text-lg font-black text-amber-500">
+                    {categoryStats.mistakes.vaultUnresolved}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">O‘zlashtirildi</div>
+                  <div className="text-lg font-black text-emerald-500">
+                    {categoryStats.mistakes.vaultMastered}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-background/50 p-2">
+                  <div className="text-[11px] text-muted-foreground">Fleshkartada</div>
+                  <div className="text-lg font-black text-purple-500">
+                    {categoryStats.mistakes.flashcardsCount}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
