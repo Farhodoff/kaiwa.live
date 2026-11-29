@@ -12,6 +12,7 @@ export interface JlptGrammarItem {
     romaji: string;
     uz: string;
   }[];
+  status?: 'draft' | 'review' | 'published';
 }
 
 export interface JlptKanjiItem {
@@ -27,6 +28,7 @@ export interface JlptKanjiItem {
     reading: string;
     meaning: string;
   }[];
+  status?: 'draft' | 'review' | 'published';
 }
 
 export type { JlptVocabItem } from './jlptVocabData';

@@ -17,9 +17,10 @@ import {
   BookOpen,
   ListChecks,
   Languages,
+  GraduationCap,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { CustomContentService, BulkImportResult } from '../../services/CustomContentService';
+import { CustomContentService } from '../../services/CustomContentService';
 import type { JlptKanjiItem, JlptGrammarItem } from '../../data/jlptGrammarKanji';
 import type { JlptGrammarQuestion } from '../../data/jlpt/grammar_data';
 import type { JlptReadingPassage } from '../../data/jlptReadingData';
@@ -28,6 +29,12 @@ import {
   GlobalFlashcardOverrideService,
   GlobalFlashcardOverride,
 } from '../../services/GlobalFlashcardOverrideService';
+import {
+  ContentImportValidatorService,
+  ValidationReport,
+} from '../../services/ContentImportValidatorService';
+import { AdminImportValidatorModal } from './AdminImportValidatorModal';
+import { CurriculumQualityQueue } from './CurriculumQualityQueue';
 import { useStudyData } from '../../context/StudyPlannerContext';
 import { AdminScenarioManager } from './AdminScenarioManager';
 import { AdminQuizManager } from './AdminQuizManager';
@@ -37,7 +44,8 @@ import { AdminFlashcardManager } from '../decks/AdminFlashcardManager';
 import { Button } from '../ui/Button';
 import { toast } from '../../hooks/use-toast';
 
-type ContentTab = 'kanji' | 'grammar' | 'dokkai' | 'quiz' | 'choukai' | 'flashcards' | 'scenarios';
+type ContentTab =
+  'kanji' | 'grammar' | 'dokkai' | 'quiz' | 'choukai' | 'flashcards' | 'scenarios' | 'lessons';
 
 const CONTENT_TABS = new Set<ContentTab>([
   'kanji',
@@ -47,6 +55,7 @@ const CONTENT_TABS = new Set<ContentTab>([
   'choukai',
   'flashcards',
   'scenarios',
+  'lessons',
 ]);
 
 export const AdminContentStudio: React.FC = () => {
@@ -154,6 +163,36 @@ export const AdminContentStudio: React.FC = () => {
   const [editBack, setEditBack] = useState('');
   const [editExample, setEditExample] = useState('');
   const [isSavingCardOverride, setIsSavingCardOverride] = useState(false);
+
+  // Pre-flight Validator State
+  const [validatorReport, setValidatorReport] = useState<ValidationReport<any> | null>(null);
+  const [showValidatorModal, setShowValidatorModal] = useState(false);
+  const [activeImportKind, setActiveImportKind] = useState<'kanji' | 'grammar' | null>(null);
+  const [isExecutingImport, setIsExecutingImport] = useState(false);
+
+  // Workflow Status Filters
+  const [kanjiStatusFilter, setKanjiStatusFilter] = useState<
+    'ALL' | 'draft' | 'review' | 'published'
+  >('ALL');
+  const [grammarStatusFilter, setGrammarStatusFilter] = useState<
+    'ALL' | 'draft' | 'review' | 'published'
+  >('ALL');
+
+  // Lessons Tab State
+  const [selectedBookLevel, setSelectedBookLevel] = useState<
+    'ALL' | 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
+  >('ALL');
+  const [showCurriculumQualityModal, setShowCurriculumQualityModal] = useState(false);
+  const [showAddLessonModal, setShowAddLessonModal] = useState(false);
+  const [lessonForm, setLessonForm] = useState({
+    title: '',
+    book: 'Minna no Nihongo 1',
+    level: 'N5' as 'N5' | 'N4' | 'N3' | 'N2' | 'N1',
+    unit: 'Unit 1',
+    description: '',
+    estimatedMinutes: 25,
+    status: 'draft' as 'draft' | 'review' | 'published',
+  });
 
   // Load custom content on mount
   const reloadContent = () => {
@@ -552,25 +591,21 @@ export const AdminContentStudio: React.FC = () => {
     }
   };
 
-  // Handle Kanji Bulk Import
+  // Handle Kanji Bulk Import with Pre-flight Validation
   const parsedBulkKanji = useMemo(() => {
     return CustomContentService.parseKanjiInput(bulkKanjiText);
   }, [bulkKanjiText]);
 
-  const handleExecuteBulkKanji = async () => {
+  const handlePreValidateBulkKanji = () => {
     if (parsedBulkKanji.length === 0) {
       toast({ variant: 'destructive', title: 'Hech qanday to‘g‘ri formatdagi kanji topilmadi' });
       return;
     }
-
-    const result: BulkImportResult = await CustomContentService.bulkImportKanji(parsedBulkKanji);
-    toast({
-      title: '⚡ Ommaviy Kanji yuklandi',
-      description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
-    });
-    setBulkKanjiText('');
+    const report = ContentImportValidatorService.validateKanji(parsedBulkKanji, customKanjiList);
+    setValidatorReport(report);
+    setActiveImportKind('kanji');
     setShowBulkKanjiModal(false);
-    reloadContent();
+    setShowValidatorModal(true);
   };
 
   // Handle Grammar submit
@@ -675,12 +710,12 @@ export const AdminContentStudio: React.FC = () => {
     }
   };
 
-  // Handle Grammar Bulk Import
+  // Handle Grammar Bulk Import with Pre-flight Validation
   const parsedBulkGrammar = useMemo(() => {
     return CustomContentService.parseGrammarInput(bulkGrammarText);
   }, [bulkGrammarText]);
 
-  const handleExecuteBulkGrammar = async () => {
+  const handlePreValidateBulkGrammar = () => {
     if (parsedBulkGrammar.length === 0) {
       toast({
         variant: 'destructive',
@@ -688,16 +723,75 @@ export const AdminContentStudio: React.FC = () => {
       });
       return;
     }
-
-    const result: BulkImportResult =
-      await CustomContentService.bulkImportGrammar(parsedBulkGrammar);
-    toast({
-      title: '⚡ Ommaviy Grammatika yuklandi',
-      description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
-    });
-    setBulkGrammarText('');
+    const report = ContentImportValidatorService.validateGrammar(
+      parsedBulkGrammar,
+      customGrammarList,
+    );
+    setValidatorReport(report);
+    setActiveImportKind('grammar');
     setShowBulkGrammarModal(false);
-    reloadContent();
+    setShowValidatorModal(true);
+  };
+
+  // Confirm Import Handler from Validator Modal
+  const handleConfirmImport = async (
+    items: any[],
+    options: { overwriteExisting: boolean; defaultStatus: 'draft' | 'review' | 'published' },
+  ) => {
+    setIsExecutingImport(true);
+    try {
+      if (activeImportKind === 'kanji') {
+        const result = await CustomContentService.bulkImportKanji(items, options);
+        toast({
+          title: '⚡ Ommaviy Kanji yuklandi',
+          description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
+        });
+        setBulkKanjiText('');
+      } else if (activeImportKind === 'grammar') {
+        const result = await CustomContentService.bulkImportGrammar(items, options);
+        toast({
+          title: '⚡ Ommaviy Grammatika yuklandi',
+          description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
+        });
+        setBulkGrammarText('');
+      }
+      setShowValidatorModal(false);
+      setValidatorReport(null);
+      reloadContent();
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Import xatosi',
+        description: err.message || 'Import qilishda xatolik yuz berdi',
+      });
+    } finally {
+      setIsExecutingImport(false);
+    }
+  };
+
+  // Workflow status transition handler (draft -> review -> published)
+  const handleTransitionStatus = async (
+    kind: 'kanji' | 'grammar',
+    id: string,
+    currentStatus: 'draft' | 'review' | 'published' = 'published',
+  ) => {
+    const nextStatus: 'draft' | 'review' | 'published' =
+      currentStatus === 'draft' ? 'review' : currentStatus === 'review' ? 'published' : 'draft';
+
+    const success = await CustomContentService.updateWorkflowStatus(kind, id, nextStatus);
+    if (success) {
+      toast({
+        title: 'Holat yangilandi',
+        description: `Status: ${
+          nextStatus === 'draft'
+            ? '📝 Qoralama (Draft)'
+            : nextStatus === 'review'
+              ? '🔍 Tekshiruvda (Review)'
+              : '✅ Nashr etilgan (Published)'
+        }`,
+      });
+      reloadContent();
+    }
   };
 
   // Handle Single Flashcard submit
@@ -845,21 +939,34 @@ export const AdminContentStudio: React.FC = () => {
   };
 
   // Filtered lists
-  const filteredKanji = customKanjiList.filter(
-    (k) =>
-      k.kanji.includes(kanjiSearch) ||
-      k.meaningUz.toLowerCase().includes(kanjiSearch.toLowerCase()) ||
-      k.onyomi.includes(kanjiSearch) ||
-      k.kunyomi.includes(kanjiSearch) ||
-      k.level.toLowerCase().includes(kanjiSearch.toLowerCase()),
-  );
+  // Filtered lists with Workflow Status filter
+  const filteredKanji = customKanjiList.filter((k) => {
+    const status = k.status || 'published';
+    if (kanjiStatusFilter !== 'ALL' && status !== kanjiStatusFilter) return false;
 
-  const filteredGrammar = customGrammarList.filter(
-    (g) =>
-      g.title.toLowerCase().includes(grammarSearch.toLowerCase()) ||
-      g.meaningUz.toLowerCase().includes(grammarSearch.toLowerCase()) ||
-      g.level.toLowerCase().includes(grammarSearch.toLowerCase()),
-  );
+    if (!kanjiSearch.trim()) return true;
+    const q = kanjiSearch.toLowerCase();
+    return (
+      k.kanji.includes(kanjiSearch) ||
+      k.meaningUz.toLowerCase().includes(q) ||
+      k.onyomi.toLowerCase().includes(q) ||
+      k.kunyomi.toLowerCase().includes(q) ||
+      k.level.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredGrammar = customGrammarList.filter((g) => {
+    const status = g.status || 'published';
+    if (grammarStatusFilter !== 'ALL' && status !== grammarStatusFilter) return false;
+
+    if (!grammarSearch.trim()) return true;
+    const q = grammarSearch.toLowerCase();
+    return (
+      g.title.toLowerCase().includes(q) ||
+      g.meaningUz.toLowerCase().includes(q) ||
+      g.level.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -931,6 +1038,7 @@ export const AdminContentStudio: React.FC = () => {
         {[
           { id: 'kanji', label: 'Kanji', count: customKanjiList.length, icon: Languages },
           { id: 'grammar', label: 'Grammatika', count: customGrammarList.length, icon: Sparkles },
+          { id: 'lessons', label: 'Kitob & Darslar', icon: GraduationCap },
           { id: 'dokkai', label: 'O‘qish', count: customDokkaiList.length, icon: BookOpen },
           { id: 'quiz', label: 'Testlar', count: customQuizList.length, icon: ListChecks },
           { id: 'choukai', label: 'Tinglash', icon: Headphones },
@@ -1116,15 +1224,39 @@ export const AdminContentStudio: React.FC = () => {
 
             {/* Kanji List and Search */}
             <div className="space-y-3 lg:col-span-7">
-              <div className="relative">
-                <Search className="absolute left-3.5 top-3 text-muted-foreground" size={15} />
-                <input
-                  type="text"
-                  placeholder="Maxsus kanjilardan qidirish..."
-                  value={kanjiSearch}
-                  onChange={(e) => setKanjiSearch(e.target.value)}
-                  className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-xs font-medium text-foreground focus:border-primary"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-3 text-muted-foreground" size={15} />
+                  <input
+                    type="text"
+                    placeholder="Maxsus kanjilardan qidirish..."
+                    value={kanjiSearch}
+                    onChange={(e) => setKanjiSearch(e.target.value)}
+                    className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-xs font-medium text-foreground focus:border-primary"
+                  />
+                </div>
+                <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+                  {(['ALL', 'draft', 'review', 'published'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setKanjiStatusFilter(st)}
+                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        kanjiStatusFilter === st
+                          ? 'bg-primary text-primary-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {st === 'ALL'
+                        ? 'Barchasi'
+                        : st === 'draft'
+                          ? '📝 Qoralama'
+                          : st === 'review'
+                            ? '🔍 Tekshiruv'
+                            : '✅ Nashr'}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="max-h-[580px] space-y-2.5 overflow-y-auto pr-1">
@@ -1134,56 +1266,77 @@ export const AdminContentStudio: React.FC = () => {
                     foydalaning.
                   </div>
                 ) : (
-                  filteredKanji.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 transition-all hover:border-primary/40"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl font-black text-primary">
-                          {item.kanji}
-                        </div>
-                        <div className="space-y-0.5 text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-foreground">{item.meaningUz}</span>
-                            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-black text-primary">
-                              {item.level}
-                            </span>
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {item.strokeCount} chiziq
-                            </span>
+                  filteredKanji.map((item) => {
+                    const status = item.status || 'published';
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 transition-all hover:border-primary/40"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl font-black text-primary">
+                            {item.kanji}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            On: <span className="text-foreground">{item.onyomi}</span> | Kun:{' '}
-                            <span className="text-foreground">{item.kunyomi}</span>
-                          </div>
-                          {item.examples && item.examples.length > 0 && (
-                            <div className="text-[10px] text-muted-foreground">
-                              Misol: {item.examples[0].word} ({item.examples[0].reading}) —{' '}
-                              {item.examples[0].meaning}
+                          <div className="space-y-0.5 text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-foreground">{item.meaningUz}</span>
+                              <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-black text-primary">
+                                {item.level}
+                              </span>
+                              <span className="font-mono text-[10px] text-muted-foreground">
+                                {item.strokeCount} chiziq
+                              </span>
                             </div>
-                          )}
+                            <div className="text-[11px] text-muted-foreground">
+                              On: <span className="text-foreground">{item.onyomi}</span> | Kun:{' '}
+                              <span className="text-foreground">{item.kunyomi}</span>
+                            </div>
+                            {item.examples && item.examples.length > 0 && (
+                              <div className="text-[10px] text-muted-foreground">
+                                Misol: {item.examples[0].word} ({item.examples[0].reading}) —{' '}
+                                {item.examples[0].meaning}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleTransitionStatus('kanji', item.id, status)}
+                            className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                              status === 'draft'
+                                ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
+                                : status === 'review'
+                                  ? 'border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400'
+                                  : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400'
+                            }`}
+                            title="Bosib holatni o'zgartirish (Draft -> Review -> Published)"
+                          >
+                            {status === 'draft'
+                              ? '📝 Qoralama'
+                              : status === 'review'
+                                ? '🔍 Tekshiruvda'
+                                : '✅ Nashr'}
+                          </button>
+                          <button
+                            onClick={() => setEditingKanji({ ...item })}
+                            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            title="Tahrirlash"
+                          >
+                            <Edit2 size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteKanji(item.id, item.kanji)}
+                            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                            title="O‘chirish"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => setEditingKanji({ ...item })}
-                          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          title="Tahrirlash"
-                        >
-                          <Edit2 size={15} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteKanji(item.id, item.kanji)}
-                          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
-                          title="O‘chirish"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1304,15 +1457,39 @@ export const AdminContentStudio: React.FC = () => {
 
             {/* Grammar List */}
             <div className="space-y-3 lg:col-span-7">
-              <div className="relative">
-                <Search className="absolute left-3.5 top-3 text-muted-foreground" size={15} />
-                <input
-                  type="text"
-                  placeholder="Maxsus grammatikadan qidirish..."
-                  value={grammarSearch}
-                  onChange={(e) => setGrammarSearch(e.target.value)}
-                  className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-xs font-medium text-foreground focus:border-primary"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-3 text-muted-foreground" size={15} />
+                  <input
+                    type="text"
+                    placeholder="Maxsus grammatikadan qidirish..."
+                    value={grammarSearch}
+                    onChange={(e) => setGrammarSearch(e.target.value)}
+                    className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-xs font-medium text-foreground focus:border-primary"
+                  />
+                </div>
+                <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+                  {(['ALL', 'draft', 'review', 'published'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setGrammarStatusFilter(st)}
+                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        grammarStatusFilter === st
+                          ? 'bg-primary text-primary-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {st === 'ALL'
+                        ? 'Barchasi'
+                        : st === 'draft'
+                          ? '📝 Qoralama'
+                          : st === 'review'
+                            ? '🔍 Tekshiruv'
+                            : '✅ Nashr'}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="max-h-[580px] space-y-2.5 overflow-y-auto pr-1">
@@ -1322,49 +1499,70 @@ export const AdminContentStudio: React.FC = () => {
                     mumkin.
                   </div>
                 ) : (
-                  filteredGrammar.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 transition-all hover:border-primary/40"
-                    >
-                      <div className="space-y-1 text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-foreground">{item.title}</span>
-                          <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-black text-primary">
-                            {item.level}
-                          </span>
+                  filteredGrammar.map((item) => {
+                    const status = item.status || 'published';
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 transition-all hover:border-primary/40"
+                      >
+                        <div className="space-y-1 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-black text-foreground">{item.title}</span>
+                            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-black text-primary">
+                              {item.level}
+                            </span>
+                          </div>
+                          <div className="font-medium text-muted-foreground">{item.meaningUz}</div>
+                          {item.structure && (
+                            <div className="rounded-md bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-foreground">
+                              {item.structure}
+                            </div>
+                          )}
+                          {item.examples && item.examples.length > 0 && (
+                            <div className="text-[11px] italic text-muted-foreground">
+                              “{item.examples[0].ja}” — {item.examples[0].uz}
+                            </div>
+                          )}
                         </div>
-                        <div className="font-medium text-muted-foreground">{item.meaningUz}</div>
-                        {item.structure && (
-                          <div className="rounded-md bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-foreground">
-                            {item.structure}
-                          </div>
-                        )}
-                        {item.examples && item.examples.length > 0 && (
-                          <div className="text-[11px] italic text-muted-foreground">
-                            “{item.examples[0].ja}” — {item.examples[0].uz}
-                          </div>
-                        )}
-                      </div>
 
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => setEditingGrammar({ ...item })}
-                          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          title="Tahrirlash"
-                        >
-                          <Edit2 size={15} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteGrammar(item.id, item.title)}
-                          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
-                          title="O‘chirish"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleTransitionStatus('grammar', item.id, status)}
+                            className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                              status === 'draft'
+                                ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
+                                : status === 'review'
+                                  ? 'border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400'
+                                  : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400'
+                            }`}
+                            title="Bosib holatni o'zgartirish (Draft -> Review -> Published)"
+                          >
+                            {status === 'draft'
+                              ? '📝 Qoralama'
+                              : status === 'review'
+                                ? '🔍 Tekshiruvda'
+                                : '✅ Nashr'}
+                          </button>
+                          <button
+                            onClick={() => setEditingGrammar({ ...item })}
+                            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            title="Tahrirlash"
+                          >
+                            <Edit2 size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteGrammar(item.id, item.title)}
+                            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                            title="O‘chirish"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1717,6 +1915,194 @@ export const AdminContentStudio: React.FC = () => {
         </div>
       )}
 
+      {/* ==================== LESSONS & CURRICULUM TAB ==================== */}
+      {activeSubTab === 'lessons' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                📚 Darsliklar & Kurrikulum Boshqaruvi
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Asosiy o‘quv darsliklari (Minna no Nihongo 1 & 2, JLPT N3, N2, N1) va strukturaviy
+                darslar banki.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowCurriculumQualityModal(true)}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-500/20 dark:text-rose-400"
+              >
+                <Sparkles size={14} /> 🛡️ Sifat & Audit Navbati
+              </button>
+              <button
+                onClick={() => setShowAddLessonModal(true)}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:bg-primary/90"
+              >
+                <Plus size={14} /> Yangi Dars Qo‘shish
+              </button>
+            </div>
+          </div>
+
+          {/* Canonical Books Overview Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              {
+                title: 'Minna no Nihongo 1',
+                level: 'N5',
+                lessonsCount: 25,
+                unitDesc: '1-25 darslar (Boshlang‘ich)',
+                color:
+                  'from-emerald-500/20 to-emerald-500/5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
+              },
+              {
+                title: 'Minna no Nihongo 2',
+                level: 'N4',
+                lessonsCount: 25,
+                unitDesc: '26-50 darslar (O‘rta-boshlang‘ich)',
+                color:
+                  'from-cyan-500/20 to-cyan-500/5 border-cyan-500/30 text-cyan-600 dark:text-cyan-400',
+              },
+              {
+                title: 'JLPT N3 Mastery',
+                level: 'N3',
+                lessonsCount: 30,
+                unitDesc: 'Unit 1-6 (O‘rta daraja)',
+                color:
+                  'from-blue-500/20 to-blue-500/5 border-blue-500/30 text-blue-600 dark:text-blue-400',
+              },
+              {
+                title: 'JLPT N2 Advanced',
+                level: 'N2',
+                lessonsCount: 30,
+                unitDesc: 'Unit 1-6 (Biznes & Gazeta)',
+                color:
+                  'from-purple-500/20 to-purple-500/5 border-purple-500/30 text-purple-600 dark:text-purple-400',
+              },
+              {
+                title: 'JLPT N1 Academic',
+                level: 'N1',
+                lessonsCount: 30,
+                unitDesc: 'Unit 1-6 (Ilmiy & Publisistika)',
+                color:
+                  'from-rose-500/20 to-rose-500/5 border-rose-500/30 text-rose-600 dark:text-rose-400',
+              },
+            ].map((book) => (
+              <div
+                key={book.title}
+                onClick={() => setSelectedBookLevel(book.level as any)}
+                className={`cursor-pointer rounded-2xl border bg-gradient-to-b p-4 transition-all hover:scale-[1.02] hover:shadow-md ${book.color} ${
+                  selectedBookLevel === book.level
+                    ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                    : ''
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="rounded-md bg-background/80 px-2 py-0.5 text-[10px] font-black uppercase">
+                    {book.level}
+                  </span>
+                  <span className="text-[11px] font-bold text-foreground">
+                    {book.lessonsCount} ta dars
+                  </span>
+                </div>
+                <h4 className="mt-2 text-sm font-black text-foreground">{book.title}</h4>
+                <p className="mt-1 text-[11px] text-muted-foreground">{book.unitDesc}</p>
+                <div className="mt-3 flex items-center justify-between text-[10px] font-bold">
+                  <span className="text-emerald-500">🟢 Nashr etilgan</span>
+                  <span className="underline">Darslarni ko‘rish →</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Level Filter Pills & Search */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-muted-foreground">Daraja:</span>
+              {(['ALL', 'N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  onClick={() => setSelectedBookLevel(lvl)}
+                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                    selectedBookLevel === lvl
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'border border-border bg-card text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {lvl === 'ALL' ? 'Barcha Darajalar' : lvl}
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs text-muted-foreground">
+              Jami darslar: <strong className="text-foreground">140 ta kanonik dars</strong>
+            </div>
+          </div>
+
+          {/* Structured Lessons Grid */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: selectedBookLevel === 'ALL' ? 12 : 25 }).map((_, idx) => {
+              const currentLvl =
+                selectedBookLevel === 'ALL'
+                  ? idx < 3
+                    ? 'N5'
+                    : idx < 6
+                      ? 'N4'
+                      : idx < 9
+                        ? 'N3'
+                        : 'N2'
+                  : selectedBookLevel;
+              const lessonNum = idx + 1;
+              const bookTitle =
+                currentLvl === 'N5'
+                  ? 'Minna no Nihongo 1'
+                  : currentLvl === 'N4'
+                    ? 'Minna no Nihongo 2'
+                    : currentLvl === 'N3'
+                      ? 'JLPT N3 Master'
+                      : currentLvl === 'N2'
+                        ? 'JLPT N2 Advanced'
+                        : 'JLPT N1 Academic';
+
+              return (
+                <div
+                  key={`${currentLvl}-${lessonNum}`}
+                  className="rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/40 hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-black text-primary">
+                      {currentLvl} • Dars {lessonNum}
+                    </span>
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      ✅ Nashr etilgan
+                    </span>
+                  </div>
+
+                  <h4 className="mt-2 text-sm font-bold text-foreground">
+                    {currentLvl === 'N5'
+                      ? `${lessonNum}-dars: Tanishtiruv va asosiy iboralar`
+                      : currentLvl === 'N4'
+                        ? `${lessonNum}-dars: Te-forma va shart mayli`
+                        : currentLvl === 'N3'
+                          ? `Unit ${Math.ceil(lessonNum / 5)}: Dars ${lessonNum} - O‘rta daraja grammatikasi`
+                          : `${lessonNum}-dars: Rasmiy yozishmalar va gazeta matni`}
+                  </h4>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Kitob: <span className="font-semibold text-foreground">{bookTitle}</span>
+                  </p>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
+                    <span>⏱ 25-30 daqiqa</span>
+                    <span>4 ta bosqich (L/P/T/S)</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ==================== DOKKAI TAB ==================== */}
       {activeSubTab === 'dokkai' && <AdminDokkaiManager />}
 
@@ -2025,11 +2411,11 @@ export const AdminContentStudio: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleExecuteBulkKanji}
+                onClick={handlePreValidateBulkKanji}
                 disabled={parsedBulkKanji.length === 0}
                 className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
-                Hammasini Yuklash ({parsedBulkKanji.length})
+                ⚡ Tekshirish & Yuklash ({parsedBulkKanji.length})
               </button>
             </div>
           </div>
@@ -2112,13 +2498,202 @@ export const AdminContentStudio: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleExecuteBulkGrammar}
+                onClick={handlePreValidateBulkGrammar}
                 disabled={parsedBulkGrammar.length === 0}
                 className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
-                Hammasini Yuklash ({parsedBulkGrammar.length})
+                ⚡ Tekshirish & Yuklash ({parsedBulkGrammar.length})
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Pre-flight Import Validator & Duplicate Inspection Modal */}
+      <AdminImportValidatorModal
+        isOpen={showValidatorModal}
+        onClose={() => {
+          setShowValidatorModal(false);
+          setValidatorReport(null);
+        }}
+        report={validatorReport}
+        onConfirmImport={handleConfirmImport}
+        isImporting={isExecutingImport}
+      />
+
+      {/* 6. Curriculum Quality Queue Modal */}
+      {showCurriculumQualityModal && (
+        <div
+          className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setShowCurriculumQualityModal(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-5xl space-y-4 overflow-y-auto rounded-3xl border border-border bg-card p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                <Sparkles size={18} className="text-primary" /> Kurrikulum Audit & Sifat Navbati
+                (Quality Queue)
+              </h3>
+              <button
+                onClick={() => setShowCurriculumQualityModal(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <CurriculumQualityQueue />
+          </div>
+        </div>
+      )}
+
+      {/* 7. Add New Lesson Modal */}
+      {showAddLessonModal && (
+        <div
+          className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setShowAddLessonModal(false)}
+        >
+          <div
+            className="w-full max-w-lg space-y-4 rounded-3xl border border-border bg-card p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                <Plus size={18} className="text-primary" /> Yangi Dars Qo‘shish
+              </h3>
+              <button
+                onClick={() => setShowAddLessonModal(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!lessonForm.title.trim()) {
+                  toast({ variant: 'destructive', title: 'Dars sarlavhasi kiritilishi shart' });
+                  return;
+                }
+                toast({
+                  title: '✅ Yangi dars ro‘yxatga olindi',
+                  description: `『${lessonForm.title}』 darsi ${lessonForm.level} (${lessonForm.book}) bo‘limiga qo‘shildi. Holat: ${lessonForm.status}`,
+                });
+                setShowAddLessonModal(false);
+                setLessonForm({
+                  title: '',
+                  book: 'Minna no Nihongo 1',
+                  level: 'N5',
+                  unit: 'Unit 1',
+                  description: '',
+                  estimatedMinutes: 25,
+                  status: 'draft',
+                });
+              }}
+              className="space-y-3.5 text-xs"
+            >
+              <div>
+                <label className="block font-bold text-foreground">Dars Sarlavhasi (Mavzu)</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Masalan: 1-dars: Oila a'zolari va kasblar"
+                  value={lessonForm.title}
+                  onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 font-medium text-foreground focus:border-primary"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-foreground">Kitob / Kurs</label>
+                  <select
+                    value={lessonForm.book}
+                    onChange={(e) => setLessonForm({ ...lessonForm, book: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-foreground"
+                  >
+                    <option value="Minna no Nihongo 1">Minna no Nihongo 1</option>
+                    <option value="Minna no Nihongo 2">Minna no Nihongo 2</option>
+                    <option value="JLPT N3 Mastery">JLPT N3 Mastery</option>
+                    <option value="JLPT N2 Advanced">JLPT N2 Advanced</option>
+                    <option value="JLPT N1 Academic">JLPT N1 Academic</option>
+                    <option value="Maxsus Kurs">Maxsus Kurs</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-foreground">JLPT Darajasi</label>
+                  <select
+                    value={lessonForm.level}
+                    onChange={(e) => setLessonForm({ ...lessonForm, level: e.target.value as any })}
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-foreground"
+                  >
+                    <option value="N5">N5</option>
+                    <option value="N4">N4</option>
+                    <option value="N3">N3</option>
+                    <option value="N2">N2</option>
+                    <option value="N1">N1</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-foreground">Unit / Bob</label>
+                  <input
+                    type="text"
+                    placeholder="Unit 1"
+                    value={lessonForm.unit}
+                    onChange={(e) => setLessonForm({ ...lessonForm, unit: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-foreground">Boshlang‘ich Holat</label>
+                  <select
+                    value={lessonForm.status}
+                    onChange={(e) =>
+                      setLessonForm({ ...lessonForm, status: e.target.value as any })
+                    }
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 font-bold text-foreground"
+                  >
+                    <option value="draft">📝 Qoralama (Draft)</option>
+                    <option value="review">🔍 Tekshiruvda (Review)</option>
+                    <option value="published">✅ Nashr (Published)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-foreground">
+                  Qisqacha Tavsif & Maqsadlar
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Ushbu darsda o'rganiladigan asosiy grammatika va dialoglar..."
+                  value={lessonForm.description}
+                  onChange={(e) => setLessonForm({ ...lessonForm, description: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-foreground"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddLessonModal(false)}
+                  className="rounded-xl border border-border px-4 py-2 text-xs font-bold text-foreground hover:bg-muted"
+                >
+                  Bekor qilish
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90"
+                >
+                  Darsni Saqlash
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

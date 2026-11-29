@@ -4,6 +4,7 @@ import type { JlptListeningQuestion } from '../data/jlpt/listening_data';
 import type { JlptReadingPassage } from '../data/jlptReadingData';
 import { JLPT_READING_PASSAGES } from '../data/jlptReadingData';
 import { getAllN1ReadingPassages } from '../data/n1AdvancedContent';
+import { getAllN2ReadingPassages } from '../data/n2AdvancedContent';
 import { supabase } from '../lib/supabase';
 
 import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
@@ -27,6 +28,11 @@ export interface BulkImportResult {
   added: number;
   updated: number;
   failed: number;
+}
+
+export interface BulkImportOptions {
+  defaultStatus?: 'draft' | 'review' | 'published';
+  overwriteExisting?: boolean;
 }
 
 export class CustomContentService {
@@ -338,7 +344,10 @@ export class CustomContentService {
   /**
    * Bulk import Kanji items
    */
-  static async bulkImportKanji(items: Partial<JlptKanjiItem>[]): Promise<BulkImportResult> {
+  static async bulkImportKanji(
+    items: Partial<JlptKanjiItem>[],
+    options?: BulkImportOptions,
+  ): Promise<BulkImportResult> {
     let added = 0;
     let updated = 0;
     let failed = 0;
@@ -357,6 +366,10 @@ export class CustomContentService {
       const existing = map.get(kanjiChar);
       const isUpdate = !!existing;
 
+      if (isUpdate && options?.overwriteExisting === false) {
+        continue;
+      }
+
       const item: JlptKanjiItem = {
         id: existing
           ? existing.id
@@ -368,6 +381,7 @@ export class CustomContentService {
         meaningUz: raw.meaningUz.trim(),
         strokeCount: Number(raw.strokeCount) || 1,
         examples: Array.isArray(raw.examples) ? raw.examples : [],
+        status: raw.status || options?.defaultStatus || 'published',
       };
 
       map.set(kanjiChar, item);
@@ -613,7 +627,10 @@ export class CustomContentService {
   /**
    * Bulk import Grammar items
    */
-  static async bulkImportGrammar(items: Partial<JlptGrammarItem>[]): Promise<BulkImportResult> {
+  static async bulkImportGrammar(
+    items: Partial<JlptGrammarItem>[],
+    options?: BulkImportOptions,
+  ): Promise<BulkImportResult> {
     let added = 0;
     let updated = 0;
     let failed = 0;
@@ -632,6 +649,10 @@ export class CustomContentService {
       const existing = map.get(patternTitle);
       const isUpdate = !!existing;
 
+      if (isUpdate && options?.overwriteExisting === false) {
+        continue;
+      }
+
       const item: JlptGrammarItem = {
         id: existing
           ? existing.id
@@ -642,6 +663,7 @@ export class CustomContentService {
         meaningUz: raw.meaningUz.trim(),
         structure: raw.structure?.trim() || '',
         examples: Array.isArray(raw.examples) ? raw.examples : [],
+        status: raw.status || options?.defaultStatus || 'published',
       };
 
       map.set(patternTitle, item);
@@ -1036,6 +1058,7 @@ export class CustomContentService {
    */
   static async bulkImportQuizQuestions(
     items: Partial<JlptGrammarQuestion>[],
+    options?: BulkImportOptions,
   ): Promise<BulkImportResult> {
     let added = 0;
     let updated = 0;
@@ -1063,6 +1086,10 @@ export class CustomContentService {
       const existing = map.get(key);
       const isUpdate = !!existing;
 
+      if (isUpdate && options?.overwriteExisting === false) {
+        continue;
+      }
+
       const item: JlptGrammarQuestion = {
         id: existing
           ? existing.id
@@ -1080,6 +1107,7 @@ export class CustomContentService {
             ? raw.correctAnswer
             : 0,
         explanationUzbek: raw.explanationUzbek?.trim() || '',
+        status: raw.status || options?.defaultStatus || 'published',
       };
 
       map.set(key, item);
@@ -1358,16 +1386,35 @@ export class CustomContentService {
    */
   static async bulkImportChoukaiQuestions(
     questions: JlptListeningQuestion[],
+    options?: BulkImportOptions,
   ): Promise<BulkImportResult> {
     const result: BulkImportResult = { added: 0, updated: 0, failed: 0 };
+    const current = this.getCustomChoukaiQuestions();
+    const existingIds = new Set(current.map((q) => String(q.id)));
+
     for (const q of questions) {
       if (!q.questionText || !q.script) {
         result.failed++;
         continue;
       }
       try {
-        await this.addCustomChoukaiQuestion(q);
-        result.added++;
+        const isUpdate = existingIds.has(String(q.id));
+        if (isUpdate && options?.overwriteExisting === false) {
+          continue;
+        }
+
+        const itemWithStatus: JlptListeningQuestion = {
+          ...q,
+          status: q.status || options?.defaultStatus || 'published',
+        };
+
+        if (isUpdate) {
+          await this.updateCustomChoukaiQuestion(q.id, itemWithStatus);
+          result.updated++;
+        } else {
+          await this.addCustomChoukaiQuestion(itemWithStatus);
+          result.added++;
+        }
       } catch {
         result.failed++;
       }
@@ -1531,15 +1578,28 @@ export class CustomContentService {
    */
   static async bulkImportReadingPassages(
     passages: JlptReadingPassage[],
+    options?: BulkImportOptions,
   ): Promise<BulkImportResult> {
     const result: BulkImportResult = { added: 0, updated: 0, failed: 0 };
+    const current = this.getCustomReadingPassages();
+    const existingIds = new Set(current.map((p) => p.id));
+
     for (const p of passages) {
       if (!p.title || !p.japaneseContent || !p.level) {
         result.failed++;
         continue;
       }
-      const isNew = !this.getCustomReadingPassages().some((existing) => existing.id === p.id);
-      const success = await this.saveCustomReadingPassage(p);
+      const isNew = !existingIds.has(p.id);
+      if (!isNew && options?.overwriteExisting === false) {
+        continue;
+      }
+
+      const itemWithStatus: JlptReadingPassage = {
+        ...p,
+        status: p.status || options?.defaultStatus || 'published',
+      };
+
+      const success = await this.saveCustomReadingPassage(itemWithStatus);
       if (success) {
         if (isNew) result.added++;
         else result.updated++;
@@ -1548,6 +1608,69 @@ export class CustomContentService {
       }
     }
     return result;
+  }
+
+  /**
+   * Update existing custom Dokkai reading passage by ID
+   */
+  static async updateCustomReadingPassage(
+    id: string,
+    partial: Partial<JlptReadingPassage>,
+  ): Promise<boolean> {
+    try {
+      const current = this.getCustomReadingPassages();
+      const idx = current.findIndex((p) => p.id === id);
+      if (idx < 0) return false;
+
+      const updatedItem: JlptReadingPassage = {
+        ...current[idx],
+        ...partial,
+        id,
+      };
+
+      current[idx] = updatedItem;
+      safeLocalStorage.setJSON(CUSTOM_DOKKAI_KEY, current);
+
+      try {
+        await (supabase.from('custom_reading_passages') as any).upsert([
+          {
+            id: updatedItem.id,
+            level: updatedItem.level,
+            title: updatedItem.title,
+            passage_type: updatedItem.passageType,
+            japanese_content: updatedItem.japaneseContent,
+            uzbek_translation: updatedItem.uzbekTranslation,
+            recommended_time_minutes: updatedItem.recommendedTimeMinutes,
+            questions: updatedItem.questions,
+            status: updatedItem.status || 'draft',
+            updated_at: new Date().toISOString(),
+          },
+        ]);
+      } catch {
+        // Safe offline fallback
+      }
+
+      return true;
+    } catch (e) {
+      console.error('Error updating custom reading passage:', e);
+      return false;
+    }
+  }
+
+  /**
+   * Update workflow status (draft -> review -> published) for any custom content kind
+   */
+  static async updateWorkflowStatus(
+    kind: 'kanji' | 'grammar' | 'quiz' | 'choukai' | 'dokkai',
+    id: string | number,
+    status: 'draft' | 'review' | 'published',
+  ): Promise<boolean> {
+    if (kind === 'kanji') return this.updateCustomKanji(String(id), { status } as any);
+    if (kind === 'grammar') return this.updateCustomGrammar(String(id), { status } as any);
+    if (kind === 'quiz') return this.updateCustomQuizQuestion(id, { status } as any);
+    if (kind === 'choukai') return this.updateCustomChoukaiQuestion(id, { status } as any);
+    if (kind === 'dokkai') return this.updateCustomReadingPassage(String(id), { status } as any);
+    return false;
   }
 
   /**
@@ -1575,9 +1698,13 @@ export class CustomContentService {
       result.push(item);
     }
 
-    // Base items and N1 advanced passages appended if not overridden
-    const baseAndN1Passages = [...JLPT_READING_PASSAGES, ...getAllN1ReadingPassages()];
-    for (const item of baseAndN1Passages) {
+    // Base items, N2 authentic passages, and N1 advanced passages appended if not overridden
+    const baseAndAdvancedPassages = [
+      ...JLPT_READING_PASSAGES,
+      ...getAllN2ReadingPassages(),
+      ...getAllN1ReadingPassages(),
+    ];
+    for (const item of baseAndAdvancedPassages) {
       const normTitle = normalize(item.title);
       if (!normTitle || seenId.has(item.id) || seenTitle.has(normTitle)) continue;
       seenId.add(item.id);

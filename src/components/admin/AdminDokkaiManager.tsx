@@ -24,6 +24,11 @@ import {
   JlptReadingPassage,
   JlptReadingQuestion,
 } from '../../data/jlptReadingData';
+import {
+  ContentImportValidatorService,
+  ValidationReport,
+} from '../../services/ContentImportValidatorService';
+import { AdminImportValidatorModal } from './AdminImportValidatorModal';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminDokkaiManager: React.FC = () => {
@@ -36,6 +41,14 @@ export const AdminDokkaiManager: React.FC = () => {
   const [selectedType, setSelectedType] = useState<
     'ALL' | 'short' | 'medium' | 'information_retrieval'
   >('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'draft' | 'review' | 'published'>(
+    'ALL',
+  );
+
+  // Pre-flight Validator State
+  const [validatorReport, setValidatorReport] = useState<ValidationReport<any> | null>(null);
+  const [showValidatorModal, setShowValidatorModal] = useState(false);
+  const [isExecutingImport, setIsExecutingImport] = useState(false);
 
   // Form State
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -310,7 +323,7 @@ export const AdminDokkaiManager: React.FC = () => {
     toast({ title: '📥 Dokkai to‘plami yuklab olindi' });
   };
 
-  // Import custom passages JSON
+  // Import custom passages JSON with Pre-flight Validator
   const handleImportJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -321,12 +334,9 @@ export const AdminDokkaiManager: React.FC = () => {
         if (!Array.isArray(json)) {
           throw new Error('Fayl formati massiv (array) bo‘lishi kerak');
         }
-        const res = await CustomContentService.bulkImportReadingPassages(json);
-        toast({
-          title: '⚡ Ommaviy matnlar yuklandi',
-          description: `Qo‘shildi: ${res.added} ta, Yangilandi: ${res.updated} ta, Xatolar: ${res.failed}`,
-        });
-        reloadPassages();
+        const report = ContentImportValidatorService.validateReadingPassages(json, customPassages);
+        setValidatorReport(report);
+        setShowValidatorModal(true);
       } catch (err: any) {
         toast({
           variant: 'destructive',
@@ -339,10 +349,61 @@ export const AdminDokkaiManager: React.FC = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const handleConfirmImport = async (
+    items: any[],
+    options: { overwriteExisting: boolean; defaultStatus: 'draft' | 'review' | 'published' },
+  ) => {
+    setIsExecutingImport(true);
+    try {
+      const res = await CustomContentService.bulkImportReadingPassages(items, options);
+      toast({
+        title: '⚡ Ommaviy matnlar yuklandi',
+        description: `Qo‘shildi: ${res.added} ta, Yangilandi: ${res.updated} ta, Xatolar: ${res.failed}`,
+      });
+      setShowValidatorModal(false);
+      setValidatorReport(null);
+      reloadPassages();
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Import xatosi',
+        description: err.message || 'Xatolik yuz berdi',
+      });
+    } finally {
+      setIsExecutingImport(false);
+    }
+  };
+
+  const handleTransitionStatus = async (
+    id: string,
+    currentStatus: 'draft' | 'review' | 'published' = 'published',
+  ) => {
+    const nextStatus: 'draft' | 'review' | 'published' =
+      currentStatus === 'draft' ? 'review' : currentStatus === 'review' ? 'published' : 'draft';
+
+    const success = await CustomContentService.updateWorkflowStatus('dokkai', id, nextStatus);
+    if (success) {
+      toast({
+        title: 'Holat yangilandi',
+        description: `Status: ${
+          nextStatus === 'draft'
+            ? '📝 Qoralama (Draft)'
+            : nextStatus === 'review'
+              ? '🔍 Tekshiruvda (Review)'
+              : '✅ Nashr etilgan (Published)'
+        }`,
+      });
+      reloadPassages();
+    }
+  };
+
   // Filtered passages
   const displayedPassages = useMemo(() => {
     const sourceList = activeTab === 'custom' ? customPassages : JLPT_READING_PASSAGES;
     return sourceList.filter((p) => {
+      const status = p.status || 'published';
+      if (activeTab === 'custom' && selectedStatus !== 'ALL' && status !== selectedStatus)
+        return false;
       if (selectedLevel !== 'ALL' && p.level !== selectedLevel) return false;
       if (selectedType !== 'ALL' && p.passageType !== selectedType) return false;
       if (searchQuery.trim()) {
@@ -354,7 +415,7 @@ export const AdminDokkaiManager: React.FC = () => {
       }
       return true;
     });
-  }, [activeTab, customPassages, selectedLevel, selectedType, searchQuery]);
+  }, [activeTab, customPassages, selectedLevel, selectedType, selectedStatus, searchQuery]);
 
   return (
     <div className="space-y-6">
@@ -776,48 +837,77 @@ export const AdminDokkaiManager: React.FC = () => {
           </div>
 
           {/* Filters & Search */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-            <div className="relative sm:col-span-6">
-              <Search
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                type="text"
-                placeholder="Matn nomi yoki mazmunidan qidirish..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background py-2 pl-8 pr-3 text-xs text-foreground focus:border-primary focus:outline-none"
-              />
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <div className="relative sm:col-span-6">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  type="text"
+                  placeholder="Matn nomi yoki mazmunidan qidirish..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background py-2 pl-8 pr-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  value={selectedLevel}
+                  onChange={(e) => setSelectedLevel(e.target.value as any)}
+                  className="w-full rounded-xl border border-border bg-background p-2 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                >
+                  <option value="ALL">Barcha Daraja</option>
+                  <option value="N5">N5</option>
+                  <option value="N4">N4</option>
+                  <option value="N3">N3</option>
+                  <option value="N2">N2</option>
+                  <option value="N1">N1</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  value={selectedType}
+                  onChange={(e) => setSelectedType(e.target.value as any)}
+                  className="w-full rounded-xl border border-border bg-background p-2 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                >
+                  <option value="ALL">Barcha Turlar</option>
+                  <option value="short">Qisqa</option>
+                  <option value="medium">O‘rta</option>
+                  <option value="information_retrieval">E‘lon</option>
+                </select>
+              </div>
             </div>
 
-            <div className="sm:col-span-3">
-              <select
-                value={selectedLevel}
-                onChange={(e) => setSelectedLevel(e.target.value as any)}
-                className="w-full rounded-xl border border-border bg-background p-2 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value="ALL">Barcha Daraja</option>
-                <option value="N5">N5</option>
-                <option value="N4">N4</option>
-                <option value="N3">N3</option>
-                <option value="N2">N2</option>
-                <option value="N1">N1</option>
-              </select>
-            </div>
-
-            <div className="sm:col-span-3">
-              <select
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value as any)}
-                className="w-full rounded-xl border border-border bg-background p-2 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value="ALL">Barcha Turlar</option>
-                <option value="short">Qisqa</option>
-                <option value="medium">O‘rta</option>
-                <option value="information_retrieval">E‘lon</option>
-              </select>
-            </div>
+            {/* Workflow status filter pills (for custom tab) */}
+            {activeTab === 'custom' && (
+              <div className="flex items-center gap-1.5 pt-1">
+                <span className="text-[11px] font-bold text-muted-foreground">Holat:</span>
+                {(['ALL', 'draft', 'review', 'published'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSelectedStatus(st)}
+                    className={`cursor-pointer rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                      selectedStatus === st
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'border border-border bg-card text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {st === 'ALL'
+                      ? 'Barchasi'
+                      : st === 'draft'
+                        ? '📝 Qoralama'
+                        : st === 'review'
+                          ? '🔍 Tekshiruv'
+                          : '✅ Nashr'}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* List of Passages */}
@@ -855,9 +945,27 @@ export const AdminDokkaiManager: React.FC = () => {
                     </div>
 
                     {/* Action buttons */}
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {activeTab === 'custom' ? (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => handleTransitionStatus(p.id, p.status || 'published')}
+                            className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                              p.status === 'draft'
+                                ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
+                                : p.status === 'review'
+                                  ? 'border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400'
+                                  : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400'
+                            }`}
+                            title="Holatni o'zgartirish (Draft -> Review -> Published)"
+                          >
+                            {p.status === 'draft'
+                              ? '📝 Qoralama'
+                              : p.status === 'review'
+                                ? '🔍 Tekshiruvda'
+                                : '✅ Nashr'}
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleEditClick(p)}
@@ -908,6 +1016,18 @@ export const AdminDokkaiManager: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Pre-flight Import Validator Modal */}
+      <AdminImportValidatorModal
+        isOpen={showValidatorModal}
+        onClose={() => {
+          setShowValidatorModal(false);
+          setValidatorReport(null);
+        }}
+        report={validatorReport}
+        onConfirmImport={handleConfirmImport}
+        isImporting={isExecutingImport}
+      />
     </div>
   );
 };
