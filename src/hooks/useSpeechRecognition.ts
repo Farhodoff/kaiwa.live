@@ -412,23 +412,50 @@ export const useSpeechRecognition = ({
     }
   });
 
-  // Auto-resume audioContext when coming back to foreground
+  // Auto-resume audioContext and microphone when returning from background on mobile phones
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    const handleVisibilityChange = () => {
+    const handleForegroundReturn = () => {
       if (document.visibilityState === 'visible') {
+        // 1. Resume AudioContext if suspended
         if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
           audioContextRef.current.resume().catch(() => {});
+        }
+
+        // 2. Check microphone stream health on mobile phones
+        if (
+          isLiveSessionRef.current &&
+          !isMutedRef.current &&
+          !isSpeakingRef.current &&
+          !isThinkingRef.current
+        ) {
+          const currentStream = mediaStreamRef.current;
+          const isStreamDead =
+            !currentStream ||
+            currentStream.getTracks().length === 0 ||
+            currentStream.getTracks().some((t) => t.readyState === 'ended');
+
+          if (isStreamDead) {
+            // Re-acquire microphone stream if tracks ended while in background
+            stopMicrophoneStream();
+            startListening();
+          } else if (!isListening) {
+            startListening();
+          }
         }
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleForegroundReturn);
+    window.addEventListener('focus', handleForegroundReturn);
+    window.addEventListener('pageshow', handleForegroundReturn);
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleForegroundReturn);
+      window.removeEventListener('focus', handleForegroundReturn);
+      window.removeEventListener('pageshow', handleForegroundReturn);
     };
-  }, []);
+  }, [isListening, startListening, stopMicrophoneStream]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -442,9 +469,7 @@ export const useSpeechRecognition = ({
 
     recognition.onstart = () => {
       if (isSpeakingRef.current || isThinkingRef.current) {
-        try {
-          recognition.abort();
-        } catch {}
+        // Keep recognizer warm in background without emitting listening state to UI or aborting connection
         setIsListening(false);
         stopVolumeMeter();
         return;

@@ -1,4 +1,4 @@
-import type { JlptReadingQuestion } from './jlptReadingData';
+import type { JlptReadingQuestion, JlptReadingPassage } from './jlptReadingData';
 
 // ============================================================================
 // 1. N2 AUTHENTIC READING (ビジネスメール、告知・案内、新聞コラム)
@@ -556,3 +556,21 @@ Ayol: Rostdanmi? Unda juda yaxshi bo‘lardi. Albatta shunday qiling.`,
       'Do‘kon xodimi mijozning muammosini hal qilish uchun "当店に1台のみ予備在庫がございますので、私どもで直接今夜ご自宅までお届けにあがる" deb taklif kiritdi va mijoz buni mamnuniyat bilan qabul qildi.',
   },
 ];
+
+// Helper to convert N2 authentic reading passages into standard JlptReadingPassage format
+export function getAllN2ReadingPassages(): JlptReadingPassage[] {
+  return N2_AUTHENTIC_READING_PASSAGES.map((item) => ({
+    id: item.id,
+    level: 'N2',
+    title: item.title,
+    passageType:
+      item.genre === 'official-announcement' || item.genre === 'business-email'
+        ? 'information_retrieval'
+        : 'medium',
+    japaneseContent: item.japaneseContent,
+    uzbekTranslation: item.uzbekTranslation,
+    recommendedTimeMinutes: item.recommendedMinutes,
+    questions: item.questions,
+    status: 'published' as const,
+  }));
+}

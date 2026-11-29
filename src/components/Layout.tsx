@@ -254,8 +254,8 @@ const Layout: React.FC = () => {
         </a>
         {/* Mobile Header (Hidden on immersive fullscreen activity pages) */}
         {!isFullScreenPage && (
-          <header className="glass-card relative z-30 flex items-center justify-between border-b px-3.5 py-2 pt-[max(env(safe-area-inset-top),0.5rem)] md:hidden">
-            <div className="flex min-w-0 items-center gap-2">
+          <header className="relative z-30 flex items-center justify-between border-b border-border/60 bg-background/90 px-4 py-2.5 pt-[max(env(safe-area-inset-top),0.625rem)] backdrop-blur-xl md:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
@@ -266,12 +266,14 @@ const Layout: React.FC = () => {
                       ? 'メニューを開く'
                       : 'Open menu'
                 }
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted active:scale-95"
               >
                 <Menu size={20} aria-hidden="true" />
               </button>
               <AppLogo size="sm" showText={false} />
-              <p className="truncate pb-0.5 pr-1 text-base font-bold">{getPageTitle()}</p>
+              <p className="truncate pb-0.5 pr-1 text-base font-bold text-foreground">
+                {getPageTitle()}
+              </p>
             </div>
           </header>
         )}
@@ -366,7 +368,7 @@ const Layout: React.FC = () => {
         {!isFullScreenPage && (
           <nav
             aria-label="Mobil asosiy navigatsiya"
-            className={`glass-card fixed bottom-0 z-40 flex w-full items-center justify-around border-t border-border bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur-md transition-transform duration-200 md:hidden ${
+            className={`fixed bottom-0 z-40 flex w-full items-center justify-around border-t border-border/60 bg-background/90 px-3 pb-[max(env(safe-area-inset-bottom),0.625rem)] pt-2 shadow-lg backdrop-blur-xl transition-transform duration-200 md:hidden ${
               isKeyboardOpen ? 'pointer-events-none translate-y-full' : 'translate-y-0'
             }`}
           >
@@ -379,9 +381,9 @@ const Layout: React.FC = () => {
                   to={item.path}
                   aria-label={item.name}
                   aria-current={isItemActive ? 'page' : undefined}
-                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl px-0.5 py-1 transition-colors duration-200 active:scale-95 ${
+                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl px-1 py-1.5 transition-colors duration-200 active:scale-95 ${
                     isItemActive
-                      ? 'bg-primary/10 font-bold text-primary shadow-xs'
+                      ? 'bg-primary/12 font-bold text-primary shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >

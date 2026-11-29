@@ -696,18 +696,18 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
           return (
             <div
               key={lesson.id}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md sm:p-5"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/70 bg-card/90 p-4 shadow-xs transition-colors duration-200 hover:border-primary/40 sm:p-5"
             >
               <div>
                 {/* Header badges */}
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-black ${cfg.numberBadgeClass}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-black ${cfg.numberBadgeClass}`}
                     >
                       {lesson.lessonNumber}
                     </span>
-                    <span className="rounded-md border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                    <span className="rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                       JLPT {lesson.level}
                     </span>
                   </div>
@@ -763,7 +763,7 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
                     {grammarRules.slice(0, 3).map((g, idx) => (
                       <span
                         key={idx}
-                        className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-semibold text-foreground/80"
+                        className="rounded-md border border-border/60 bg-muted/25 px-2 py-0.5 text-[10px] font-medium text-foreground/80"
                       >
                         {g.pattern.length > 25 ? `${g.pattern.slice(0, 25)}...` : g.pattern}
                       </span>

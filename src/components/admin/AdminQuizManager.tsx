@@ -14,6 +14,11 @@ import {
 } from 'lucide-react';
 import { CustomContentService } from '../../services/CustomContentService';
 import { JlptGrammarQuestion } from '../../data/jlpt/grammar_data';
+import {
+  ContentImportValidatorService,
+  ValidationReport,
+} from '../../services/ContentImportValidatorService';
+import { AdminImportValidatorModal } from './AdminImportValidatorModal';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminQuizManager: React.FC = () => {
@@ -22,10 +27,18 @@ export const AdminQuizManager: React.FC = () => {
   const [selectedLevel, setSelectedLevel] = useState<'ALL' | 'N5' | 'N4' | 'N3' | 'N2' | 'N1'>(
     'ALL',
   );
+  const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'draft' | 'review' | 'published'>(
+    'ALL',
+  );
   const [editingId, setEditingId] = useState<string | number | null>(null);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkInputText, setBulkInputText] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Pre-flight validator state
+  const [validatorReport, setValidatorReport] = useState<ValidationReport<any> | null>(null);
+  const [showValidatorModal, setShowValidatorModal] = useState(false);
+  const [isExecutingImport, setIsExecutingImport] = useState(false);
 
   // Form State
   const [level, setLevel] = useState<'N5' | 'N4' | 'N3' | 'N2' | 'N1'>('N2');
@@ -37,6 +50,7 @@ export const AdminQuizManager: React.FC = () => {
   const [opt3, setOpt3] = useState('');
   const [correctAnswer, setCorrectAnswer] = useState<number>(0);
   const [explanationUzbek, setExplanationUzbek] = useState('');
+  const [status, setStatus] = useState<'draft' | 'review' | 'published'>('published');
 
   const reloadQuestions = () => {
     setQuestions(CustomContentService.getCustomQuizQuestions());
@@ -57,6 +71,7 @@ export const AdminQuizManager: React.FC = () => {
     setOpt3('');
     setCorrectAnswer(0);
     setExplanationUzbek('');
+    setStatus('published');
   };
 
   const handleEditClick = (q: JlptGrammarQuestion) => {
@@ -70,6 +85,7 @@ export const AdminQuizManager: React.FC = () => {
     setOpt3(q.options[3] || '');
     setCorrectAnswer(q.correctAnswer ?? 0);
     setExplanationUzbek(q.explanationUzbek || '');
+    setStatus(q.status || 'published');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -115,6 +131,7 @@ export const AdminQuizManager: React.FC = () => {
       options,
       correctAnswer: correctAnswer < options.length ? correctAnswer : 0,
       explanationUzbek: explanationUzbek.trim(),
+      status,
     };
 
     const success = await CustomContentService.saveCustomQuizQuestion(item);
@@ -134,7 +151,7 @@ export const AdminQuizManager: React.FC = () => {
     }
   };
 
-  const handleBulkImport = async () => {
+  const handlePreValidateBulk = () => {
     if (!bulkInputText.trim()) return;
     const parsed = CustomContentService.parseQuizInput(bulkInputText);
     if (parsed.length === 0) {
@@ -146,15 +163,10 @@ export const AdminQuizManager: React.FC = () => {
       return;
     }
 
-    const result = await CustomContentService.bulkImportQuizQuestions(parsed);
-    toast({
-      title: '⚡ Ommaviy import yakunlandi',
-      description: `Qo‘shildi: ${result.added}, Yangilandi: ${result.updated}, Xato: ${result.failed}`,
-    });
-
-    reloadQuestions();
+    const report = ContentImportValidatorService.validateQuizQuestions(parsed, questions);
+    setValidatorReport(report);
     setShowBulkModal(false);
-    setBulkInputText('');
+    setShowValidatorModal(true);
   };
 
   const handleExportJson = () => {
@@ -184,24 +196,76 @@ export const AdminQuizManager: React.FC = () => {
         });
         return;
       }
-      const result = await CustomContentService.bulkImportQuizQuestions(parsed);
-      toast({
-        title: '📁 Fayldan yuklandi',
-        description: `Qo‘shildi: ${result.added}, Yangilandi: ${result.updated}, Xatolar: ${result.failed}`,
-      });
-      reloadQuestions();
+
+      const report = ContentImportValidatorService.validateQuizQuestions(parsed, questions);
+      setValidatorReport(report);
+      setShowValidatorModal(true);
     } catch {
       toast({
         variant: 'destructive',
         title: 'Fayl o‘qishda xatolik',
         description: 'JSON yoki matn formatidagi to‘g‘ri faylni tanlang.',
       });
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  // Filtered Questions
+  const handleConfirmImport = async (
+    items: any[],
+    options: { overwriteExisting: boolean; defaultStatus: 'draft' | 'review' | 'published' },
+  ) => {
+    setIsExecutingImport(true);
+    try {
+      const result = await CustomContentService.bulkImportQuizQuestions(items, options);
+      toast({
+        title: '⚡ Ommaviy import yakunlandi',
+        description: `Qo‘shildi: ${result.added}, Yangilandi: ${result.updated}, Xatolar: ${result.failed}`,
+      });
+      setShowValidatorModal(false);
+      setValidatorReport(null);
+      setBulkInputText('');
+      reloadQuestions();
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Import xatosi',
+        description: err.message || 'Xatolik yuz berdi',
+      });
+    } finally {
+      setIsExecutingImport(false);
+    }
+  };
+
+  const handleTransitionStatus = async (
+    id: string | number,
+    currentStatus: 'draft' | 'review' | 'published' = 'published',
+  ) => {
+    const nextStatus: 'draft' | 'review' | 'published' =
+      currentStatus === 'draft' ? 'review' : currentStatus === 'review' ? 'published' : 'draft';
+
+    const success = await CustomContentService.updateWorkflowStatus('quiz', id, nextStatus);
+    if (success) {
+      toast({
+        title: 'Holat yangilandi',
+        description: `Status: ${
+          nextStatus === 'draft'
+            ? '📝 Qoralama (Draft)'
+            : nextStatus === 'review'
+              ? '🔍 Tekshiruvda (Review)'
+              : '✅ Nashr etilgan (Published)'
+        }`,
+      });
+      reloadQuestions();
+    }
+  };
+
+  // Filtered Questions with status filter
   const filteredQuestions = useMemo(() => {
     return questions.filter((q) => {
+      const status = q.status || 'published';
+      if (selectedStatus !== 'ALL' && status !== selectedStatus) return false;
+
       const matchLevel = selectedLevel === 'ALL' || q.level === selectedLevel;
       if (!matchLevel) return false;
       if (!searchQuery.trim()) return true;
@@ -214,7 +278,7 @@ export const AdminQuizManager: React.FC = () => {
         q.options.some((opt) => opt.toLowerCase().includes(qLow))
       );
     });
-  }, [questions, selectedLevel, searchQuery]);
+  }, [questions, selectedLevel, selectedStatus, searchQuery]);
 
   const levelBadges: Record<string, string> = {
     N5: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
@@ -292,7 +356,7 @@ export const AdminQuizManager: React.FC = () => {
           </div>
 
           <form onSubmit={handleSaveQuestion} className="mt-4 space-y-3.5 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="block font-medium text-muted-foreground">Daraja (Level) *</label>
                 <select
@@ -317,6 +381,21 @@ export const AdminQuizManager: React.FC = () => {
                   placeholder="~わけにはいかない"
                   className="focus:outline-hidden mt-1 w-full rounded-xl border border-border bg-background p-2.5 font-medium text-foreground focus:border-primary"
                 />
+              </div>
+
+              <div>
+                <label className="block font-medium text-muted-foreground">
+                  Holat (Workflow) *
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as any)}
+                  className="focus:outline-hidden mt-1 w-full rounded-xl border border-border bg-background p-2.5 font-bold text-foreground focus:border-primary"
+                >
+                  <option value="draft">🟡 Qoralama (Draft)</option>
+                  <option value="review">🔵 Tekshiruvda (Review)</option>
+                  <option value="published">🟢 Nashr (Published)</option>
+                </select>
               </div>
             </div>
 
@@ -406,41 +485,68 @@ export const AdminQuizManager: React.FC = () => {
         {/* ================= LIST (RIGHT) ================= */}
         <div className="space-y-4 lg:col-span-7">
           {/* Filter and Search */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Savol, qolip yoki izoh bo‘yicha qidiruv..."
-                className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2 pl-9 pr-3 text-xs text-foreground focus:border-primary"
-              />
+          <div className="space-y-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1">
+                <Search
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Savol, qolip yoki izoh bo‘yicha qidiruv..."
+                  className="focus:outline-hidden w-full rounded-xl border border-border bg-card py-2 pl-9 pr-3 text-xs text-foreground focus:border-primary"
+                />
+              </div>
+
+              <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto">
+                {(['ALL', 'N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => {
+                  const count =
+                    lvl === 'ALL'
+                      ? questions.length
+                      : questions.filter((q) => q.level === lvl).length;
+                  return (
+                    <button
+                      key={lvl}
+                      onClick={() => setSelectedLevel(lvl)}
+                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                        selectedLevel === lvl
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-card text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {lvl} {count > 0 && `(${count})`}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto">
-              {(['ALL', 'N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => {
-                const count =
-                  lvl === 'ALL'
-                    ? questions.length
-                    : questions.filter((q) => q.level === lvl).length;
-                return (
-                  <button
-                    key={lvl}
-                    onClick={() => setSelectedLevel(lvl)}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                      selectedLevel === lvl
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-card text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {lvl} {count > 0 && `(${count})`}
-                  </button>
-                );
-              })}
+            {/* Workflow status filter pills */}
+            <div className="flex items-center gap-1.5 pt-1">
+              <span className="text-[11px] font-bold text-muted-foreground">Holat:</span>
+              {(['ALL', 'draft', 'review', 'published'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setSelectedStatus(st)}
+                  className={`cursor-pointer rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                    selectedStatus === st
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'border border-border bg-card text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {st === 'ALL'
+                    ? 'Barchasi'
+                    : st === 'draft'
+                      ? '📝 Qoralama'
+                      : st === 'review'
+                        ? '🔍 Tekshiruv'
+                        : '✅ Nashr'}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -480,6 +586,24 @@ export const AdminQuizManager: React.FC = () => {
                           {q.pattern}
                         </span>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => handleTransitionStatus(q.id, q.status || 'published')}
+                        className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                          q.status === 'draft'
+                            ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
+                            : q.status === 'review'
+                              ? 'border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400'
+                              : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400'
+                        }`}
+                        title="Holatni o'zgartirish (Draft -> Review -> Published)"
+                      >
+                        {q.status === 'draft'
+                          ? '📝 Qoralama'
+                          : q.status === 'review'
+                            ? '🔍 Tekshiruvda'
+                            : '✅ Nashr'}
+                      </button>
                     </div>
 
                     <div className="flex items-center gap-1.5">
@@ -599,15 +723,27 @@ export const AdminQuizManager: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleBulkImport}
+                onClick={handlePreValidateBulk}
                 className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-xs hover:opacity-90"
               >
-                <Upload size={14} /> Import qilish
+                <Sparkles size={14} /> ⚡ Tekshirish & Yuklash
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Pre-flight Import Validator & Duplicate Inspection Modal */}
+      <AdminImportValidatorModal
+        isOpen={showValidatorModal}
+        onClose={() => {
+          setShowValidatorModal(false);
+          setValidatorReport(null);
+        }}
+        report={validatorReport}
+        onConfirmImport={handleConfirmImport}
+        isImporting={isExecutingImport}
+      />
     </div>
   );
 };

@@ -15,6 +15,7 @@ export interface JlptReadingPassage {
   uzbekTranslation: string;
   recommendedTimeMinutes: number;
   questions: JlptReadingQuestion[];
+  status?: 'draft' | 'review' | 'published';
 }
 
 export const JLPT_READING_PASSAGES: JlptReadingPassage[] = [
@@ -1639,7 +1640,90 @@ export const JLPT_READING_PASSAGES: JlptReadingPassage[] = [
       },
     ],
   },
+  {
+    id: 'n3_read_13',
+    level: 'N3',
+    title: '市[し]立[りつ]中央[ちゅうおう]図書館[としょかん]の 利用[りよう]案内[あんない]',
+    passageType: 'information_retrieval',
+    japaneseContent: `【市立中央図書館 利用案内】
 
+開館[かいかん]時間[じかん]：
+・火曜日[かようび]〜金曜日[きんようび]：午前[ごぜん] 9:30 〜 午後[ごご] 7:00
+・土曜日[どようび]・日曜日[にちようび]・祝日[しゅくじつ]：午前[ごぜん] 9:30 〜 午後[ごご] 5:00
+
+休館[きゅうかん]日[び]：
+・毎週[まいしゅう]月曜日[げつようび]（祝日[しゅくじつ]の場合は その翌日[よくじつ]の平日[へいじつ]が休館[きゅうかん]）
+・毎月[まいつき]最終[さいしゅう]木曜日[もくようび]（館内[かんない]整理[せいり]日[び]）
+・年末[ねんまつ]年始[ねんし]（12月28日〜1月4日）
+
+貸出[かしだし]点数[てんすう]と 期間[きかん]：
+・図書[としょ]・雑誌[ざっし]：1人[ひとり] 10冊[さつ]まで（2週間[しゅうかん]）
+・CD・DVD：1人[ひとり] 2点[てん]まで（1週間[しゅうかん]）
+
+※ご注意[ちゅうい]：
+返却[へんきゃく]期限[きげん]を 1週間[しゅうかん]以上[いじょう]過[す]ぎた 資料[しりょう]が ある場合[ばあい]、新[あたら]しい 貸出[かしだし]および 予約[よやく]は できません。
+休館[きゅうかん]日[び]や 夜間[やかん]は、正面[しょうめん]玄関[げんかん]横[よこ]の「返却[へんきゃく]ポスト」を ご利用[りよう]いただけますが、CD・DVDなどの 視聴覚[しちょうかく]資料[しりょう]は 破損[はそん]の恐[おそ]れがあるため、必[かなら]ず 開館[かいかん]時間[じかん]中[ちゅう]に カウンターへ 直接[ちょくせつ]お返[かえ]しください。`,
+    uzbekTranslation:
+      "【Shahar Markaziy Kutubxonasi Foydalanish Qo'llanmasi】\nIsh vaqti: Seshanba–Juma: 9:30–19:00; Shanba, Yakshanba, Bayramlar: 9:30–17:00.\nDam olish kunlari: Har Dushanba (agar bayram bo'lsa, keyingi ish kuni); Har oyning oxirgi payshanbasi (fond tartiblash kuni); Yangi yil bayrami (28-dekabr – 4-yanvar).\nKitob olish me'yori va muddati: Kitob va jurnallar: har bir kishiga 10 tagacha (2 hafta); CD/DVD: har bir kishiga 2 tagacha (1 hafta).\n※Eslatma: Qaytarish muddati 1 haftadan ortiq kechikkan material bo'lsa, yangi kitob olish yoki bron qilish taqiqlanadi. Dam olish kunlari yoki tunda kirish eshigi yonidagi 'Qaytarish qutisi'dan foydalanish mumkin, ammo CD va DVD lar sinish xavfi bo'lgani sababli, albatta ish vaqtida kutubxona xodimiga bevosita topshirilishi shart.",
+    recommendedTimeMinutes: 5,
+    questions: [
+      {
+        id: 'q_n3_13_1',
+        questionText:
+          '休館[きゅうかん]日[び]に DVDを 返却[へんきゃく]したい 場合[ばあい]、どうしなければなりませんか。',
+        options: [
+          '正面[しょうめん]玄関[げんかん]横[よこ]の 返却[へんきゃく]ポストに 入[い]れる',
+          '郵送[ゆうそう]で 図書館[としょかん]宛[あ]てに 送[おく]る',
+          '壊[こわ]れる恐[おそ]れがあるため、次[つぎ]の 開館[かいかん]時間[じかん]中[ちゅう]に カウンターへ 返[かえ]す',
+          '電話[でんわ]で 連絡[れんらく]して 期間[きかん]を 延長[えんちょう]する',
+        ],
+        correctIndex: 2,
+        explanation:
+          "Matndagi eslatmada 'CD・DVDなどの 視聴覚資料は 破損の恐れがあるため、必ず 開館時間中に カウンターへ 直接お返しください' deb aniq ko'rsatilgan. Shuning uchun qaytarish qutisiga tashlash mumkin emas.",
+      },
+      {
+        id: 'q_n3_13_2',
+        questionText:
+          '図書館[としょかん]で 新[あたら]しい 本[ほん]を 借[か]りられなくなるのは どのような時[とき]ですか。',
+        options: [
+          '本[ほん]を 5冊[さつ] 借[か]りている時[とき]',
+          '返却[へんきゃく]期限[きげん]を 1週間[しゅうかん]以上[いじょう] 過[す]ぎた 資料[しりょう]が ある時[とき]',
+          '土曜日[どようび]の 午後[ごご] 5時[ごじ]以降[いこう]に 来館[らいかん]した時[とき]',
+          'CDを 2点[てん] 借[か]りている時[とき]',
+        ],
+        correctIndex: 1,
+        explanation:
+          "Qo'llanmadagi '返却期限を 1週間以上過ぎた資料がある場合、新しい貸出および予約はできません' degan qoidaga muvofiq, 1 haftadan ortiq kechikkan kitob bo'lsa yangi kitob berilmaydi.",
+      },
+    ],
+  },
+  {
+    id: 'n3_read_14',
+    level: 'N3',
+    title: 'マイバッグ運動[うんどう]と プラスチックごみ 削減[さくげん]',
+    passageType: 'short',
+    japaneseContent:
+      '最近[さいきん]、スーパーや コンビニで レジ袋[ぶくろ]が 有料[ゆうりょう]化[か]されたことにより、自分[じぶん]の 買[か]い物[もの]袋[ぶくろ]（マイバッグ）を 持参[じさん]する 人[ひと]が 急増[きゅうぞう]した。\nこれは プラスチックごみを 減[へ]らし、海洋[かいよう]汚染[おせん]を 防[ふせ]ぐための 重要[じゅうよう]な 一歩[いっぽ]として 評価[ひょうか]されている。\nしかし、ある 環境[かんきょう]調査[ちょうさ]によると、綿[めん]製[せい]のエコバッグは 製造[せいぞう]時に 多大[ただい]な エネルギーと 水[みず]を 消費[しょうひ]するため、数回[すうかい]使[つか]っただけで 捨[す]ててしまっては、かえって プラスチック袋[ぶくろ]よりも 環境[かんきょう]負荷[ふか]が 大[おお]きくなってしまうという。\n本当[ほんとう]の意味[いみ]で 環境[かんきょう]を守[まも]るためには、単[たん]に 新[あたら]しい エコバッグを 買[か]うのではなく、手元[てもと]にある バッグを 何十回[なんじゅっかい]も 長[なが]く 大切[たいせつ]に 使[つか]い続[つづ]ける 意識[いしき]が 不可欠[ふかけつ]なのである。',
+    uzbekTranslation:
+      "So'nggi paytlarda supermarket va konbinilarda plastik xaltalar pullik qilingani sababli o'zining xarid sumkasi (eko-sumka) bilan keladigan odamlar soni keskin ortdi. Bu plastik chiqindilarni kamaytirish va okeanlarning ifloslanishining oldini olish yo'lidagi muhim qadam sifatida baholanmoqda. Biroq, atrof-muhitni o'rganish bo'yicha tadqiqotlarga ko'ra, paxtadan tayyorlangan eko-sumkalar ishlab chiqarish jarayonida juda katta energiya va suv sarflaganligi bois, ularni bir necha marta ishlatib tashlab yuborish aksincha oddiy polietilen xaltalarga qaraganda tabiatga ko'proq zarar yetkazadi. Tabiatni asl ma'noda asrash uchun shunchaki yangi eko-sumka sotib olish emas, balki qo'lda mavjud bo'lgan sumkani o'nlab marotaba, uzoq vaqt ehtiyotlab ishlatish ongi juda zarurdir.",
+    recommendedTimeMinutes: 3,
+    questions: [
+      {
+        id: 'q_n3_14_1',
+        questionText:
+          '筆者[ひっしゃ]が この文章[ぶんしょう]で 最[もっと]も 伝[つた]えたいことは 何[なに]か。',
+        options: [
+          'レジ袋[ぶくろ]の 有料[ゆうりょう]化[か]を すぐに やめるべきだということ',
+          'プラスチック袋[ぶくろ]の方[ほう]が エコバッグより 常[つね]に 優[すぐ]れているということ',
+          'エコバッグを 頻繁[ひんぱん]に 新[あたら]しく 買[か]い替[か]えるべきだということ',
+          '持[も]っている バッグを 長[なが]い間[あいだ] 繰[く]り返[かえ]し 使[つか]い続[つづ]けることが 大切[たいせつ]だということ',
+        ],
+        correctIndex: 3,
+        explanation:
+          "Muallif matn oxirida eng muhim fikrni bayon qilib, tabiatni asrash uchun yangi sumka sotib olish emas, qo'ldagi sumkadan uzoq vaqt qayta-qayta foydalanish zarurligini ta'kidlagan.",
+      },
+    ],
+  },
   // ==========================================
   // === N2 SHINKANZEN DOKKAI PASSAGES ========
   // ==========================================

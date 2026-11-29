@@ -400,6 +400,18 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
           >
             Barchasi
           </button>
+          {lessonKanji.length > 0 && (
+            <button
+              onClick={() => setActiveTab('kanji')}
+              className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+                activeTab === 'kanji'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Kanji ({lessonKanji.length})
+            </button>
+          )}
           {content.vocabulary && content.vocabulary.length > 0 && (
             <button
               onClick={() => setActiveTab('vocab')}
@@ -422,18 +434,6 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
               }`}
             >
               Grammatika ({content.grammarRules.length})
-            </button>
-          )}
-          {lessonKanji.length > 0 && (
-            <button
-              onClick={() => setActiveTab('kanji')}
-              className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
-                activeTab === 'kanji'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Kanji ({lessonKanji.length})
             </button>
           )}
           {content.dialogue && (

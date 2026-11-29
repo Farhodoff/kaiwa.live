@@ -6,6 +6,7 @@ export interface JlptGrammarQuestion {
   options: string[];
   correctAnswer: number; // index of options
   explanationUzbek: string;
+  status?: 'draft' | 'review' | 'published';
 }
 
 export const JLPT_GRAMMAR_QUESTIONS: JlptGrammarQuestion[] = [

@@ -12,6 +12,7 @@ import {
   Pause,
   Volume2,
   FileAudio,
+  Sparkles,
 } from 'lucide-react';
 import { CustomContentService } from '../../services/CustomContentService';
 import {
@@ -21,6 +22,11 @@ import {
 } from '../../data/jlpt/listening_data';
 import { CHOUKAI_AUDIO_LIBRARY, ChoukaiAudioTrack } from '../../data/choukaiAudioLibrary';
 import { ListeningAudioSyncService } from '../../services/ListeningAudioSyncService';
+import {
+  ContentImportValidatorService,
+  ValidationReport,
+} from '../../services/ContentImportValidatorService';
+import { AdminImportValidatorModal } from './AdminImportValidatorModal';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminChoukaiManager: React.FC = () => {
@@ -33,6 +39,17 @@ export const AdminChoukaiManager: React.FC = () => {
   const [selectedType, setSelectedType] = useState<'ALL' | 'task' | 'point' | 'quick' | 'summary'>(
     'ALL',
   );
+  const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'draft' | 'review' | 'published'>(
+    'ALL',
+  );
+
+  // Pre-flight Validator State
+  const [validatorReport, setValidatorReport] = useState<ValidationReport<any> | null>(null);
+  const [showValidatorModal, setShowValidatorModal] = useState(false);
+  const [isExecutingImport, setIsExecutingImport] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkInputText, setBulkInputText] = useState('');
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Audio Library Modal State
   const [showAudioLibraryModal, setShowAudioLibraryModal] = useState(false);
@@ -376,10 +393,119 @@ export const AdminChoukaiManager: React.FC = () => {
     }
   };
 
-  // Filter questions
+  // Bulk Import Handlers
+  const handlePreValidateBulk = () => {
+    if (!bulkInputText.trim()) return;
+    try {
+      const parsed = JSON.parse(bulkInputText);
+      if (!Array.isArray(parsed)) {
+        toast({
+          variant: 'destructive',
+          title: 'Format xatosi',
+          description: 'JSON massiv (array) formatida bo‘lishi kerak.',
+        });
+        return;
+      }
+      const report = ContentImportValidatorService.validateChoukaiQuestions(
+        parsed,
+        customQuestions,
+      );
+      setValidatorReport(report);
+      setShowBulkModal(false);
+      setShowValidatorModal(true);
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'JSON formati noto‘g‘ri',
+        description: 'Tinglash savollari to‘g‘ri JSON formatida kiritilishi shart.',
+      });
+    }
+  };
+
+  const handleJsonFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string);
+        if (!Array.isArray(json)) {
+          throw new Error('Fayl formati massiv bo‘lishi kerak');
+        }
+        const report = ContentImportValidatorService.validateChoukaiQuestions(
+          json,
+          customQuestions,
+        );
+        setValidatorReport(report);
+        setShowValidatorModal(true);
+      } catch (err: any) {
+        toast({
+          variant: 'destructive',
+          title: 'Fayl o‘qish xatosi',
+          description: err.message || 'JSON fayl yaroqsiz',
+        });
+      }
+    };
+    reader.readAsText(file);
+    if (jsonFileInputRef.current) jsonFileInputRef.current.value = '';
+  };
+
+  const handleConfirmImport = async (
+    items: any[],
+    options: { overwriteExisting: boolean; defaultStatus: 'draft' | 'review' | 'published' },
+  ) => {
+    setIsExecutingImport(true);
+    try {
+      const res = await CustomContentService.bulkImportChoukaiQuestions(items, options);
+      toast({
+        title: '⚡ Ommaviy tinglash savollari yuklandi',
+        description: `Qo‘shildi: ${res.added} ta, Yangilandi: ${res.updated} ta, Xatolar: ${res.failed}`,
+      });
+      setShowValidatorModal(false);
+      setValidatorReport(null);
+      setBulkInputText('');
+      reloadQuestions();
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Import xatosi',
+        description: err.message || 'Xatolik yuz berdi',
+      });
+    } finally {
+      setIsExecutingImport(false);
+    }
+  };
+
+  const handleTransitionStatus = async (
+    id: string | number,
+    currentStatus: 'draft' | 'review' | 'published' = 'published',
+  ) => {
+    const nextStatus: 'draft' | 'review' | 'published' =
+      currentStatus === 'draft' ? 'review' : currentStatus === 'review' ? 'published' : 'draft';
+
+    const success = await CustomContentService.updateWorkflowStatus('choukai', id, nextStatus);
+    if (success) {
+      toast({
+        title: 'Holat yangilandi',
+        description: `Status: ${
+          nextStatus === 'draft'
+            ? '📝 Qoralama (Draft)'
+            : nextStatus === 'review'
+              ? '🔍 Tekshiruvda (Review)'
+              : '✅ Nashr etilgan (Published)'
+        }`,
+      });
+      reloadQuestions();
+    }
+  };
+
+  // Filter questions with workflow status filter
   const displayedList = useMemo(() => {
     const sourceList = activeTab === 'custom' ? customQuestions : JLPT_LISTENING_QUESTIONS;
     return sourceList.filter((q) => {
+      const status = q.status || 'published';
+      if (activeTab === 'custom' && selectedStatus !== 'ALL' && status !== selectedStatus)
+        return false;
       const matchesLevel = selectedLevel === 'ALL' || q.level === selectedLevel;
       const matchesType = selectedType === 'ALL' || q.type === selectedType;
       const query = searchQuery.trim().toLowerCase();
@@ -390,7 +516,7 @@ export const AdminChoukaiManager: React.FC = () => {
         q.script.toLowerCase().includes(query);
       return matchesLevel && matchesType && matchesSearch;
     });
-  }, [activeTab, customQuestions, selectedLevel, selectedType, searchQuery]);
+  }, [activeTab, customQuestions, selectedLevel, selectedType, selectedStatus, searchQuery]);
 
   const filteredLibraryTracks = useMemo(() => {
     return CHOUKAI_AUDIO_LIBRARY.filter((track) => {
@@ -418,7 +544,29 @@ export const AdminChoukaiManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="file"
+            ref={jsonFileInputRef}
+            onChange={handleJsonFileUpload}
+            accept=".json"
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => jsonFileInputRef.current?.click()}
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+          >
+            <Upload className="h-3.5 w-3.5" /> Fayldan yuklash
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowBulkModal(true)}
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+          >
+            <Sparkles className="h-3.5 w-3.5" /> ⚡ Ommaviy Import (Bulk)
+          </button>
+
           <div className="inline-flex rounded-xl border border-border bg-muted p-1">
             <button
               onClick={() => setActiveTab('custom')}
@@ -755,46 +903,75 @@ export const AdminChoukaiManager: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Mavzu, savol yoki skript bo‘yicha qidirish..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-          />
+      <div className="space-y-2">
+        <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Mavzu, savol yoki skript bo‘yicha qidirish..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Level Filter */}
+            <select
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value as any)}
+              className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="ALL">Barcha Darajalar</option>
+              <option value="N5">N5</option>
+              <option value="N4">N4</option>
+              <option value="N3">N3</option>
+              <option value="N2">N2</option>
+              <option value="N1">N1</option>
+            </select>
+
+            {/* Type Filter */}
+            <select
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value as any)}
+              className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="ALL">Barcha Turlar</option>
+              <option value="task">Vazifa (task)</option>
+              <option value="point">Asosiy nuqta (point)</option>
+              <option value="quick">Tezkor javob (quick)</option>
+              <option value="summary">Umumiy (summary)</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Level Filter */}
-          <select
-            value={selectedLevel}
-            onChange={(e) => setSelectedLevel(e.target.value as any)}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="ALL">Barcha Darajalar</option>
-            <option value="N5">N5</option>
-            <option value="N4">N4</option>
-            <option value="N3">N3</option>
-            <option value="N2">N2</option>
-            <option value="N1">N1</option>
-          </select>
-
-          {/* Type Filter */}
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value as any)}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="ALL">Barcha Turlar</option>
-            <option value="task">Vazifa (task)</option>
-            <option value="point">Asosiy nuqta (point)</option>
-            <option value="quick">Tezkor javob (quick)</option>
-            <option value="summary">Umumiy (summary)</option>
-          </select>
-        </div>
+        {/* Workflow status filter pills (for custom tab) */}
+        {activeTab === 'custom' && (
+          <div className="flex items-center gap-1.5 px-1 pt-1">
+            <span className="text-[11px] font-bold text-muted-foreground">Holat:</span>
+            {(['ALL', 'draft', 'review', 'published'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setSelectedStatus(st)}
+                className={`cursor-pointer rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                  selectedStatus === st
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'border border-border bg-card text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {st === 'ALL'
+                  ? 'Barchasi'
+                  : st === 'draft'
+                    ? '📝 Qoralama'
+                    : st === 'review'
+                      ? '🔍 Tekshiruv'
+                      : '✅ Nashr'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Questions List */}
@@ -828,6 +1005,26 @@ export const AdminChoukaiManager: React.FC = () => {
                       {q.type}
                     </span>
                     <span className="text-xs font-bold text-foreground">{q.titleUz}</span>
+                    {activeTab === 'custom' && (
+                      <button
+                        type="button"
+                        onClick={() => handleTransitionStatus(q.id, q.status || 'published')}
+                        className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                          q.status === 'draft'
+                            ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
+                            : q.status === 'review'
+                              ? 'border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400'
+                              : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400'
+                        }`}
+                        title="Holatni o'zgartirish (Draft -> Review -> Published)"
+                      >
+                        {q.status === 'draft'
+                          ? '📝 Qoralama'
+                          : q.status === 'review'
+                            ? '🔍 Tekshiruvda'
+                            : '✅ Nashr'}
+                      </button>
+                    )}
                     {q.audioUrl ? (
                       <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                         <FileAudio className="h-3 w-3" /> MP3 Mavjud
@@ -1044,6 +1241,73 @@ export const AdminChoukaiManager: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Choukai Bulk Import Modal */}
+      {showBulkModal && (
+        <div
+          className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setShowBulkModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                <Sparkles size={16} className="text-amber-500" /> Choukai Ommaviy Import (Bulk Add)
+              </h3>
+              <button
+                onClick={() => setShowBulkModal(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="text-muted-foreground">
+                Tinglash savollarini <b>JSON massiv formatida</b> kiriting:
+              </p>
+              <textarea
+                rows={9}
+                value={bulkInputText}
+                onChange={(e) => setBulkInputText(e.target.value)}
+                placeholder={`[\n  {\n    "level": "N4",\n    "type": "task",\n    "titleUz": "Uchrashuv vaqti",\n    "script": "男の人と女の人が話しています...",\n    "questionText": "男の人は何時に来ますか？",\n    "options": ["1時", "2時", "3時", "4時"],\n    "correctAnswer": 1,\n    "explanationUzbek": "Suhbatda 2:00 da kelish kelishildi."\n  }\n]`}
+                className="w-full rounded-xl border border-border bg-background p-3 font-mono text-xs text-foreground focus:border-primary"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={() => setShowBulkModal(false)}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                onClick={handlePreValidateBulk}
+                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-xs hover:opacity-90"
+              >
+                <Sparkles size={14} /> ⚡ Tekshirish & Yuklash
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-flight Import Validator Modal */}
+      <AdminImportValidatorModal
+        isOpen={showValidatorModal}
+        onClose={() => {
+          setShowValidatorModal(false);
+          setValidatorReport(null);
+        }}
+        report={validatorReport}
+        onConfirmImport={handleConfirmImport}
+        isImporting={isExecutingImport}
+      />
     </div>
   );
 };

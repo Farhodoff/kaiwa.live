@@ -3,7 +3,7 @@ import { SupportedLanguage } from '../types/lesson';
 import { LessonService } from './LessonService';
 import { TaskService } from './TaskService';
 import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
-import { Rating, Grade, calculateReview } from '../utils/srs';
+import { Rating, Grade, calculateReview, isDue, isOverdue } from '../utils/srs';
 import { format } from 'date-fns';
 
 export interface LessonReviewItem {
@@ -70,9 +70,6 @@ export class SpacedRepetitionEngine {
    * Determine review queue summary for a given flashcards collection.
    */
   static getFlashcardQueueSummary(cards: Flashcard[], now: Date = new Date()): SrsQueueSummary {
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const nowTime = now.getTime();
-
     let overdueCount = 0;
     let dueTodayCount = 0;
     let newCount = 0;
@@ -86,16 +83,9 @@ export class SpacedRepetitionEngine {
         continue;
       }
 
-      const reviewDate = card.nextReviewDate;
-      if (!reviewDate) {
-        dueTodayCount++;
-        continue;
-      }
-
-      const reviewTime = new Date(reviewDate).getTime();
-      if (reviewTime < startOfToday) {
+      if (isOverdue(card, now)) {
         overdueCount++;
-      } else if (reviewTime <= nowTime) {
+      } else if (isDue(card, now)) {
         dueTodayCount++;
       }
     }

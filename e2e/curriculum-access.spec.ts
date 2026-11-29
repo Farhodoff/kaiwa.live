@@ -65,7 +65,7 @@ test('a direct lesson-step URL cannot skip unfinished prerequisites', async ({ p
 
   await expect(page.getByText("Lug'at va Qoidalar").first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ovozni tinglash' })).toHaveCount(0);
-  await expect(page.getByText('Avval oldingi bosqichni yakunlang')).toBeVisible();
+  await expect(page.getByText('Avval oldingi bosqichni yakunlang').first()).toBeVisible();
 });
 
 test('a learner can open the N3 course and its first lesson', async ({ page }) => {
