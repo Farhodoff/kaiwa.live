@@ -19,7 +19,9 @@ describe('ActivityHeatmap Component', () => {
 
     expect(screen.getByText(/O'quv Faolligi/i)).toBeInTheDocument();
     expect(screen.queryByText(/Supabase Live/i)).toBeNull();
-    expect(screen.getAllByText(/2026-yil/i).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText(new RegExp(`${new Date().getFullYear()}-yil`, 'i')).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Kam/i)).toBeInTheDocument();
     expect(screen.getByText(/Ko'p/i)).toBeInTheDocument();
   });
@@ -61,9 +63,9 @@ describe('ActivityHeatmap Component', () => {
         <ActivityHeatmap activities={[]} sessions={[]} />
       </MemoryRouter>,
     );
-    const day = screen.getByRole('button', { name: /^2026-05-15:/ });
+    const day = screen.getByRole('button', { name: /Juma, May 15, 2026:/ });
     fireEvent.keyDown(day, { key: 'ArrowDown' });
-    expect(screen.getByRole('button', { name: /^2026-05-16:/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Shanba, May 16, 2026:/ })).toHaveFocus();
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     expect(screen.getByRole('button', { name: /Yopish/i })).toBeInTheDocument();
   });

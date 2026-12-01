@@ -18,15 +18,25 @@ Asosiy kamchiliklar kod sifati emas, **mahsulot haqqoniyligi, sessiya ishonchlil
 3. Muddati o‘tgan sessiyada ham ilova “tizimga kirgan” ko‘rinishida ochiladi, yozish urinishlari 401/RLS xatosi bilan yopiladi.
 4. Telegram Mini App sahifasi (`/twa`) `index.html` dagi redirect sabab umuman ochilmaydi.
 5. Uch tilli interfeys e’lon qilingan, lekin Auth, Landing va navigatsiyaning katta qismi faqat o‘zbekcha; ba’zi joylarda inglizcha texnik matnlar chiqadi.
-6. Asosiy CTA rangining oq matn bilan kontrasti WCAG AA darajasidan past (3.88:1 va 4.27:1).
-7. 1 008 ta joyda 9–11px matn, 15 ta touch-target 36px dan kichik; reduced-motion deyarli qo‘llanmagan.
+6. 2026-12-01 qayta tekshiruvida light theme primary rang va oq matn kontrasti taxminan 5.94:1; dark theme’da och primary bilan oq matn 2.44:1 edi. Dark primary foreground endi to‘q rangga o‘zgartirildi.
+7. Oldingi statik sanashda 1 008 ta 9–11px matn va 15 ta 36px dan kichik touch-target qayd etilgan. Keyingi kod ko‘rigida sidebar navigatsiya elementi 38px ekanligi tasdiqlandi va 44px qilindi; Telegram mini-app hamda readiness kartasidagi ayrim yordamchi matnlar kattalashtirildi. Qolgan holatlar sahifama-sahifa tekshiruv talab qiladi.
 8. 209 MB build (shundan 172 MB audio), 1.5 MB gacha JS chunk va JLPT sahifasida barcha 5 daraja curriculum’ining bir yo‘la yuklanishi.
 
 **Umumiy baho:** funksional tayyorlik o‘rtacha-yuqori, lekin productionga chiqishdan oldin P0/P1 ro‘yxatidagi 8–10 ta nuqta yopilishi shart. Dizayn tizimi yaxshi asosga ega, ammo tokenlar, tipografiya, kontrast va i18n izchilligi tugallanmagan.
 
+### 2026-12-01 davomiy dizayn tekshiruvi
+
+- `ActivityHeatmap` 2026-yilni hardcode хийж байсан; joriy yilga moslashtirildi. Tooltip va kun nomlari ingliz tilida ham endi lokalizatsiya qilinadi.
+- Heatmap kataklarining accessible name’i faqat ISO sana va daqiqani ko‘rsatgan; endi lokal sana, daqiqa, XP va faoliyat soni beriladi. Rang darajalarining legend tooltip’lari ham interfeys tiliga mos.
+- Yon panel nav elementlari 38px edi; 44px ga ko‘tarildi.
+- `TelegramMiniAppPage` va readiness kartasidagi ayrim label’lar 9–11px edi; tegishli matnlar kattalashtirildi.
+- Dark theme primary foreground to‘q rangga o‘zgartirildi. Keyingi qamrov: boshqa sahifalardagi hardcode qilingan `text-white` primary holatlari, 10–11px yozuvlar va ekranlarda ko‘rinadigan layout/overflow. To‘liq browser visual QA hali talab qilinadi.
+
 ---
 
 ## 2. Tekshiruv bazasi
+
+**2026-12-01 dizayn auditining qo‘shimcha ishlari:** dizayn tokenlaridagi ranglar statik HSL→sRGB luminance hisoblagich bilan tekshirildi; Layout, Telegram Mini App, JLPT Readiness Card, landing va Progress/Activity Heatmap kodlari ko‘rildi. 44px sidebar navigatsiya, dark theme foreground, yordamchi matnlar va heatmap til/yil/klaviatura tavsiflari yangilandi. JLPT readiness, Telegram, Dashboard, Landing va Heatmap testlaridan 22 ta asosiy, keyingi tekshiruvda yana 7 ta test o‘tdi; typecheck o‘tdi. Bu haqiqiy brauzer screenshot yoki qurilma QA o‘rnini bosmaydi.
 
 | Tekshiruv                                        | Natija                                                                                |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------- |

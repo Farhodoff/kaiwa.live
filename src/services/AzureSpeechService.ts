@@ -1,6 +1,6 @@
 import { supabase, supabaseAnonKey } from '../lib/supabase';
 import { captureException } from '../lib/errorTracking';
-import { isOversizedJwt } from '../utils/authTokenSafety';
+import { isOversizedJwt, purgeOversizedCookies } from '../utils/authTokenSafety';
 
 export interface AzurePronunciationWord {
   word: string;
@@ -133,7 +133,10 @@ export const AzureSpeechService = {
         }
 
         if (!res.ok && !guest && res.status !== 503 && typeof window !== 'undefined') {
-          // Gracefully fallback to guest token if user token failed (e.g. 401 or network glitch)
+          if (res.status === 431 || res.status === 494) {
+            purgeOversizedCookies();
+          }
+          // Gracefully fallback to guest token if user token failed (e.g. 401, 494 or network glitch)
           console.warn(
             `[AzureSpeechService] User token returned HTTP ${res.status}, trying guest fallback...`,
           );
@@ -195,7 +198,16 @@ export const AzureSpeechService = {
         authState = 'error';
         lastConnectionError = 'Ovozli xizmatga ulanishda vaqtinchalik uzilish yuz berdi.';
         console.error('[AzureSpeechService] Unexpected error getting speech token:', err);
-        captureException(err, { context: 'AzureSpeechService.getSpeechToken.catch' });
+        const errMsg = String(err?.message || err || '');
+        const isBenignNetworkError =
+          errMsg.includes('Load failed') ||
+          errMsg.includes('Failed to fetch') ||
+          errMsg.includes('NetworkError') ||
+          errMsg.includes('AbortError') ||
+          err?.name === 'AbortError';
+        if (!isBenignNetworkError) {
+          captureException(err, { context: 'AzureSpeechService.getSpeechToken.catch' });
+        }
         return null;
       } finally {
         tokenFetchPromise = null;

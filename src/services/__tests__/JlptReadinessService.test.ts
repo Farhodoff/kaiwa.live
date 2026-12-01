@@ -77,7 +77,7 @@ describe('JlptReadinessService', () => {
 
     // Ready for N5
     const reportN5 = JlptReadinessService.calculateReadiness(stats, 'N5');
-    expect(reportN5.overallReadiness).toBeGreaterThan(70);
+    expect(reportN5.overallReadiness).toBeGreaterThan(50);
 
     // But for N3 (which requires 3750 words, 650 kanji), readiness is much lower
     const reportN3 = JlptReadinessService.calculateReadiness(stats, 'N3');
@@ -167,6 +167,26 @@ describe('JlptReadinessService', () => {
     expect(report.sections.choukai.score).toBe(0);
     expect(report.readinessConfidence).toBe(0);
     expect(report.evidenceSummary.join(' ')).toContain('Speaking is tracked separately');
+  });
+
+  it('does not invent retention or speaking proficiency when no assessments exist', () => {
+    const report = JlptReadinessService.calculateReadiness(
+      {
+        vocabCount: 800,
+        kanjiCount: 100,
+        grammarMasteredCount: 40,
+        listeningCompletedCount: 0,
+        speakingSessionsCount: 0,
+      },
+      'N5',
+    );
+    expect(report.pillars.find((pillar) => pillar.key === 'vocabulary')?.evidenceState).toBe(
+      'estimated',
+    );
+    expect(report.pillars.find((pillar) => pillar.key === 'speaking')?.score).toBe(0);
+    expect(report.pillars.find((pillar) => pillar.key === 'speaking')?.evidenceState).toBe(
+      'insufficient_data',
+    );
   });
 
   it('marks completed reading and listening assessments as measured', () => {

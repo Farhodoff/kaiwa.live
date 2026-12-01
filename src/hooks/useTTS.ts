@@ -3,7 +3,11 @@ import { trackTTSTelemetry } from '../lib/errorTracking';
 import { cleanJapaneseTTS } from '../utils/ai';
 import { supabase, supabaseAnonKey } from '../lib/supabase';
 import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
-import { resolveSafeApiBearerToken, shouldRetryWithAnonKey } from '../utils/authTokenSafety';
+import {
+  resolveSafeApiBearerToken,
+  shouldRetryWithAnonKey,
+  purgeOversizedCookies,
+} from '../utils/authTokenSafety';
 
 // Cached access token to avoid calling getSession() repeatedly on every sentence chunk
 let cachedAuthToken: string | null = null;
@@ -335,9 +339,14 @@ export async function fetchTTSAudioBlob(text: string, lang: 'ja' | 'en'): Promis
         });
 
       let response = await postTts(token);
-      if (!response.ok && shouldRetryWithAnonKey(response.status) && isUserToken) {
-        if (response.status === 401) cachedAuthToken = null;
-        response = await postTts(supabaseAnonKey);
+      if (!response.ok && shouldRetryWithAnonKey(response.status)) {
+        if (response.status === 431 || response.status === 494) {
+          purgeOversizedCookies();
+        }
+        if (isUserToken || token !== supabaseAnonKey) {
+          if (response.status === 401) cachedAuthToken = null;
+          response = await postTts(supabaseAnonKey);
+        }
       }
 
       if (!response.ok) {

@@ -3,6 +3,7 @@ import {
   MAX_BEARER_TOKEN_BYTES,
   isOversizedJwt,
   pruneBloatedAuthMetadata,
+  purgeOversizedCookies,
   resetCleanedMetadataCacheForTests,
   resolveSafeApiBearerToken,
   shouldRetryWithAnonKey,
@@ -133,6 +134,29 @@ describe('authTokenSafety & HTTP 494 resilience', () => {
     expect(fetchSpy.mock.calls[0][0]).toBe('/api/speech-token?mode=guest');
     expect(new Headers(fetchSpy.mock.calls[0][1]?.headers).get('Authorization')).toBe(
       'Bearer anon-public-key',
+    );
+  });
+
+  it('safely purges oversized cookies from document.cookie', () => {
+    document.cookie = 'session_test=12345; path=/';
+    document.cookie = 'huge_cookie=abcdef; path=/';
+    expect(typeof document.cookie).toBe('string');
+
+    purgeOversizedCookies();
+    // After purging, cookies should be expired
+    expect(document.cookie.includes('huge_cookie=abcdef')).toBe(false);
+  });
+
+  it('suppresses transient Safari "Load failed" errors in AzureSpeechService catch block', async () => {
+    authMock.getSession.mockResolvedValue({
+      data: { session: null },
+    });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Load failed'));
+
+    const token = await AzureSpeechService.getSpeechToken(true);
+    expect(token).toBeNull();
+    expect(AzureSpeechService.getLastConnectionError()).toBe(
+      'Ovozli xizmatga ulanishda vaqtinchalik uzilish yuz berdi.',
     );
   });
 });
