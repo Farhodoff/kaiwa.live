@@ -2,7 +2,11 @@ import { supabase, supabaseAnonKey } from '../lib/supabase';
 import { AIServiceError } from './aiServiceError';
 import { streamChatTokens } from './chatStream';
 import { captureException } from '../lib/errorTracking';
-import { resolveSafeApiBearerToken, shouldRetryWithAnonKey } from './authTokenSafety';
+import {
+  resolveSafeApiBearerToken,
+  shouldRetryWithAnonKey,
+  purgeOversizedCookies,
+} from './authTokenSafety';
 
 /** Azure-only conversation path. No external-provider fallback. */
 export const streamCoachTokens = (
@@ -40,23 +44,28 @@ export async function callCoachAI(
     signal: AbortSignal.timeout(45000),
   });
 
-  if (!response.ok && shouldRetryWithAnonKey(response.status) && isUserToken) {
-    console.warn(
-      `[callCoachAI] User token returned HTTP ${response.status}, retrying with anonKey...`,
-    );
-    response = await fetch('/api/coach', {
-      method: 'POST',
-      credentials: 'omit',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${supabaseAnonKey}`,
-      },
-      body: JSON.stringify({
-        messages,
-        ...(isJson ? { response_format: { type: 'json_object' } } : {}),
-      }),
-      signal: AbortSignal.timeout(45000),
-    });
+  if (!response.ok && shouldRetryWithAnonKey(response.status)) {
+    if (response.status === 431 || response.status === 494) {
+      purgeOversizedCookies();
+    }
+    if (isUserToken || initialToken !== supabaseAnonKey) {
+      console.warn(
+        `[callCoachAI] User token returned HTTP ${response.status}, retrying with anonKey...`,
+      );
+      response = await fetch('/api/coach', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${supabaseAnonKey}`,
+        },
+        body: JSON.stringify({
+          messages,
+          ...(isJson ? { response_format: { type: 'json_object' } } : {}),
+        }),
+        signal: AbortSignal.timeout(45000),
+      });
+    }
   }
 
   if (!response.ok) {
@@ -65,6 +74,9 @@ export async function callCoachAI(
       const errJson = await response.json();
       customMsg = errJson?.error?.message || errJson?.message || '';
     } catch {}
+    if (!customMsg && (response.status === 494 || response.status === 431)) {
+      customMsg = 'Brauzer so‘rovi sarlavhalari hajmi oshib ketdi. Kesh tozalandi.';
+    }
     console.error(`[callCoachAI] Coach API returned HTTP ${response.status}: ${customMsg}`);
     captureException(
       new Error(`[callCoachAI] Coach API returned HTTP ${response.status}: ${customMsg}`),

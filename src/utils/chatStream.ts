@@ -1,7 +1,11 @@
 import { supabase, supabaseAnonKey } from '../lib/supabase';
 import { AIServiceError } from './aiServiceError';
 import { captureException } from '../lib/errorTracking';
-import { resolveSafeApiBearerToken, shouldRetryWithAnonKey } from './authTokenSafety';
+import {
+  resolveSafeApiBearerToken,
+  shouldRetryWithAnonKey,
+  purgeOversizedCookies,
+} from './authTokenSafety';
 
 export const streamChatTokens = async (
   messages: { role: string; content: string }[],
@@ -43,22 +47,27 @@ export const streamChatTokens = async (
     signal,
   });
 
-  if (!response.ok && shouldRetryWithAnonKey(response.status) && isUserToken) {
+  if (!response.ok && shouldRetryWithAnonKey(response.status)) {
+    if (response.status === 431 || response.status === 494) {
+      purgeOversizedCookies();
+    }
     // If bearer token failed (401/403/431/494), retry with anonKey so user dialogue is never disrupted
-    console.warn(
-      `[chatStream] Bearer token returned HTTP ${response.status}, retrying with anonKey...`,
-    );
-    response = await fetch(gateway, {
-      method: 'POST',
-      credentials: 'omit',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal,
-    });
+    if (isUserToken || bearerToken !== anonKey) {
+      console.warn(
+        `[chatStream] Bearer token returned HTTP ${response.status}, retrying with anonKey...`,
+      );
+      response = await fetch(gateway, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal,
+      });
+    }
   }
 
   if (!response.ok) {
@@ -67,6 +76,9 @@ export const streamChatTokens = async (
       const errJson = await response.json();
       customMsg = errJson?.error?.message || errJson?.message || '';
     } catch {}
+    if (!customMsg && (response.status === 494 || response.status === 431)) {
+      customMsg = 'Brauzer so‘rovi sarlavhalari hajmi oshib ketdi. Kesh tozalandi.';
+    }
     console.error(`[chatStream] AI stream gateway returned HTTP ${response.status}`, customMsg);
     captureException(
       new Error(`[chatStream] AI Gateway returned HTTP ${response.status}: ${customMsg}`),

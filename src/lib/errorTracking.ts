@@ -141,6 +141,29 @@ export const initErrorTracking = () => {
       replaysSessionSampleRate: 0.1,
       replaysOnErrorSampleRate: 1.0,
       beforeSend(event) {
+        // Drop benign network drops (e.g. mobile Safari screen lock / offline / Load failed)
+        const isBenignNetworkNoise = event.exception?.values?.some((v) => {
+          const val = v.value || '';
+          return (
+            (v.type === 'TypeError' && (val === 'Load failed' || val === 'Failed to fetch')) ||
+            val.includes('NetworkError when attempting to fetch resource') ||
+            val.includes('The network connection was lost')
+          );
+        });
+        if (isBenignNetworkNoise && typeof navigator !== 'undefined' && !navigator.onLine) {
+          return null;
+        }
+        if (
+          event.exception?.values?.some(
+            (v) =>
+              v.type === 'TypeError' &&
+              v.value === 'Load failed' &&
+              event.extra?.context === 'AzureSpeechService.getSpeechToken.catch',
+          )
+        ) {
+          return null;
+        }
+
         // Scrub sensitive data before sending to Sentry
         if (event.exception?.values) {
           event.exception.values.forEach((v) => {

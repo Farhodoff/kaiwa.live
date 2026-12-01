@@ -2,12 +2,34 @@ import type { Session } from '@supabase/supabase-js';
 import { safeLocalStorage } from './storage/safeLocalStorage';
 
 /**
- * Standard Supabase JWTs are ~800-1500 bytes. Anything above 8 KB indicates
+ * Standard Supabase JWTs are ~800-1500 bytes. Anything above 3 KB indicates
  * bloated user_metadata and risks HTTP 431 / 494 (REQUEST_HEADER_TOO_LARGE) on edge proxies.
  */
-export const MAX_BEARER_TOKEN_BYTES = 8192;
+export const MAX_BEARER_TOKEN_BYTES = 3072;
 
 const cleanedMetadataUsers = new Set<string>();
+
+/**
+ * Safely clears accumulated or oversized cookies to prevent HTTP 494 / 431 errors.
+ */
+export function purgeOversizedCookies(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const cookies = document.cookie.split(';');
+    for (const cookie of cookies) {
+      const eqPos = cookie.indexOf('=');
+      const name = eqPos > -1 ? cookie.substring(0, eqPos).trim() : cookie.trim();
+      if (name) {
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        if (typeof window !== 'undefined' && window.location?.hostname) {
+          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=${window.location.hostname}`;
+        }
+      }
+    }
+  } catch {
+    // Safe ignore
+  }
+}
 
 export function isOversizedJwt(token?: string | null): boolean {
   return typeof token === 'string' && token.length > MAX_BEARER_TOKEN_BYTES;

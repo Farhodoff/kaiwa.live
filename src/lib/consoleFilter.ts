@@ -18,6 +18,7 @@ const BENIGN_NETWORK_ERRORS = [
   'ERR_HTTP2_PROTOCOL_ERROR',
   'ERR_CONNECTION_CLOSED',
   'Failed to fetch',
+  'Load failed', // Safari network failure / screen lock
   'NetworkError when attempting to fetch resource',
   'net::ERR_',
   'AbortError',

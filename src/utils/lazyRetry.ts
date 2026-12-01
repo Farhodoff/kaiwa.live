@@ -1,4 +1,4 @@
-import { lazy, ComponentType, LazyExoticComponent } from 'react';
+import React, { lazy, ComponentType, LazyExoticComponent } from 'react';
 
 /**
  * Enhanced React.lazy wrapper that handles chunk mismatch errors after new deployments.
@@ -16,8 +16,25 @@ export function lazyWithRetry<T extends ComponentType<any>>(
       if (!module || (typeof module !== 'object' && typeof module !== 'function')) {
         throw new Error('Dynamically imported module is not an object or function');
       }
+
+      let component: any = null;
+      if (typeof module === 'function') {
+        component = module;
+      } else if ('default' in module && module.default) {
+        component = module.default;
+      } else {
+        const candidate = Object.values(module).find((v) => typeof v === 'function');
+        if (candidate) {
+          component = candidate;
+        }
+      }
+
+      if (!component || (typeof component !== 'function' && typeof component !== 'object')) {
+        throw new Error('Dynamically imported module is not an object or function');
+      }
+
       sessionStorage.removeItem('chunk_retry_refreshed');
-      return 'default' in module ? (module as { default: T }) : { default: module as T };
+      return { default: component as T };
     } catch (error: any) {
       console.error('[lazyWithRetry] Dynamic import failed:', error);
 
@@ -38,7 +55,35 @@ export function lazyWithRetry<T extends ComponentType<any>>(
         return { default: (() => null) as unknown as T };
       }
 
-      throw error;
+      // If already refreshed or cannot reload, avoid an unhandled fatal crash:
+      // Return a safe inline recovery component instead of throwing unhandled error
+      const FallbackComponent = (() =>
+        React.createElement(
+          'div',
+          {
+            className: 'flex min-h-[300px] flex-col items-center justify-center p-8 text-center',
+          },
+          React.createElement(
+            'p',
+            { className: 'text-sm text-muted-foreground mb-4' },
+            'Sahifa yangilangan bo‘lishi mumkin. Davom etish uchun iltimos sahifani yangilang.',
+          ),
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              onClick: () => {
+                sessionStorage.removeItem('chunk_retry_refreshed');
+                window.location.reload();
+              },
+              className:
+                'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90',
+            },
+            'Sahifani yangilash',
+          ),
+        )) as unknown as T;
+
+      return { default: FallbackComponent };
     }
   });
 }
