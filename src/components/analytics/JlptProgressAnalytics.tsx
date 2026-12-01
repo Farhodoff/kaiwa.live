@@ -81,7 +81,13 @@ export const JlptProgressAnalytics: React.FC<JlptProgressAnalyticsProps> = ({ us
 
     return {
       vocabCount: Math.max(cards.length, meta.flashcardsReviewed || 0),
-      vocabRetentionRate: 85,
+      vocabRetentionRate: cards.some((card) => card.repetitions > 0)
+        ? Math.round(
+            (cards.filter((card) => card.repetitions >= 2 && card.easeFactor >= 2.3).length /
+              cards.filter((card) => card.repetitions > 0).length) *
+              100,
+          )
+        : undefined,
       kanjiCount: Math.max(
         kanjiFromCards,
         meta.kanjiMastered || 0,
@@ -90,19 +96,46 @@ export const JlptProgressAnalytics: React.FC<JlptProgressAnalyticsProps> = ({ us
       lessonKanjiMasteredCount: lessonKanjiSummary?.masteredKanji,
       lessonKanjiReviewedCount: lessonKanjiSummary?.reviewedKanji,
       lessonKanjiTotalCount: lessonKanjiSummary?.totalKanji,
-      grammarMasteredCount: Math.max(
-        grammarFromCards,
-        meta.listeningQuestionsCompleted > 0 ? 30 : 15,
-      ),
+      grammarMasteredCount: Math.max(grammarFromCards),
       readingCompletedCount: Math.max(readingAttempts, (meta as any).readingPassagesCompleted || 0),
-      readingAccuracy: 80,
+      readingAccuracy:
+        readingAttempts > 0
+          ? Math.round(
+              (jlptExams
+                .filter(
+                  (e) =>
+                    ((e as any).skill === 'reading' ||
+                      (e as any).title?.toLowerCase().includes('dokkai')) &&
+                    e.totalQuestions > 0,
+                )
+                .reduce((sum, e) => sum + e.score / e.totalQuestions, 0) /
+                jlptExams.filter(
+                  (e) =>
+                    ((e as any).skill === 'reading' ||
+                      (e as any).title?.toLowerCase().includes('dokkai')) &&
+                    e.totalQuestions > 0,
+                ).length) *
+                100,
+            )
+          : undefined,
       listeningCompletedCount: Math.max(
         meta.listeningQuestionsCompleted || 0,
         jlptExams.length * 4,
       ),
-      listeningAccuracy: 80,
+      listeningAccuracy:
+        meta.listeningQuestionsCompleted > 0 && jlptExams.length > 0
+          ? Math.round(
+              (jlptExams.reduce(
+                (sum, exam) =>
+                  sum + (exam.totalQuestions > 0 ? exam.score / exam.totalQuestions : 0),
+                0,
+              ) /
+                jlptExams.length) *
+                100,
+            )
+          : undefined,
       speakingSessionsCount: Math.max(jlptSpeaking.length, meta.speakingSessionsCompleted || 0),
-      speakingFluencyScore: avgFluency ?? 7.5,
+      speakingFluencyScore: avgFluency ?? undefined,
       mockExamHighestScore: highestScore > 0 ? highestScore : meta.highestMockScore,
       unresolvedMistakesCount: mistakeStats.unresolved,
       mistakesByCategory: mistakeStats.byCategory,

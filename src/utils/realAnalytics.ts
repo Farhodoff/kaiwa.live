@@ -23,9 +23,7 @@ export const calculateRealMetrics = (
   const vocabRetentionRate =
     reviewedCards.length > 0
       ? Math.round((wellLearnedCards.length / reviewedCards.length) * 100)
-      : totalVocabLearned > 0
-        ? 85
-        : 0;
+      : 0;
 
   // 2. Today's Tasks
   const todayStr = new Date().toISOString().split('T')[0];

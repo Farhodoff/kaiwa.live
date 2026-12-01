@@ -58,10 +58,10 @@ describe('JlptReadinessCard and SkillsBreakdown Components', () => {
     expect(fivePillarBtn).toBeInTheDocument();
 
     fireEvent.click(fivePillarBtn);
-    expect(fivePillarBtn).toHaveClass('bg-rose-500');
+    expect(fivePillarBtn).toHaveClass('bg-primary');
 
     fireEvent.click(fourPillarBtn);
-    expect(fourPillarBtn).toHaveClass('bg-rose-500');
+    expect(fourPillarBtn).toHaveClass('bg-primary');
   });
 
   it('displays Mistake Vault warning banner when unresolved mistakes exist', () => {

@@ -292,7 +292,7 @@ const Layout: React.FC = () => {
               variant="ghost"
               size="icon"
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className={`hidden shrink-0 rounded-xl text-muted-foreground hover:bg-muted/80 hover:text-foreground md:flex ${isCollapsed ? 'h-8 w-10' : ''}`}
+              className="hidden min-h-11 min-w-11 shrink-0 rounded-xl text-muted-foreground hover:bg-muted/80 hover:text-foreground md:flex"
               aria-label={isCollapsed ? 'Sidebar-ni ochish' : 'Sidebar-ni yopish'}
             >
               {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -307,7 +307,7 @@ const Layout: React.FC = () => {
             className={`shrink-0 space-y-2 border-t border-border/60 bg-card/80 ${isCollapsed ? 'px-2 py-2.5' : 'p-2.5'}`}
           >
             <div
-              className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col [&>*]:min-h-9 [&>*]:w-full [&>*]:justify-center' : ''}`}
+              className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col [&>*]:min-h-11 [&>*]:w-full [&>*]:justify-center' : ''}`}
             >
               <NavLink
                 to="/settings"

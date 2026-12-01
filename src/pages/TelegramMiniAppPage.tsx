@@ -69,8 +69,8 @@ export const TelegramMiniAppPage: React.FC = () => {
 
   const { totalXp, currentStreak } = useGamificationInfo();
   const settings = useSettingsStore((s) => s.settings);
-  const streakDays = currentStreak || 1;
-  const displayXp = totalXp || 120;
+  const streakDays = currentStreak;
+  const displayXp = totalXp;
   const targetLevel = (settings as any)?.targetLevel || 'N5';
 
   const quickActions = [
@@ -170,7 +170,7 @@ export const TelegramMiniAppPage: React.FC = () => {
               <GraduationCap size={18} />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Daraja
               </span>
               <p className="text-sm font-black text-foreground">JLPT {targetLevel}</p>
@@ -182,7 +182,7 @@ export const TelegramMiniAppPage: React.FC = () => {
               <Zap size={18} />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Jami Tajriba
               </span>
               <p className="text-sm font-black text-foreground">{displayXp} XP</p>
@@ -212,7 +212,7 @@ export const TelegramMiniAppPage: React.FC = () => {
                         : 'bg-muted-foreground/20'
                     }`}
                   />
-                  <span className="text-[9px] font-bold text-muted-foreground">{day}</span>
+                  <span className="text-[11px] font-bold text-muted-foreground">{day}</span>
                 </div>
               );
             })}
@@ -240,7 +240,7 @@ export const TelegramMiniAppPage: React.FC = () => {
                     >
                       <Icon size={18} />
                     </div>
-                    <span className="rounded-lg bg-muted px-2 py-0.5 text-[10px] font-bold text-foreground">
+                    <span className="rounded-lg bg-muted px-2 py-1 text-xs font-bold text-foreground">
                       {action.badge}
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export const TelegramMiniAppPage: React.FC = () => {
                     <h3 className="text-xs font-extrabold text-foreground transition-colors group-hover:text-indigo-500">
                       {action.title}
                     </h3>
-                    <p className="mt-0.5 line-clamp-1 text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {action.desc}
                     </p>
                   </div>
@@ -271,7 +271,7 @@ export const TelegramMiniAppPage: React.FC = () => {
           <ChevronRight size={16} />
         </button>
 
-        <p className="text-center text-[10px] text-muted-foreground">
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
           {isTelegramWebApp()
             ? '⚡ Telegram WebApp orqali sinxronlashtirildi'
             : '🌐 kaiwa.live Mobile Rejimida ishlamoqda'}

@@ -81,7 +81,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
               onClick={() => setSelectedLevel(lvl)}
               className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-black transition-all active:scale-95 ${
                 selectedLevel === lvl
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -101,7 +101,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
               onClick={() => setRadarMode('4pillar')}
               className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-black transition-all active:scale-95 ${
                 radarMode === '4pillar'
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -111,7 +111,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
               onClick={() => setRadarMode('5pillar')}
               className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-black transition-all active:scale-95 ${
                 radarMode === '5pillar'
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -257,7 +257,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     : 'border-border/60 bg-background/60'
                 }`}
               >
-                <p className="truncate text-[11px] font-bold text-foreground">
+                <p className="truncate text-xs font-bold text-foreground">
                   {report.sections.gengoChishiki.name[langKey]}
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
@@ -274,11 +274,13 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     {report.sections.gengoChishiki.isAtRisk ? '< 19 (Xavf)' : '≥ 19 (Oʻtadi)'}
                   </span>
                 </div>
-                {report.sections.dokkai.evidenceState !== 'measured' && (
+                {report.sections.gengoChishiki.evidenceState !== 'measured' && (
                   <p className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                    {report.sections.dokkai.evidenceState === 'estimated'
-                      ? "Taxminiy, o'qish testi emas"
-                      : "O'qish bo‘yicha baholash maʼlumoti yo‘q"}
+                    {language === 'en'
+                      ? 'Not measured yet'
+                      : language === 'ja'
+                        ? 'まだ測定されていません'
+                        : 'Hali o‘lchanmagan'}
                   </p>
                 )}
               </div>
@@ -291,7 +293,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     : 'border-border/60 bg-background/60'
                 }`}
               >
-                <p className="truncate text-[11px] font-bold text-foreground">
+                <p className="truncate text-xs font-bold text-foreground">
                   {report.sections.dokkai.name[langKey]}
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
@@ -306,9 +308,19 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     {report.sections.dokkai.isAtRisk ? '< 19 (Xavf)' : '≥ 19 (Oʻtadi)'}
                   </span>
                 </div>
-                {report.sections.choukai.evidenceState !== 'measured' && (
+                {report.sections.dokkai.evidenceState !== 'measured' && (
                   <p className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                    Tinglash bo‘yicha baholash maʼlumoti yo‘q
+                    {language === 'en'
+                      ? report.sections.dokkai.evidenceState === 'estimated'
+                        ? 'Estimated from other study data'
+                        : 'No reading assessment yet'
+                      : language === 'ja'
+                        ? report.sections.dokkai.evidenceState === 'estimated'
+                          ? '他の学習データからの推定'
+                          : '読解の評価データはまだありません'
+                        : report.sections.dokkai.evidenceState === 'estimated'
+                          ? 'Boshqa o‘quv ma’lumotlaridan taxmin'
+                          : 'O‘qish bo‘yicha baholash hali yo‘q'}
                   </p>
                 )}
               </div>
@@ -321,7 +333,7 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     : 'border-border/60 bg-background/60'
                 }`}
               >
-                <p className="truncate text-[11px] font-bold text-foreground">
+                <p className="truncate text-xs font-bold text-foreground">
                   {report.sections.choukai.name[langKey]}
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
@@ -336,6 +348,15 @@ export const JlptReadinessCard: React.FC<JlptReadinessCardProps> = ({
                     {report.sections.choukai.isAtRisk ? '< 19 (Xavf)' : '≥ 19 (Oʻtadi)'}
                   </span>
                 </div>
+                {report.sections.choukai.evidenceState !== 'measured' && (
+                  <p className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                    {language === 'en'
+                      ? 'No listening assessment yet'
+                      : language === 'ja'
+                        ? '聴解の評価データはまだありません'
+                        : 'Tinglash bo‘yicha baholash hali yo‘q'}
+                  </p>
+                )}
               </div>
             </div>
           </div>

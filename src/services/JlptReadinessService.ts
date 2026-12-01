@@ -154,7 +154,9 @@ export class JlptReadinessService {
     // 1. Calculate normalized 0-100 score per skill pillar
     // Vocabulary (Tango)
     const vocabRatio = Math.min(1.2, stats.vocabCount / benchmark.vocabTarget);
-    const vocabRetention = (stats.vocabRetentionRate ?? 80) / 100;
+    const hasVocabRetention = stats.vocabRetentionRate !== undefined;
+    const hasSpeakingAssessment = stats.speakingFluencyScore !== undefined;
+    const vocabRetention = (stats.vocabRetentionRate ?? 0) / 100;
     const rawVocabScore = Math.min(100, Math.round(vocabRatio * vocabRetention * 100));
     const vocabScore = Math.max(0, rawVocabScore - mistakePenalty('vocab'));
 
@@ -174,7 +176,7 @@ export class JlptReadinessService {
     const readingRatio = hasRealReading
       ? Math.min(1.2, stats.readingCompletedCount! / benchmark.readingTarget)
       : Math.min(1.2, (grammarScore * 0.6 + vocabScore * 0.4) / 100);
-    const readingAcc = (stats.readingAccuracy ?? 75) / 100;
+    const readingAcc = (stats.readingAccuracy ?? 0) / 100;
     const rawReadingScore = hasRealReading
       ? Math.min(100, Math.round(readingRatio * readingAcc * 100))
       : Math.round(grammarScore * 0.6 + vocabScore * 0.4);
@@ -199,8 +201,10 @@ export class JlptReadinessService {
 
     // Speaking / Pronunciation (Kaiwa / Pitch)
     const speakingRatio = Math.min(1.2, stats.speakingSessionsCount / benchmark.speakingTarget);
-    const fluencyAcc = Math.min(1, (stats.speakingFluencyScore ?? 7.0) / 10);
-    const speakingScore = Math.min(100, Math.round(speakingRatio * fluencyAcc * 100));
+    const fluencyAcc = Math.min(1, (stats.speakingFluencyScore ?? 0) / 10);
+    const speakingScore = hasSpeakingAssessment
+      ? Math.min(100, Math.round(speakingRatio * fluencyAcc * 100))
+      : 0;
 
     // Moji-Goi (Combined Vocabulary & Kanji for 4-pillar model)
     const mojiGoiScore = Math.min(100, Math.round(vocabScore * 0.6 + kanjiScore * 0.4));
@@ -222,8 +226,10 @@ export class JlptReadinessService {
         currentCount: stats.vocabCount,
         targetCount: benchmark.vocabTarget,
         status: getStatus(vocabScore),
-        evidenceState: 'measured',
-        evidenceNote: 'Vocabulary progress and retention',
+        evidenceState: hasVocabRetention ? 'measured' : 'estimated',
+        evidenceNote: hasVocabRetention
+          ? 'Vocabulary progress and measured retention'
+          : 'Vocabulary retention has not been measured',
       },
       {
         key: 'kanji',
@@ -233,8 +239,11 @@ export class JlptReadinessService {
         currentCount: stats.lessonKanjiMasteredCount ?? stats.kanjiCount,
         targetCount: stats.lessonKanjiTotalCount ?? benchmark.kanjiTarget,
         status: getStatus(kanjiScore),
-        evidenceState: 'measured',
-        evidenceNote: 'Kanji progress',
+        evidenceState:
+          stats.lessonKanjiTotalCount && stats.lessonKanjiTotalCount > 0
+            ? 'measured'
+            : 'insufficient_data',
+        evidenceNote: 'Kanji progress from completed lesson records',
       },
       {
         key: 'grammar',
@@ -244,8 +253,8 @@ export class JlptReadinessService {
         currentCount: stats.grammarMasteredCount,
         targetCount: benchmark.grammarTarget,
         status: getStatus(grammarScore),
-        evidenceState: 'measured',
-        evidenceNote: 'Grammar progress',
+        evidenceState: stats.grammarMasteredCount > 0 ? 'measured' : 'insufficient_data',
+        evidenceNote: 'Grammar progress from saved learning records',
       },
       {
         key: 'listening',
@@ -283,7 +292,7 @@ export class JlptReadinessService {
         currentCount: stats.vocabCount + stats.kanjiCount,
         targetCount: benchmark.vocabTarget + benchmark.kanjiTarget,
         status: getStatus(mojiGoiScore),
-        evidenceState: 'measured',
+        evidenceState: hasVocabRetention ? 'measured' : 'estimated',
         evidenceNote: 'Vocabulary and kanji progress',
       },
       {

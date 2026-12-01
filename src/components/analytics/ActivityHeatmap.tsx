@@ -54,6 +54,16 @@ const WEEKDAY_NAMES_JA: Record<number, string> = {
   6: '土曜日',
 };
 
+const WEEKDAY_NAMES_EN: Record<number, string> = {
+  0: 'Sunday',
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+};
+
 const MONTH_NAMES_UZ: Record<number, string> = {
   0: 'Yanvar',
   1: 'Fevral',
@@ -119,10 +129,10 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [focusedDate, setFocusedDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
 
-  // 2026 yil to'liq: January - December
-  const year2026 = new Date(2026, 0, 1);
-  const startDate = startOfYear(year2026);
-  const endDate = endOfYear(year2026);
+  const displayedYear = new Date().getFullYear();
+  const yearDate = new Date(displayedYear, 0, 1);
+  const startDate = startOfYear(yearDate);
+  const endDate = endOfYear(yearDate);
 
   const [tooltip, setTooltip] = useState<TooltipState>({
     visible: false,
@@ -305,7 +315,11 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
     day: HeatmapDay,
   ): { mainActivity: string; subActivity: string; date: string } => {
     const dayOfWeek =
-      language === 'ja' ? WEEKDAY_NAMES_JA[day.date.getDay()] : WEEKDAY_NAMES_UZ[day.date.getDay()];
+      language === 'ja'
+        ? WEEKDAY_NAMES_JA[day.date.getDay()]
+        : language === 'en'
+          ? WEEKDAY_NAMES_EN[day.date.getDay()]
+          : WEEKDAY_NAMES_UZ[day.date.getDay()];
     const monthName =
       language === 'ja' ? MONTH_NAMES_JA[day.date.getMonth()] : MONTH_NAMES_UZ[day.date.getMonth()];
     const dayNum = day.date.getDate();
@@ -318,8 +332,14 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
 
     if (day.minutes === 0 && day.xp === 0 && day.itemsCount === 0) {
       return {
-        mainActivity: language === 'ja' ? '学習なし' : "Faollik yo'q",
-        subActivity: language === 'ja' ? 'クリックして詳細' : "Bosib ko'ring",
+        mainActivity:
+          language === 'ja' ? '学習なし' : language === 'en' ? 'No activity' : "Faollik yo'q",
+        subActivity:
+          language === 'ja'
+            ? 'クリックして詳細'
+            : language === 'en'
+              ? 'Select for details'
+              : 'Batafsil ko‘rish uchun tanlang',
         date,
       };
     }
@@ -327,17 +347,21 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
     const mainActivity =
       language === 'ja'
         ? `${day.minutes}分 学習 • +${day.xp} XP`
-        : `${day.minutes} daqiqa • +${day.xp} XP`;
+        : language === 'en'
+          ? `${day.minutes} min • +${day.xp} XP`
+          : `${day.minutes} daqiqa • +${day.xp} XP`;
 
     const subActivity =
       language === 'ja'
         ? `${day.itemsCount}件のアクティビティ (クリックして詳細)`
-        : `${day.itemsCount} ta faoliyat (batafsil ko'rish uchun bosing)`;
+        : language === 'en'
+          ? `${day.itemsCount} activities (select for details)`
+          : `${day.itemsCount} ta faoliyat (batafsil ko‘rish uchun bosing)`;
 
     return { mainActivity, subActivity, date };
   };
 
-  const yearRange = '2026';
+  const yearRange = String(displayedYear);
 
   return (
     <div ref={containerRef} className="relative min-w-0 py-2 font-sans">
@@ -365,11 +389,44 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span>{language === 'ja' ? 'すくない' : language === 'en' ? 'Less' : 'Kam'}</span>
           <div className="flex gap-[4px]">
-            <div className="h-[12px] w-[12px] rounded-full bg-muted" title="0 faollik" />
-            <div className="h-[12px] w-[12px] rounded-full bg-primary/25" title="<25 ball" />
-            <div className="h-[12px] w-[12px] rounded-full bg-primary/[0.45]" title="<60 ball" />
-            <div className="h-[12px] w-[12px] rounded-full bg-primary/70" title="<120 ball" />
-            <div className="h-[12px] w-[12px] rounded-full bg-primary" title="≥120 ball" />
+            <div
+              className="h-[12px] w-[12px] rounded-full bg-muted"
+              title={
+                language === 'en' ? 'No activity' : language === 'ja' ? '学習なし' : 'Faollik yo‘q'
+              }
+            />
+            <div
+              className="h-[12px] w-[12px] rounded-full bg-primary/25"
+              title={
+                language === 'en' ? 'Low activity' : language === 'ja' ? '少ない' : 'Kam faollik'
+              }
+            />
+            <div
+              className="h-[12px] w-[12px] rounded-full bg-primary/[0.45]"
+              title={
+                language === 'en'
+                  ? 'Some activity'
+                  : language === 'ja'
+                    ? 'やや多い'
+                    : 'O‘rtacha faollik'
+              }
+            />
+            <div
+              className="h-[12px] w-[12px] rounded-full bg-primary/70"
+              title={
+                language === 'en' ? 'High activity' : language === 'ja' ? '多い' : 'Yuqori faollik'
+              }
+            />
+            <div
+              className="h-[12px] w-[12px] rounded-full bg-primary"
+              title={
+                language === 'en'
+                  ? 'Very high activity'
+                  : language === 'ja'
+                    ? 'とても多い'
+                    : 'Juda yuqori faollik'
+              }
+            />
           </div>
           <span>{language === 'ja' ? 'おおい' : language === 'en' ? 'More' : "Ko'p"}</span>
         </div>
@@ -395,9 +452,15 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
           <div className="relative flex gap-3">
             {/* Day Labels */}
             <div className="flex h-[104px] w-7 flex-col justify-between py-1 text-[10px] font-medium text-muted-foreground">
-              <span className="leading-none">Mon</span>
-              <span className="leading-none">Wed</span>
-              <span className="leading-none">Fri</span>
+              <span className="leading-none">
+                {language === 'ja' ? '月' : language === 'en' ? 'Mon' : 'Du'}
+              </span>
+              <span className="leading-none">
+                {language === 'ja' ? '水' : language === 'en' ? 'Wed' : 'Ch'}
+              </span>
+              <span className="leading-none">
+                {language === 'ja' ? '金' : language === 'en' ? 'Fri' : 'Ju'}
+              </span>
             </div>
 
             {/* Grid */}
@@ -415,7 +478,7 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
                       onFocus={day ? () => setFocusedDate(day.dateStr) : undefined}
                       aria-label={
                         day
-                          ? `${day.dateStr}: ${day.minutes} ${language === 'ja' ? '分' : language === 'en' ? 'minutes' : 'daqiqa'}`
+                          ? `${formatTooltipText(day).date}: ${day.minutes} ${language === 'ja' ? '分' : language === 'en' ? 'minutes' : 'daqiqa'}, ${day.xp} XP, ${day.itemsCount} ${language === 'en' ? 'activities' : language === 'ja' ? '件の活動' : 'ta faoliyat'}`
                           : undefined
                       }
                       onKeyDown={
