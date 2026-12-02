@@ -186,6 +186,10 @@ describe('LearnStepView Component with Dialogue Support', () => {
 
     expect(screen.getByRole('button', { name: /Kanji \(2\)/i })).toBeInTheDocument();
     expect(screen.getByText('学')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kanji talaffuzi: 学' })).toHaveClass(
+      'min-h-11',
+      'min-w-11',
+    );
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Bilaman' })[0]);
     expect(screen.getByText('1/1 to‘g‘ri')).toBeInTheDocument();

@@ -115,4 +115,30 @@ describe('PracticeStepView (Seamless Test & Exercise Flow)', () => {
     // Back to first question
     expect(screen.getByText(/1 \/ 2/i)).toBeInTheDocument();
   });
+
+  it('handles empty exercise arrays, malformed items, and prevents double-submit', () => {
+    const emptyRender = render(<PracticeStepView instructions="Mashq" exercises={[]} />);
+    expect(screen.getByText('Mashqlar topilmadi.')).toBeInTheDocument();
+    emptyRender.unmount();
+
+    const onCompletePractice = vi.fn();
+    render(
+      <PracticeStepView
+        instructions="Mashq"
+        exercises={mockExercises}
+        onCompletePractice={onCompletePractice}
+      />,
+    );
+
+    const optA = screen.getByRole('button', { name: /私/ });
+    fireEvent.click(optA);
+    expect(screen.getByRole('status')).toHaveTextContent(/[A-D] varianti tanlandi\./);
+    fireEvent.click(screen.getByRole('button', { name: /Davom etish/i }));
+    fireEvent.click(screen.getByRole('button', { name: /ペン/ }));
+
+    const finishBtn = screen.getByRole('button', { name: /Natijalarni Ko'rish/i });
+    fireEvent.click(finishBtn);
+    fireEvent.click(finishBtn);
+    expect(onCompletePractice).toHaveBeenCalledTimes(1);
+  });
 });
