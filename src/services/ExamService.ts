@@ -70,6 +70,7 @@ const ANSWERED_QUESTIONS_STORAGE_KEY = 'jlpt_answered_questions_v2';
 const LEGACY_ANSWERED_QUESTIONS_KEY = 'jlpt_recent_answered_qids';
 const NO_REPEAT_SETTINGS_STORAGE_KEY = 'jlpt_no_repeat_settings';
 const MAX_ANSWERED_RECORDS = 3000;
+const PUBLISHED_EXAMS_TIMEOUT_MS = 8000;
 const RANDOM_EXAM_TARGETS: Record<ExamSection, number> = {
   knowledge: 13,
   reading: 6,
@@ -102,6 +103,7 @@ export class ExamService {
    * Fetch all published JLPT exams from Supabase, optionally filtered by level.
    */
   static async getPublishedJlptExams(level?: JlptLevel): Promise<ExamListItem[]> {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
       let query = supabase
         .from('exams')
@@ -118,7 +120,13 @@ export class ExamService {
         query = query.ilike('type', '%JLPT%');
       }
 
-      const { data, error } = await query;
+      const timeout = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error('Published exams request timed out')),
+          PUBLISHED_EXAMS_TIMEOUT_MS,
+        );
+      });
+      const { data, error } = await Promise.race([query, timeout]);
       if (error) throw error;
 
       if (data && data.length > 0) {
@@ -145,6 +153,8 @@ export class ExamService {
       }
     } catch (err) {
       console.warn('ExamService: Failed to fetch exams from Supabase, using fallback', err);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
 
     // Offline / Network fallback list (Provides Set 1 and Set 2 for each level)

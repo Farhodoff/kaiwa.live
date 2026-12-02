@@ -431,6 +431,40 @@ export function buildDailyStudyQueue<
   return eligibleCards.slice(0, maxTotalCards);
 }
 
+export interface DailyStudyQueueBreakdown<T> {
+  queue: T[];
+  dueCount: number;
+  newCount: number;
+  totalCount: number;
+}
+
+/**
+ * Returns the exact daily queue built by `buildDailyStudyQueue` alongside
+ * real counts of due cards vs new cards included in the queue.
+ */
+export function getDailyStudyQueueBreakdown<
+  T extends {
+    front?: string;
+    nextReviewDate?: string;
+    nextReview?: string;
+    dueDate?: string;
+    repetitions?: number;
+    repetition?: number;
+    interval?: number;
+    easeFactor?: number;
+  },
+>(cards: T[], options: DailyStudyQueueOptions = {}): DailyStudyQueueBreakdown<T> {
+  const queue = buildDailyStudyQueue(cards, options);
+  const newCount = queue.filter((card) => isNew(card)).length;
+  const dueCount = queue.length - newCount;
+  return {
+    queue,
+    dueCount,
+    newCount,
+    totalCount: queue.length,
+  };
+}
+
 export function sortCardsBySRSPriority<
   T extends {
     nextReviewDate?: string;

@@ -105,6 +105,30 @@ describe('ActivityLoggingService', () => {
       expect(stored[0].activityTitle).toBe('N5 Flashcard 1-qism');
     });
 
+    it('can record earned XP in history without awarding it twice', async () => {
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      } as any);
+
+      const activity = await ActivityLoggingService.logActivity({
+        id: 'lesson-completion-activity',
+        activityType: 'lesson',
+        activityTitle: 'N5 Lesson 1',
+        durationMinutes: 20,
+        itemsCount: 4,
+        xpEarned: 50,
+        skipXpAward: true,
+      });
+
+      expect(activity.xpEarned).toBe(50);
+      expect(useGamificationStore.getState().totalXp).toBe(0);
+      const stored = await ActivityLoggingService.getActivities(null);
+      expect(stored).toEqual([
+        expect.objectContaining({ id: 'lesson-completion-activity', xpEarned: 50 }),
+      ]);
+    });
+
     it('inserts activity into Supabase with deterministic UUID when authenticated', async () => {
       const mockInsert = vi.fn().mockResolvedValue({ error: null });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({

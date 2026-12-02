@@ -103,6 +103,11 @@ export class ActivityLoggingService {
       id?: string;
       createdAt?: string;
       activityDate?: string;
+      /**
+       * The caller already persisted XP through the canonical gamification context.
+       * Keep xpEarned in learning history, but do not award/increment it a second time.
+       */
+      skipXpAward?: boolean;
     },
     explicitUserId?: string | null,
   ): Promise<UserLearningActivity> {
@@ -135,7 +140,7 @@ export class ActivityLoggingService {
     };
 
     // 1. Award XP to gamification store in real-time
-    if (activity.xpEarned > 0) {
+    if (activity.xpEarned > 0 && !activityInput.skipXpAward) {
       try {
         useGamificationStore.getState().awardXP(activity.xpEarned);
       } catch (e) {
@@ -192,7 +197,7 @@ export class ActivityLoggingService {
 
         if (error) {
           console.warn('[ActivityLoggingService] Supabase insert warning:', error.message);
-        } else if (activity.xpEarned > 0) {
+        } else if (activity.xpEarned > 0 && !activityInput.skipXpAward) {
           // Attempt atomic increment if function exists
           try {
             await supabase.rpc('increment_user_xp', {
