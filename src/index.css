@@ -16,18 +16,23 @@
 @layer base {
   :root {
     color-scheme: light;
-    /* Sumi-e & Hanko Light theme — Warm Washi Paper Base */
+    /* Canonical Design System — Sumi-e & Hanko Light Theme (Warm Washi) */
     --background: 43 33% 96%; /* #F8F6F0 */
     --foreground: 214 22% 13%; /* #1A2028 */
 
-    --card: 0 0% 100%; /* #FFFFFF */
-    --card-foreground: 214 22% 13%;
+    --surface: 0 0% 100%; /* #FFFFFF */
+    --surface-foreground: 214 22% 13%;
+    --surface-elevated: 40 20% 94%; /* #F2EFE9 */
+    --surface-elevated-foreground: 214 22% 13%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 214 22% 13%;
+    --card: var(--surface);
+    --card-foreground: var(--surface-foreground);
+
+    --popover: var(--surface);
+    --popover-foreground: var(--surface-foreground);
 
     --sidebar-accent: 6 70% 43%;
-    --primary: 6 70% 43%; /* Accessible vermillion */
+    --primary: 6 70% 43%; /* Accessible vermillion (>= 5.4:1 on washi/white) */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 40 20% 93%; /* #EFECE6 */
@@ -36,33 +41,91 @@
     --muted: 40 18% 92%; /* #EAE7E0 */
     --muted-foreground: 215 16% 40%;
 
-    --accent: 6 70% 43%; /* #DC4433 */
+    --accent: 6 70% 43%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 43%;
-    --destructive-foreground: 0 0% 100%;
+    /* Semantic Status Tokens (WCAG AA >= 4.5:1 text & solid fills) */
+    --success: 158 68% 28%;
+    --success-foreground: 0 0% 100%;
 
+    --warning: 32 85% 31%;
+    --warning-foreground: 0 0% 100%;
+
+    --danger: 0 72% 43%;
+    --danger-foreground: 0 0% 100%;
+
+    --destructive: var(--danger);
+    --destructive-foreground: var(--danger-foreground);
+
+    --info: 208 76% 36%;
+    --info-foreground: 0 0% 100%;
+
+    /* Borders */
     --border: 40 14% 87%; /* #E2DFD8 */
+    --border-subtle: 40 14% 91%;
+    --border-strong: 40 12% 76%;
     --input: 215 12% 55%;
     --ring: 6 73% 53%;
 
     --gold: 42 49% 58%; /* #C9A961 */
     --gold-foreground: 214 22% 13%;
 
-    --radius: 1rem;
+    /* Constrained Radius Scale */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.5rem;
+    --radius: var(--radius-lg);
+
+    /* Constrained Shadow Scale */
+    --shadow-xs: 0 1px 2px 0 hsl(214 22% 13% / 0.04);
+    --shadow-sm: 0 2px 8px -2px hsl(214 22% 13% / 0.06);
+    --shadow-md: 0 8px 24px -4px hsl(214 22% 13% / 0.1);
+
+    /* Constrained Spacing Scale */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+
+    /* Typography Scale */
+    --text-page-title: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+    --leading-page-title: 1.2;
+    --text-section-title: 1.125rem;
+    --leading-section-title: 1.35;
+    --text-item-title: 1rem;
+    --leading-item-title: 1.4;
+    --text-body: 0.875rem;
+    --leading-body: 1.6;
+    --text-caption: 0.75rem;
+    --leading-caption: 1.4;
+
+    /* Semantic Layout Spacing */
+    --space-section: var(--space-6);
+    --space-panel: var(--space-6);
+    --space-stack: var(--space-3);
+    --space-inline: var(--space-2);
   }
 
   .dark {
     color-scheme: dark;
-    /* Sumi-e & Hanko Dark theme — Deep Ink Navy/Sumi Charcoal Base */
-    --background: 210 25% 8%; /* #0F1419 Deep Sumi Charcoal/Navy */
-    --foreground: 36 17% 95%; /* #F5F3F0 Warm Off-White */
+    /* Canonical Design System — Sumi-e & Hanko Dark Theme (Deep Ink Charcoal) */
+    --background: 210 25% 8%; /* #0F1419 */
+    --foreground: 36 17% 95%; /* #F5F3F0 */
 
-    --card: 214 22% 13%; /* #1A2028 Elevated Ink-Slate */
-    --card-foreground: 36 17% 95%; /* #F5F3F0 */
+    --surface: 214 22% 13%; /* #1A2028 */
+    --surface-foreground: 36 17% 95%;
+    --surface-elevated: 214 20% 17%; /* #222B36 */
+    --surface-elevated-foreground: 36 17% 95%;
 
-    --popover: 214 22% 13%; /* #1A2028 */
-    --popover-foreground: 36 17% 95%;
+    --card: var(--surface);
+    --card-foreground: var(--surface-foreground);
+
+    --popover: var(--surface);
+    --popover-foreground: var(--surface-foreground);
 
     --sidebar-accent: 4 100% 67%;
     --primary: 6 85% 72%; /* Light vermillion for dark surfaces */
@@ -74,18 +137,38 @@
     --muted: 214 20% 17%; /* #222B36 */
     --muted-foreground: 35 6% 66%;
 
-    --accent: 6 85% 72%; /* #E8483A */
+    --accent: 6 85% 72%;
     --accent-foreground: 214 22% 13%;
 
-    --destructive: 0 82% 70%;
-    --destructive-foreground: 214 22% 13%;
+    /* Semantic Status Tokens (Dark — WCAG AA >= 5.1:1 on dark surfaces) */
+    --success: 158 56% 56%;
+    --success-foreground: 210 25% 8%;
 
-    --border: 214 20% 19%; /* #26303B Subtle Ink Border */
+    --warning: 38 90% 62%;
+    --warning-foreground: 210 25% 8%;
+
+    --danger: 0 82% 70%;
+    --danger-foreground: 210 25% 8%;
+
+    --destructive: var(--danger);
+    --destructive-foreground: var(--danger-foreground);
+
+    --info: 204 84% 66%;
+    --info-foreground: 210 25% 8%;
+
+    /* Borders */
+    --border: 214 20% 19%; /* #26303B */
+    --border-subtle: 214 20% 16%;
+    --border-strong: 214 18% 28%;
     --input: 214 14% 44%;
     --ring: 5 79% 57%;
 
-    --gold: 42 49% 58%; /* #C9A961 Japanese Antique Gold */
+    --gold: 42 49% 58%; /* #C9A961 */
     --gold-foreground: 210 25% 8%;
+
+    --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.25);
+    --shadow-sm: 0 4px 12px -2px hsl(0 0% 0% / 0.35);
+    --shadow-md: 0 10px 28px -4px hsl(0 0% 0% / 0.45);
   }
 }
 
@@ -176,19 +259,19 @@ a {
   }
 
   .text-gradient {
-    @apply bg-gradient-to-r from-red-500 via-rose-500 to-amber-500 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary via-danger to-warning bg-clip-text text-transparent;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
   .text-gradient-hanko {
-    @apply bg-gradient-to-r from-[#E8483A] via-[#F87171] to-[#FBBF24] bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary via-danger to-gold bg-clip-text text-transparent;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
   .text-gradient-gold {
-    @apply bg-gradient-to-r from-[#FDE68A] via-[#C9A961] to-[#B8964C] bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-gold via-warning to-gold bg-clip-text text-transparent;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
@@ -198,7 +281,38 @@ a {
   }
 
   .badge-gold {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-[#C9A961]/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-black text-[#C9A961] shadow-xs;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[11px] font-bold text-foreground shadow-xs dark:text-gold;
+  }
+
+  /* Typography Scale Helpers (bound to canonical CSS typography tokens) */
+  .ds-page-title {
+    font-size: var(--text-page-title);
+    line-height: var(--leading-page-title);
+    @apply font-semibold tracking-tight text-foreground;
+  }
+
+  .ds-section-title {
+    font-size: var(--text-section-title);
+    line-height: var(--leading-section-title);
+    @apply font-semibold text-foreground;
+  }
+
+  .ds-item-title {
+    font-size: var(--text-item-title);
+    line-height: var(--leading-item-title);
+    @apply font-medium text-foreground;
+  }
+
+  .ds-body {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    @apply text-muted-foreground;
+  }
+
+  .ds-caption {
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+    @apply text-muted-foreground;
   }
 
   .card-sumi {
@@ -373,12 +487,6 @@ a {
     gap: 0;
   }
   .study-page {
-    background-image: radial-gradient(
-      ellipse 28rem 18rem at 100% 0%,
-      hsl(var(--primary) / 0.06),
-      transparent 72%
-    );
-    background-repeat: no-repeat;
     @apply mx-auto w-full max-w-6xl space-y-6 p-4 pb-28 sm:space-y-8 sm:p-6 sm:pb-32 md:p-8 md:pb-12 lg:p-10;
   }
   .study-panel {
