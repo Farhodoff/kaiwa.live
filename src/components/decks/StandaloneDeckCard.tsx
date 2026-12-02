@@ -64,24 +64,26 @@ export const StandaloneDeckCard: React.FC<StandaloneDeckCardProps> = ({
   const isGroupFullyAdded = group.parts.length > 0 && group.parts.every((p) => isPartAdded(p));
 
   return (
-    <div className="glass-card group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-emerald-500/30 bg-card p-6 transition-all hover:border-emerald-500 hover:shadow-xl">
+    <div className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-border-subtle bg-surface p-ds-6 transition-colors hover:border-primary/40">
       <div className="space-y-4">
         {/* Header Badge & Delete */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-2xl font-black text-emerald-600 dark:text-emerald-400">
-            ⭐
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-success/25 bg-success/10 text-xl font-semibold text-success">
+            ★
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <span className="rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-success">
               {group.level || 'MUSTAQIL'}
             </span>
             {isAdmin && (
               <button
+                type="button"
                 onClick={() => onDeleteGroup(group)}
-                className="p-1.5 text-muted-foreground transition-colors hover:text-rose-500"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger"
                 title="Butun albomni o'chirish"
+                aria-label="Butun albomni o'chirish"
               >
-                <Trash2 size={14} />
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -89,44 +91,50 @@ export const StandaloneDeckCard: React.FC<StandaloneDeckCardProps> = ({
 
         {/* Title & Description */}
         <div>
-          <h4 className="text-base font-black text-foreground transition-colors group-hover:text-emerald-500">
+          <h4 className="ds-item-title transition-colors group-hover:text-primary">
             {group.baseTitle}
           </h4>
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+          <p className="ds-caption mt-1 line-clamp-2">
             {group.description || "Maxsus mustaqil kartochkalar to'plami."}
           </p>
         </div>
 
         {/* Card Count & Folders Toggle */}
         <div className="flex items-center justify-between pt-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-            <Layers size={14} className="text-emerald-500" />
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Layers size={14} className="text-primary" aria-hidden="true" />
             <span>{group.totalCards} ta kartochka</span>
           </div>
 
           <button
             type="button"
             onClick={() => setIsPartsOpen(!isPartsOpen)}
-            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-extrabold text-emerald-600 shadow-sm transition-all hover:bg-emerald-500/20 hover:underline dark:text-emerald-400"
+            aria-expanded={isPartsOpen}
+            className="flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
           >
-            <Folder size={14} /> Jildlar ({group.parts.length}){' '}
-            {isPartsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <Folder size={14} aria-hidden="true" /> Jildlar ({group.parts.length}){' '}
+            {isPartsOpen ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )}
           </button>
         </div>
 
         {/* Nested Jildlar / Parts Drawer */}
         {isPartsOpen && (
-          <div className="max-h-72 space-y-3 overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3.5 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-border/80 pb-2 text-[11px] font-extrabold text-muted-foreground">
+          <div className="max-h-72 space-y-3 overflow-y-auto rounded-md border border-border-subtle bg-surface-elevated p-3.5">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-2 text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1">
-                📂 Albom Jildlari ({group.parts.length} ta qism)
+                Albom Jildlari ({group.parts.length} ta qism)
               </span>
               {isAdmin && (
                 <button
+                  type="button"
                   onClick={() => onAddNextPart(group, nextPartNumber)}
-                  className="flex items-center gap-1 text-[10px] font-black text-emerald-600 hover:underline dark:text-emerald-400"
+                  className="flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline"
                 >
-                  <FolderPlus size={12} /> ➕ {nextPartNumber}-Qism
+                  <FolderPlus size={12} aria-hidden="true" /> + {nextPartNumber}-Qism
                 </button>
               )}
             </div>
@@ -137,45 +145,52 @@ export const StandaloneDeckCard: React.FC<StandaloneDeckCardProps> = ({
                 return (
                   <div
                     key={part.id}
-                    className={`flex items-center justify-between rounded-xl border bg-card p-2.5 transition-all hover:shadow-md ${
-                      added ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-border/80'
+                    className={`flex items-center justify-between rounded-md border bg-surface p-2.5 transition-colors ${
+                      added ? 'border-success/30 bg-success/5' : 'border-border-subtle'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-1.5 text-emerald-500">
-                        {added ? <FolderCheck size={16} /> : <Folder size={16} />}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="rounded-sm border border-success/20 bg-success/10 p-1.5 text-success">
+                        {added ? (
+                          <FolderCheck size={16} aria-hidden="true" />
+                        ) : (
+                          <Folder size={16} aria-hidden="true" />
+                        )}
                       </div>
-                      <div className="space-y-0.5">
-                        <span className="block text-xs font-black leading-tight text-foreground">
+                      <div className="min-w-0 space-y-0.5">
+                        <span className="block truncate text-xs font-semibold leading-tight text-foreground">
                           {part.title}
                         </span>
-                        <span className="text-[10px] font-bold text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {part.cardCount || part.cards?.length || 0} ta card
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {added ? (
-                        <span className="flex items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                          <Check size={11} /> Qo'shilgan
+                        <span className="flex items-center gap-1 rounded-sm border border-success/25 bg-success/10 px-2 py-1 text-xs font-semibold text-success">
+                          <Check size={11} aria-hidden="true" /> Qo'shilgan
                         </span>
                       ) : (
                         <Button
+                          type="button"
                           onClick={() => onImportPart(part)}
                           disabled={isImporting}
-                          className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm hover:bg-emerald-700"
+                          className="min-h-11 rounded-md px-3 text-xs font-semibold"
                         >
-                          <Plus size={11} /> Qo'shish
+                          <Plus size={11} aria-hidden="true" /> Qo'shish
                         </Button>
                       )}
                       {isAdmin && (
                         <button
+                          type="button"
                           onClick={() => onDeletePart(part)}
-                          className="p-1 text-muted-foreground hover:text-rose-500"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-danger"
                           title="Qismni o'chirish"
+                          aria-label="Qismni o'chirish"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -188,27 +203,30 @@ export const StandaloneDeckCard: React.FC<StandaloneDeckCardProps> = ({
       </div>
 
       {/* Footer Main Action */}
-      <div className="mt-4 flex items-center gap-2 border-t border-border/60 pt-5">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
         {isGroupFullyAdded ? (
-          <div className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 py-2.5 text-center text-xs font-black text-emerald-600 dark:text-emerald-400">
-            <FolderCheck size={15} /> Barcha Qismlar Qo'shilgan
+          <div className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md border border-success/25 bg-success/10 px-3 text-center text-xs font-semibold text-success">
+            <FolderCheck size={15} aria-hidden="true" /> Barcha Qismlar Qo'shilgan
           </div>
         ) : (
           <Button
+            type="button"
             onClick={() => onImportAllParts(group)}
             disabled={isImporting}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white shadow-md shadow-emerald-500/20 hover:bg-emerald-700"
+            className="min-h-11 flex-1 rounded-md text-xs font-semibold"
           >
-            <Plus size={15} /> To'plamlarimga Qo'shish ({group.totalCards} ta card)
+            <Plus size={15} aria-hidden="true" /> To'plamlarimga Qo'shish ({group.totalCards} ta
+            card)
           </Button>
         )}
         {isAdmin && (
           <button
+            type="button"
             onClick={() => onAddNextPart(group, nextPartNumber)}
-            className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-muted px-3 py-2.5 text-xs font-black text-foreground transition-all hover:border-emerald-500/40 hover:bg-muted/80"
+            className="flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-border bg-surface-elevated px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/40"
             title={`Yangi ${nextPartNumber}-Qismni yuklash`}
           >
-            <FolderPlus size={14} className="text-emerald-500" /> + Qism
+            <FolderPlus size={14} className="text-primary" aria-hidden="true" /> + Qism
           </button>
         )}
       </div>
