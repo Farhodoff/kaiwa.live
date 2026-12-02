@@ -117,3 +117,19 @@ export function verifiedLessonCompletion(
     completedLessonSteps(lesson, progress).length === lesson.steps.length
   );
 }
+
+/** Identifies listening/mondai/choukai steps uniformly across catalog and player views. */
+export function isMondaiListeningStep(step: Pick<LessonStep, 'id' | 'title'>): boolean {
+  const titleLower = step.title.toLowerCase();
+  return (
+    step.id.includes('s4') ||
+    titleLower.includes('tinglash') ||
+    titleLower.includes('mondai') ||
+    titleLower.includes('choukai')
+  );
+}
+
+/** Returns true if the lesson includes at least one listening/mondai step. */
+export function lessonHasListeningStep(lesson: Pick<Lesson, 'steps'>): boolean {
+  return lesson.steps.some((step) => isMondaiListeningStep(step));
+}
