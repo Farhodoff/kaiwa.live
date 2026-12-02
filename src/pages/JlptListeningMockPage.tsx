@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
-  ArrowLeft,
   Clock,
   Volume2,
   CheckCircle2,
@@ -22,6 +21,8 @@ import {
   Languages,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { PageHeader } from '../components/ui/PageHeader';
+import { PrimaryAction } from '../components/ui/PrimaryAction';
 import { FuriganaText, FuriganaMode } from '../components/jlpt/FuriganaText';
 import {
   JLPT_LISTENING_QUESTIONS,
@@ -40,7 +41,7 @@ import { MasteryEngine } from '../services/MasteryEngine';
 import { DailyQuestService } from '../services/DailyQuestService';
 import { useGamificationStore } from '../stores/useGamificationStore';
 import { useStudyData } from '../context/StudyPlannerContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useSafeT } from '../hooks/useSafeT';
 import { toast } from '../hooks/use-toast';
 import { ErrorNotificationService } from '../services/ErrorNotificationService';
 import { resolveAudioUrl } from '../utils/audioUrl';
@@ -53,7 +54,7 @@ export const JlptListeningMockPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const { awardXP, addSession, addFlashcardsBatch, user } = useStudyData();
-  const { language } = useLanguage();
+  const t = useSafeT();
 
   const urlLevel = (
     searchParams.get('level') ||
@@ -87,6 +88,10 @@ export const JlptListeningMockPage: React.FC = () => {
   const [currentQIdx, setCurrentQIdx] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<string | number, number>>({});
   const [score, setScore] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'partial'>('idle');
+  const submissionStartedRef = useRef(false);
+  const attemptIdRef = useRef(`listening-${Date.now()}`);
 
   // Audio Playback State
   const [isPlaying, setIsPlaying] = useState(false);
@@ -194,8 +199,20 @@ export const JlptListeningMockPage: React.FC = () => {
       filtered = allQuestions.filter((q) => q.level === 'N5');
     }
 
+    if (filtered.length === 0) {
+      toast({
+        title: t('listening.noQuestionsTitle'),
+        description: t('listening.noQuestionsDescription'),
+      });
+      return;
+    }
+
     stopAudio();
     setActiveQuestions(filtered);
+    submissionStartedRef.current = false;
+    attemptIdRef.current = `listening-${level}-${Date.now()}`;
+    setIsSubmitting(false);
+    setSaveStatus('idle');
 
     // Check for existing valid draft
     let restoredAnswers: Record<string | number, number> = {};
@@ -234,7 +251,7 @@ export const JlptListeningMockPage: React.FC = () => {
     setUserAnswers(restoredAnswers);
     setIsExported(false);
     setStep('test');
-    setIsTimerRunning(true);
+    setIsTimerRunning(mode === 'exam');
     setTimeLeft(restoredTime);
     setShowScriptInExam(mode === 'sync');
   };
@@ -580,6 +597,12 @@ export const JlptListeningMockPage: React.FC = () => {
   };
 
   const handleSubmitTest = async () => {
+    if (submissionStartedRef.current || activeQuestions.length === 0) return;
+    submissionStartedRef.current = true;
+    setIsSubmitting(true);
+    setSaveStatus('saving');
+    let hadPersistenceError = false;
+
     stopAudio();
     setIsTimerRunning(false);
 
@@ -595,9 +618,6 @@ export const JlptListeningMockPage: React.FC = () => {
         correctCount++;
       }
     });
-
-    setScore(correctCount);
-    setStep('report');
 
     // Auto-persist wrong questions into Mistake Vault Notebook
     try {
@@ -622,6 +642,7 @@ export const JlptListeningMockPage: React.FC = () => {
         );
       }
     } catch (e) {
+      hadPersistenceError = true;
       console.warn('Failed to record mistakes to MistakeVaultService:', e);
     }
 
@@ -637,7 +658,7 @@ export const JlptListeningMockPage: React.FC = () => {
       );
       useGamificationStore.getState().recordQuestProgress('listening', 1);
     } catch {
-      // Ignore XP award failure
+      hadPersistenceError = true;
     }
 
     // Add study session to public.study_sessions
@@ -650,7 +671,7 @@ export const JlptListeningMockPage: React.FC = () => {
           startTime: new Date().toISOString(),
         });
       } catch {
-        // Ignore session saving failure
+        hadPersistenceError = true;
       }
     }
 
@@ -668,7 +689,7 @@ export const JlptListeningMockPage: React.FC = () => {
       const activeUserId = user?.id || 'guest';
       const accuracy = Math.round((correctCount / (activeQuestions.length || 1)) * 100);
       MasteryEngine.recordEvidence(activeUserId, 'ja', {
-        id: `jlpt_choukai_${level}_${Date.now()}`,
+        id: `jlpt_choukai_${attemptIdRef.current}`,
         skill: 'listening',
         score: accuracy,
         timestamp: new Date().toISOString(),
@@ -676,8 +697,14 @@ export const JlptListeningMockPage: React.FC = () => {
         type: 'performance',
       });
     } catch (e) {
+      hadPersistenceError = true;
       console.error('Failed to save JLPT score:', e);
     }
+
+    setScore(correctCount);
+    setSaveStatus(hadPersistenceError ? 'partial' : 'saved');
+    setStep('report');
+    setIsSubmitting(false);
   };
 
   const handleExportMistakes = async () => {
@@ -713,11 +740,11 @@ export const JlptListeningMockPage: React.FC = () => {
   const getSpeakerBadgeStyle = (gender?: SpeakerGender) => {
     switch (gender) {
       case 'male':
-        return 'border-blue-500/30 bg-blue-500/10 text-blue-500';
+        return 'border-info/30 bg-info/10 text-info';
       case 'female':
-        return 'border-rose-500/30 bg-rose-500/10 text-rose-500';
+        return 'border-primary/30 bg-primary/10 text-primary';
       default:
-        return 'border-amber-500/30 bg-amber-500/10 text-amber-500';
+        return 'border-warning/30 bg-warning/10 text-warning';
     }
   };
 
@@ -736,65 +763,51 @@ export const JlptListeningMockPage: React.FC = () => {
   }, [currentDialogueLines, duration]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 pb-[max(6.5rem,calc(env(safe-area-inset-bottom)+5rem))] md:p-8 md:pb-8 2xl:max-w-6xl 3xl:max-w-7xl 3xl:p-12">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between border-b border-border pb-4">
-        <button
-          onClick={() => {
-            stopAudio();
-            navigate('/jlpt');
-          }}
-          className="cursor-pointer rounded-xl border border-border p-2.5 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
-          title="Chiqish / Orqaga"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-3 py-1 text-xs font-extrabold text-rose-600 dark:text-rose-400">
-            🎌{' '}
-            {language === 'ja'
-              ? 'JLPT ちょうかい（きく）れんしゅう'
-              : 'JLPT Listening Practice (聴解)'}
+    <div className="mx-auto max-w-5xl space-y-ds-section p-ds-4 pb-[max(6.5rem,calc(env(safe-area-inset-bottom)+5rem))] md:p-ds-8 md:pb-ds-8 2xl:max-w-6xl">
+      <PageHeader
+        titleLevel={2}
+        backTo={`/jlpt?tab=lessons&level=${level}`}
+        backLabel={t('listening.backToLessons')}
+        eyebrow={t('listening.eyebrow')}
+        title={t('listening.title')}
+        subtitle={step === 'intro' ? t('listening.subtitle') : undefined}
+        badge={
+          <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+            JLPT {level}
           </span>
-          <span className="hidden rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary sm:inline-flex">
-            Audio Sync & Subtitles
-          </span>
-        </div>
-      </div>
+        }
+      />
 
       {/* STEP 1: INTRO LEVEL & MODE SELECTION */}
       {step === 'intro' && (
-        <div className="mx-auto max-w-2xl space-y-6 rounded-3xl border border-border bg-card p-6 text-center shadow-xl duration-200 animate-in fade-in sm:p-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600 shadow-md">
-            <Volume2 size={32} />
+        <section className="mx-auto max-w-2xl space-y-ds-6 rounded-lg border border-border bg-surface p-ds-6 text-center shadow-sm duration-200 animate-in fade-in sm:p-ds-8">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Volume2 size={28} aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-              {language === 'ja'
-                ? 'JLPT ちょうかい（きく）れんしゅう'
-                : 'JLPT Choukai (聴解) Practice'}
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              {language === 'ja'
-                ? 'N5からN1までの ちょうかい れんしゅうもんだい。おんせいと スクリプトが じつじかんで どうきします。'
-                : "N5 dan N1 gacha bo'lgan barcha darajalar bo'yicha Yapon tili tinglab tushunish savollari, ko'p ovozli talaffuz va real-vaqt sinxron skript."}
-            </p>
+            <h2 className="ds-section-title">{t('listening.chooseSetup')}</h2>
+            <p className="ds-caption mt-ds-2">{t('listening.chooseSetupHint')}</p>
           </div>
 
           {/* Level Buttons Grid */}
           <div className="space-y-2">
             <span className="block text-left text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-center">
-              Darajani tanlang:
+              {t('listening.chooseLevel')}
             </span>
             <div className="grid grid-cols-5 gap-2">
               {(['N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => (
                 <button
                   key={lvl}
-                  onClick={() => setLevel(lvl)}
-                  className={`cursor-pointer rounded-2xl border py-3 text-xs font-black transition-all ${
+                  type="button"
+                  aria-pressed={level === lvl}
+                  onClick={() => {
+                    setLevel(lvl);
+                    navigate(`/jlpt?tab=listening&level=${lvl}`, { replace: true });
+                  }}
+                  className={`min-h-11 cursor-pointer rounded-md border px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     level === lvl
-                      ? 'border-rose-500 bg-rose-500 text-white shadow-md shadow-rose-500/20 ring-1 ring-rose-500'
-                      : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted'
+                      ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                      : 'border-border bg-surface-elevated text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {lvl}
@@ -806,62 +819,58 @@ export const JlptListeningMockPage: React.FC = () => {
           {/* Practice Mode Selector */}
           <div className="space-y-2 pt-2">
             <span className="block text-left text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-center">
-              Mashq Rejimini Tanlang:
+              {t('listening.chooseMode')}
             </span>
             <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setMode('exam')}
-                className={`cursor-pointer rounded-2xl border p-4 transition-all ${
+                aria-pressed={mode === 'exam'}
+                className={`min-h-12 cursor-pointer rounded-lg border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   mode === 'exam'
-                    ? 'border-rose-500 bg-rose-500/10 text-foreground ring-1 ring-rose-500'
-                    : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-border bg-surface-elevated text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <div className="flex items-center gap-2 text-xs font-black text-rose-500">
-                  <Clock size={16} />
-                  <span>🎯 Haqiqiy Imtihon (Mock Exam)</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                  <Clock size={16} aria-hidden="true" />
+                  <span>{t('listening.examMode')}</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                  30 daqiqalik taymer, skript yashiringan, audio tabiiy o&apos;ynaladi va yakunda
-                  JLPT baholash hisoboti beriladi.
+                  {t('listening.examModeDescription')}
                 </p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setMode('sync')}
-                className={`cursor-pointer rounded-2xl border p-4 transition-all ${
+                aria-pressed={mode === 'sync'}
+                className={`min-h-12 cursor-pointer rounded-lg border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   mode === 'sync'
-                    ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary'
-                    : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-border bg-surface-elevated text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <div className="flex items-center gap-2 text-xs font-black text-primary">
-                  <Headphones size={16} />
-                  <span>🎧 Audio Sync & Shadowing</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                  <Headphones size={16} aria-hidden="true" />
+                  <span>{t('listening.syncMode')}</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                  Skript karaoke uslubida yoritiladi, har bir gapni alohida bosib eshitish,
-                  takrorlash va o&apos;zbekcha tarjimasini ko&apos;rish mumkin.
+                  {t('listening.syncModeDescription')}
                 </p>
               </button>
             </div>
           </div>
 
-          <Button
-            size="lg"
-            className="w-full rounded-2xl bg-rose-500 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition-all hover:bg-rose-600 active:scale-95 sm:text-base"
-            onClick={handleStartTest}
-          >
-            {language === 'ja' ? 'れんしゅうを スタート 🎌' : 'Boshlash 🎌'}
-          </Button>
+          <PrimaryAction onClick={handleStartTest} className="sm:w-full">
+            {t('listening.start')}
+          </PrimaryAction>
 
           {/* Minna no Nihongo Mondai Listening Banner */}
-          <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 text-left">
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-black text-rose-600 dark:text-rose-400">
+                <div className="flex items-center gap-1.5 text-xs font-black text-primary dark:text-primary">
                   <Headphones size={14} />
                   <span>Minna no Nihongo Shokyu 1 (1–25 Darslar)</span>
                 </div>
@@ -873,13 +882,13 @@ export const JlptListeningMockPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/jlpt?tab=lessons&level=n5')}
-                className="shrink-0 cursor-pointer rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-rose-600 active:scale-95"
+                className="shrink-0 cursor-pointer rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-primary active:scale-95"
               >
                 Darslar Bo'yicha Mashq Qilish →
               </button>
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* STEP 2: ACTIVE TEST */}
@@ -888,7 +897,7 @@ export const JlptListeningMockPage: React.FC = () => {
           {/* Progress Bar & Timer Header */}
           <div className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-rose-500">
+              <span className="text-xs font-black text-primary">
                 {level} Tinglash · Savol {currentQIdx + 1} / {activeQuestions.length}
               </span>
               {currentQuestion.titleUz && (
@@ -897,9 +906,13 @@ export const JlptListeningMockPage: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/10 px-3.5 py-1 font-mono text-xs font-extrabold text-rose-600 dark:text-rose-400">
-              <Clock size={14} />
-              <span>{formatTime(timeLeft)}</span>
+            <div className="flex min-h-11 items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 font-mono text-xs font-bold text-primary">
+              {mode === 'exam' ? (
+                <Clock size={14} aria-hidden="true" />
+              ) : (
+                <Headphones size={14} aria-hidden="true" />
+              )}
+              <span>{mode === 'exam' ? formatTime(timeLeft) : t('listening.syncMode')}</span>
             </div>
           </div>
 
@@ -915,7 +928,7 @@ export const JlptListeningMockPage: React.FC = () => {
                     {currentQuestion.type === 'summary' && '概要理解 (Umumiy mazmun)'}
                   </h3>
                   {currentQuestion.audioUrl && (
-                    <span className="hidden items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 sm:inline-flex">
+                    <span className="hidden items-center gap-1 rounded-full border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success dark:text-success sm:inline-flex">
                       Studio CD
                     </span>
                   )}
@@ -927,7 +940,7 @@ export const JlptListeningMockPage: React.FC = () => {
                   onClick={() => setShowScriptInExam(!showScriptInExam)}
                   className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1 text-[11px] font-bold transition-all ${
                     showScriptInExam
-                      ? 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                      ? 'border-primary/30 bg-primary/10 text-primary dark:text-primary'
                       : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
                   }`}
                   title="Audio skriptni ko'rsatish/yashirish"
@@ -938,14 +951,14 @@ export const JlptListeningMockPage: React.FC = () => {
               </div>
 
               {/* Audio Status Card & Visualizer Wave */}
-              <div className="relative overflow-hidden rounded-2xl border border-rose-200/60 bg-gradient-to-br from-rose-50/80 via-background to-rose-100/30 p-4 text-center dark:border-rose-900/40 dark:from-rose-950/20 dark:via-background dark:to-rose-900/10">
+              <div className="border-primary/25/60 from-primary/5/80 to-primary/10/30 dark:border-primary/30/40 dark:from-primary/20/20 dark:to-primary/30/10 relative overflow-hidden rounded-2xl border bg-gradient-to-br via-background p-4 text-center dark:via-background">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 text-left">
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-all ${
                         isPlaying
-                          ? 'animate-pulse bg-rose-500 text-white shadow-md shadow-rose-500/30 ring-4 ring-rose-500/20'
-                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                          ? 'animate-pulse bg-primary text-white shadow-md shadow-primary/30 ring-4 ring-primary/20'
+                          : 'bg-primary/10 text-primary dark:text-primary'
                       }`}
                     >
                       <Volume2 size={22} />
@@ -958,8 +971,8 @@ export const JlptListeningMockPage: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
                             isUsingTts
-                              ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                              : 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              ? 'border border-warning/30 bg-warning/10 text-warning dark:text-warning'
+                              : 'border border-success/30 bg-success/10 text-success dark:text-success'
                           }`}
                         >
                           {isUsingTts ? '🤖 AI Sinxron Nutq' : '🎧 Studiya Audiosi'}
@@ -979,12 +992,12 @@ export const JlptListeningMockPage: React.FC = () => {
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${
                       isPlaying
-                        ? 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                        ? 'border border-primary/30 bg-primary/10 text-primary dark:text-primary'
                         : 'border border-border bg-muted/40 text-muted-foreground'
                     }`}
                   >
                     <span
-                      className={`h-2 w-2 rounded-full ${isPlaying ? 'animate-ping bg-rose-500' : 'bg-muted-foreground/40'}`}
+                      className={`h-2 w-2 rounded-full ${isPlaying ? 'animate-ping bg-primary' : 'bg-muted-foreground/40'}`}
                     />
                     {isPlaying ? 'Ijro' : 'To‘xtatilgan'}
                   </span>
@@ -1003,7 +1016,7 @@ export const JlptListeningMockPage: React.FC = () => {
                       step={isUsingTts ? 1 : 0.1}
                       value={duration > 0 ? currentTime : 0}
                       onChange={(e) => handleSeek(parseFloat(e.target.value))}
-                      className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-muted-foreground/20 accent-rose-500 transition-all hover:bg-muted-foreground/30"
+                      className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-muted-foreground/20 accent-primary transition-all hover:bg-muted-foreground/30"
                       title="Audio vaqtini surish (Scrubber)"
                     />
                     <span className="w-11 text-left font-mono text-[11px] font-bold text-muted-foreground">
@@ -1019,8 +1032,9 @@ export const JlptListeningMockPage: React.FC = () => {
                   {/* Left: Rewind -5s, Play/Pause, Forward +5s */}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <button
+                      type="button"
                       onClick={() => skipTime(-5)}
-                      className="group flex cursor-pointer items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-2 text-xs font-bold text-muted-foreground transition-all hover:border-rose-500/40 hover:bg-card hover:text-foreground active:scale-95"
+                      className="group flex min-h-11 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                       title="5 soniya orqaga (-5s)"
                     >
                       <RotateCcw
@@ -1032,15 +1046,16 @@ export const JlptListeningMockPage: React.FC = () => {
 
                     <Button
                       onClick={handlePlayPause}
-                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-rose-600 text-white shadow-md shadow-rose-600/30 transition-all hover:scale-105 hover:bg-rose-700 active:scale-95"
+                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-md shadow-primary/30 transition-all hover:scale-105 hover:bg-primary/90 active:scale-95"
                       title={isPlaying ? "To'xtatish" : 'Ijro etish'}
                     >
                       {isPlaying ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
                     </Button>
 
                     <button
+                      type="button"
                       onClick={() => skipTime(5)}
-                      className="group flex cursor-pointer items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-2 text-xs font-bold text-muted-foreground transition-all hover:border-rose-500/40 hover:bg-card hover:text-foreground active:scale-95"
+                      className="group flex min-h-11 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                       title="5 soniya oldinga (+5s)"
                     >
                       <span className="font-mono text-[11px]">+5s</span>
@@ -1052,9 +1067,9 @@ export const JlptListeningMockPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleToggleLoop}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors ${
                       isLoopingCurrentLine
-                        ? 'border-rose-500 bg-rose-500 text-white shadow-xs ring-1 ring-rose-500'
+                        ? 'border-primary bg-primary text-white shadow-xs ring-1 ring-primary'
                         : 'border-border bg-card text-muted-foreground hover:bg-card hover:text-foreground'
                     }`}
                     title="Hozirgi gap yoki trekni takrorlash (Loop)"
@@ -1064,16 +1079,18 @@ export const JlptListeningMockPage: React.FC = () => {
                   </button>
 
                   {/* Right: Speed Selector Pills */}
-                  <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+                  <div className="flex items-center gap-1 rounded-md border border-border bg-surface p-1">
                     {[0.8, 1.0, 1.2, 1.5].map((speed) => {
                       const isActive = Math.abs(playbackSpeed - speed) < 0.05;
                       return (
                         <button
                           key={speed}
+                          type="button"
+                          aria-pressed={isActive}
                           onClick={() => handleSpeedChange(speed)}
-                          className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-black transition-all ${
+                          className={`min-h-11 min-w-11 cursor-pointer rounded-md px-2 text-[11px] font-bold transition-colors ${
                             isActive
-                              ? 'bg-rose-500 text-white shadow-xs'
+                              ? 'bg-primary text-white shadow-xs'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                           title={`Tezlik: ${speed}x`}
@@ -1103,7 +1120,7 @@ export const JlptListeningMockPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowScriptInExam(true)}
-                    className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-600 transition-all hover:bg-rose-500 hover:text-white dark:text-rose-400"
+                    className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary hover:text-white dark:text-primary"
                   >
                     <Eye size={13} />
                     <span>Skriptni ko‘rish (台本)</span>
@@ -1128,7 +1145,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           onClick={() => setFuriganaMode('always')}
                           className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                             furiganaMode === 'always'
-                              ? 'bg-rose-500 text-white shadow-xs'
+                              ? 'bg-primary text-white shadow-xs'
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                           title="Furigana doimo ko'rinadi"
@@ -1140,7 +1157,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           onClick={() => setFuriganaMode('hover')}
                           className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                             furiganaMode === 'hover'
-                              ? 'bg-rose-500 text-white shadow-xs'
+                              ? 'bg-primary text-white shadow-xs'
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                           title="Cursor olib kelinganda / bosilganda ko'rinadi"
@@ -1152,7 +1169,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           onClick={() => setFuriganaMode('never')}
                           className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                             furiganaMode === 'never'
-                              ? 'bg-rose-500 text-white shadow-xs'
+                              ? 'bg-primary text-white shadow-xs'
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                           title="Furigana o'chirilgan"
@@ -1192,7 +1209,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           onClick={() => handlePlaySpecificLine(line, idx)}
                           className={`group flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition-all ${
                             isActive
-                              ? 'border-rose-500 bg-rose-500/10 shadow-sm ring-2 ring-rose-500/30'
+                              ? 'border-primary bg-primary/10 shadow-sm ring-2 ring-primary/30'
                               : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/50'
                           }`}
                           title="Faqat shu gapni eshitish uchun bosing"
@@ -1210,10 +1227,10 @@ export const JlptListeningMockPage: React.FC = () => {
                                 e.stopPropagation();
                                 handleSeekToLine(idx);
                               }}
-                              className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold transition-all ${
+                              className={`min-h-11 min-w-11 rounded-md px-1.5 font-mono text-[9px] font-bold transition-colors ${
                                 isActive
-                                  ? 'bg-rose-500 text-white shadow-xs'
-                                  : 'bg-muted/70 text-muted-foreground hover:bg-rose-500/20 hover:text-rose-600'
+                                  ? 'bg-primary text-white shadow-xs'
+                                  : 'bg-muted/70 text-muted-foreground hover:bg-primary/20 hover:text-primary'
                               }`}
                               title="Audioni ayni shu vaqtdan boshlash (Seek)"
                             >
@@ -1232,7 +1249,7 @@ export const JlptListeningMockPage: React.FC = () => {
                               <FuriganaText
                                 text={line.japanese}
                                 mode={furiganaMode}
-                                rubyClassName="text-[10px] text-rose-500 dark:text-rose-400 font-bold"
+                                rubyClassName="text-[10px] text-primary dark:text-primary font-bold"
                               />
                             </div>
                             {showTranslations && line.uzbek && (
@@ -1248,10 +1265,11 @@ export const JlptListeningMockPage: React.FC = () => {
                               e.stopPropagation();
                               handlePlaySpecificLine(line, idx);
                             }}
-                            className={`shrink-0 rounded-lg p-1.5 transition-all ${
+                            aria-label={`${line.speaker}: ${isActive ? 'Ijroda' : 'Tinglash'}`}
+                            className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md transition-colors ${
                               isActive
-                                ? 'bg-rose-500 text-white shadow-xs'
-                                : 'text-muted-foreground opacity-60 group-hover:text-rose-500 group-hover:opacity-100'
+                                ? 'bg-primary text-white shadow-xs'
+                                : 'text-muted-foreground opacity-60 group-hover:text-primary group-hover:opacity-100'
                             }`}
                             title={isActive ? 'Ijroda...' : 'Tinglash'}
                           >
@@ -1294,7 +1312,7 @@ export const JlptListeningMockPage: React.FC = () => {
                         onClick={() => handleOptionSelect(idx)}
                         className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-3.5 text-left text-xs font-bold transition-all ${
                           isSelected
-                            ? 'border-rose-500 bg-rose-500/15 text-rose-600 shadow-xs ring-1 ring-rose-500 dark:text-rose-400'
+                            ? 'border-primary bg-primary/15 text-primary shadow-xs ring-1 ring-primary dark:text-primary'
                             : 'border-border bg-muted/20 text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                         }`}
                       >
@@ -1302,7 +1320,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
                               isSelected
-                                ? 'bg-rose-500 text-white'
+                                ? 'bg-primary text-white'
                                 : 'border border-border bg-card text-muted-foreground'
                             }`}
                           >
@@ -1318,7 +1336,7 @@ export const JlptListeningMockPage: React.FC = () => {
                           </div>
                         </div>
                         {isSelected && (
-                          <CheckCircle2 size={16} className="ml-2 shrink-0 text-rose-500" />
+                          <CheckCircle2 size={16} className="ml-2 shrink-0 text-primary" />
                         )}
                       </button>
                     );
@@ -1326,14 +1344,18 @@ export const JlptListeningMockPage: React.FC = () => {
                 </div>
               </div>
 
-              <Button
+              <PrimaryAction
                 onClick={handleNext}
-                className="active:scale-98 w-full cursor-pointer rounded-2xl bg-rose-600 py-4 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-rose-700"
+                loading={isSubmitting}
+                disabled={isSubmitting}
+                className="sm:w-full"
               >
-                {currentQIdx === activeQuestions.length - 1
-                  ? "Natijani Ko'rish 🎯"
-                  : 'Keyingi Savol ➔'}
-              </Button>
+                {isSubmitting
+                  ? t('listening.savingResult')
+                  : currentQIdx === activeQuestions.length - 1
+                    ? "Natijani Ko'rish 🎯"
+                    : 'Keyingi Savol ➔'}
+              </PrimaryAction>
             </div>
           </div>
         </div>
@@ -1342,28 +1364,31 @@ export const JlptListeningMockPage: React.FC = () => {
       {/* STEP 3: REPORT & SCRIPT EXPLANATIONS */}
       {step === 'report' && (
         <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-border bg-card p-6 text-center shadow-xl duration-200 animate-in fade-in sm:p-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary shadow-sm">
             <Award size={36} />
           </div>
 
           <div>
-            <span className="block text-xs font-extrabold uppercase tracking-wider text-rose-500">
+            <span className="block text-xs font-extrabold uppercase tracking-wider text-primary">
               JLPT {level} Tinglab Tushunish Natijasi
             </span>
             <h2 className="mt-1 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
               {score} / {activeQuestions.length} To&apos;g&apos;ri
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Natijangiz shaxsiy o&apos;quv rejangizga va monitoring statistikasiga muvaffaqiyatli
-              saqlandi.
+              {saveStatus === 'partial'
+                ? t('listening.partialResult')
+                : saveStatus === 'saving'
+                  ? t('listening.savingResult')
+                  : t('listening.savedResult')}
             </p>
           </div>
 
           {/* Export mistakes to flashcards banner */}
           {activeQuestions.some((q) => userAnswers[q.id] !== q.correctAnswer) && (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-left sm:flex-row">
+            <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-left sm:flex-row">
               <div className="flex items-center gap-2.5">
-                <div className="rounded-xl bg-rose-500/20 p-2 text-rose-500">
+                <div className="rounded-xl bg-primary/20 p-2 text-primary">
                   <Sparkles size={18} />
                 </div>
                 <div>
@@ -1382,8 +1407,8 @@ export const JlptListeningMockPage: React.FC = () => {
                 disabled={isExporting || isExported}
                 className={`flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition-all ${
                   isExported
-                    ? 'bg-emerald-600 text-white'
-                    : 'cursor-pointer bg-rose-600 text-white shadow-sm hover:bg-rose-700 active:scale-95'
+                    ? 'bg-success text-white'
+                    : 'cursor-pointer bg-primary text-white shadow-sm hover:bg-primary/90 active:scale-95'
                 }`}
               >
                 {isExported ? (
@@ -1405,7 +1430,7 @@ export const JlptListeningMockPage: React.FC = () => {
           <div className="space-y-4 border-t border-border pt-5 text-left">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-foreground sm:text-sm">
-                <BookOpen size={16} className="text-rose-500" />
+                <BookOpen size={16} className="text-primary" />
                 <span>Savollar va Skript Tahlili:</span>
               </h4>
 
@@ -1417,7 +1442,7 @@ export const JlptListeningMockPage: React.FC = () => {
                   onClick={() => setFuriganaMode('always')}
                   className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                     furiganaMode === 'always'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                   title="Furigana doimo ko'rinadi"
@@ -1429,7 +1454,7 @@ export const JlptListeningMockPage: React.FC = () => {
                   onClick={() => setFuriganaMode('hover')}
                   className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                     furiganaMode === 'hover'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                   title="Cursor olib kelinganda ko'rinadi"
@@ -1441,7 +1466,7 @@ export const JlptListeningMockPage: React.FC = () => {
                   onClick={() => setFuriganaMode('never')}
                   className={`cursor-pointer rounded-lg px-2 py-0.5 transition-all ${
                     furiganaMode === 'never'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                   title="Furigana o'chirilgan"
@@ -1462,9 +1487,7 @@ export const JlptListeningMockPage: React.FC = () => {
                 <div
                   key={q.id}
                   className={`space-y-3 rounded-2xl border p-4 text-xs transition-all sm:p-5 ${
-                    isCorrect
-                      ? 'border-emerald-500/30 bg-emerald-500/5'
-                      : 'border-rose-500/30 bg-rose-500/5'
+                    isCorrect ? 'border-success/30 bg-success/5' : 'border-primary/30 bg-primary/5'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 font-bold text-foreground">
@@ -1474,8 +1497,8 @@ export const JlptListeningMockPage: React.FC = () => {
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
                         isCorrect
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                          ? 'bg-success/20 text-success dark:text-success'
+                          : 'bg-primary/20 text-primary dark:text-primary'
                       }`}
                     >
                       {isCorrect ? "To'g'ri" : 'Xato'}
@@ -1496,14 +1519,14 @@ export const JlptListeningMockPage: React.FC = () => {
                         onClick={() => handlePlaySpecificLine(line, lIdx)}
                         className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 text-[11px] transition-all hover:bg-card/70"
                       >
-                        <span className="shrink-0 font-bold text-rose-600 dark:text-rose-400">
+                        <span className="shrink-0 font-bold text-primary dark:text-primary">
                           {line.speaker}:
                         </span>
                         <div className="flex-1 text-foreground">
                           <FuriganaText
                             text={line.japanese}
                             mode={furiganaMode}
-                            rubyClassName="text-[9px] text-rose-500 dark:text-rose-400 font-bold"
+                            rubyClassName="text-[9px] text-primary dark:text-primary font-bold"
                           />
                         </div>
                         <Play
@@ -1516,7 +1539,7 @@ export const JlptListeningMockPage: React.FC = () => {
 
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span>To&apos;g&apos;ri javob:</span>
-                    <span className="font-extrabold text-rose-600 dark:text-rose-400">
+                    <span className="font-extrabold text-primary dark:text-primary">
                       {q.options[q.correctAnswer]}
                     </span>
                   </div>
@@ -1528,7 +1551,7 @@ export const JlptListeningMockPage: React.FC = () => {
                     </div>
                     <p className="leading-relaxed">{q.explanationUzbek}</p>
                     {q.tipUzbek && (
-                      <p className="pt-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                      <p className="pt-1 text-[11px] font-medium text-warning dark:text-warning">
                         💡 <b>Imtihon maslahati:</b> {q.tipUzbek}
                       </p>
                     )}
@@ -1538,14 +1561,23 @@ export const JlptListeningMockPage: React.FC = () => {
             })}
           </div>
 
-          <Button
-            onClick={() => {
-              setStep('intro');
-            }}
-            className="w-full cursor-pointer rounded-2xl bg-rose-600 py-4 text-sm font-extrabold text-white shadow-lg hover:bg-rose-700"
-          >
-            Qayta topshirish 🔄
-          </Button>
+          <div className="pt-ds-5 grid gap-ds-3 border-t border-border sm:grid-cols-3">
+            <PrimaryAction
+              variant="outline"
+              onClick={() => {
+                stopAudio();
+                submissionStartedRef.current = false;
+                setSaveStatus('idle');
+                setStep('intro');
+              }}
+            >
+              Qayta topshirish
+            </PrimaryAction>
+            <PrimaryAction variant="secondary" to="/progress">
+              {t('listening.viewProgress')}
+            </PrimaryAction>
+            <PrimaryAction to="/dashboard">{t('listening.backToday')}</PrimaryAction>
+          </div>
         </div>
       )}
     </div>

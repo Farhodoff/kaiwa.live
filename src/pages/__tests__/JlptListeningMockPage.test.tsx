@@ -43,10 +43,10 @@ describe('JlptListeningMockPage Component Tests', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/JLPT.*聴解.*Practice/i)).toBeInTheDocument();
-    expect(screen.getByText(/Haqiqiy Imtihon/i)).toBeInTheDocument();
-    expect(screen.getByText(/Audio Sync & Shadowing/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Boshlash/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Tinglab tushunish/i })).toBeInTheDocument();
+    expect(screen.getByText(/Haqiqiy imtihon/i)).toBeInTheDocument();
+    expect(screen.getByText(/Audio Sync va Shadowing/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tinglashni boshlash/i })).toBeInTheDocument();
   });
 
   it('switches to Audio Sync & Shadowing mode on intro screen', () => {
@@ -56,17 +56,18 @@ describe('JlptListeningMockPage Component Tests', () => {
       </MemoryRouter>,
     );
 
-    const syncModeBtn = screen.getByText(/Audio Sync & Shadowing/i).closest('button');
+    const syncModeBtn = screen.getByText(/Audio Sync va Shadowing/i).closest('button');
     expect(syncModeBtn).not.toBeNull();
     if (syncModeBtn) {
       fireEvent.click(syncModeBtn);
     }
 
-    const startBtn = screen.getByRole('button', { name: /Boshlash/i });
+    const startBtn = screen.getByRole('button', { name: /Tinglashni boshlash/i });
     fireEvent.click(startBtn);
 
     // In Sync mode, script subtitles should be visible by default
     expect(screen.getByText(/Sinxron Subtitrlar/i)).toBeInTheDocument();
+    expect(screen.queryByText('30:00')).not.toBeInTheDocument();
   });
 
   it('starts test, toggles script visibility, and allows clicking a dialogue line', () => {
@@ -144,7 +145,8 @@ describe('JlptListeningMockPage Component Tests', () => {
 
     // Click 1.5x speed
     fireEvent.click(speedPill15);
-    expect(speedPill15.className).toContain('bg-rose-500');
+    expect(speedPill15.className).toContain('bg-primary');
+    expect(speedPill15.className).toContain('min-h-11');
 
     // Verify 5-second jump buttons
     const rewind5s = screen.getByTitle(/5 soniya orqaga/i);
@@ -187,10 +189,10 @@ describe('JlptListeningMockPage Component Tests', () => {
 
     // Switch to Furigana Always ON
     fireEvent.click(furiganaOn);
-    expect(furiganaOn.className).toContain('bg-rose-500');
+    expect(furiganaOn.className).toContain('bg-primary');
 
     // Switch to Furigana OFF
     fireEvent.click(furiganaOff);
-    expect(furiganaOff.className).toContain('bg-rose-500');
+    expect(furiganaOff.className).toContain('bg-primary');
   }, 15000);
 });
