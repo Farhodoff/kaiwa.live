@@ -164,8 +164,8 @@ export const LessonAudioPlayer: React.FC<LessonAudioPlayerProps> = ({
             <Disc size={20} className={isPlaying ? 'animate-spin' : ''} />
             {isPlaying && (
               <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-70" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
               </span>
             )}
           </div>
@@ -206,7 +206,7 @@ export const LessonAudioPlayer: React.FC<LessonAudioPlayerProps> = ({
           className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-secondary accent-primary transition-all hover:h-2.5"
           aria-label="Audio progress slider"
           style={{
-            background: `linear-gradient(to right, var(--primary, #6366f1) ${progressPct}%, var(--secondary, #27272a) ${progressPct}%)`,
+            background: `linear-gradient(to right, hsl(var(--primary)) ${progressPct}%, hsl(var(--secondary)) ${progressPct}%)`,
           }}
         />
       </div>
@@ -286,7 +286,7 @@ export const LessonAudioPlayer: React.FC<LessonAudioPlayerProps> = ({
             onClick={handleToggleMute}
             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-all ${
               isMuted
-                ? 'border-rose-500/40 bg-rose-500/10 text-rose-500'
+                ? 'border-danger/40 bg-danger/10 text-danger'
                 : 'border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground'
             }`}
             title={isMuted ? 'Ovozni yoqish' : "Ovozni o'chirish"}

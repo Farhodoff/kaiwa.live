@@ -3,7 +3,11 @@ import { Award, CheckCircle2, XCircle, ChevronRight, RotateCcw, Headphones } fro
 import { TestQuestion } from '../../types/lesson';
 import { FuriganaText, FuriganaMode } from '../jlpt/FuriganaText';
 import { LessonAudioPlayer } from './LessonAudioPlayer';
+import { FuriganaModeControl } from './FuriganaModeControl';
 import { useTTS } from '../../hooks/useTTS';
+import { useSafeT } from '../../hooks/useSafeT';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorState } from '../ui/ErrorState';
 
 export interface MissedQuestionInfo {
   questionId: string;
@@ -23,6 +27,7 @@ interface TestStepViewProps {
     percentage: number;
     missedQuestions: MissedQuestionInfo[];
   }) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export const TestStepView: React.FC<TestStepViewProps> = ({
@@ -30,7 +35,9 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   questions,
   passingScorePercentage = 75,
   onCompleteTest,
+  onDirtyChange,
 }) => {
+  const t = useSafeT();
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -38,23 +45,29 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   const [furiganaMode, setFuriganaMode] = useState<FuriganaMode>('hover');
   const [audioError, setAudioError] = useState('');
   const [speaking, setSpeaking] = useState(false);
+  const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
+  const summaryHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
   const { speakText, stopSpeaking, unlockAudio, isPreparingAudio } = useTTS({
     language: 'ja',
     onSpeakStart: () => setSpeaking(true),
     onSpeakEnd: () => setSpeaking(false),
-    onSpeakError: () =>
-      setAudioError(
-        'Ovozni ijro qilib bo‘lmadi. Ovoz va internetni tekshirib, qayta urinib ko‘ring.',
-      ),
+    onSpeakError: () => setAudioError(t('lessons.practice.audioError')),
   });
 
   useEffect(() => {
     stopSpeaking();
     setAudioError('');
     setSpeaking(false);
+    setSelectionAnnouncement('');
   }, [currentIdx, isCompleted, stopSpeaking]);
 
-  // Shuffle options for each question dynamically per attempt
+  useEffect(() => {
+    if (isCompleted) {
+      summaryHeadingRef.current?.focus();
+    }
+  }, [isCompleted]);
+
   const activeQuestions = useMemo(() => {
     return questions.map((q) => {
       if (!q.options || q.options.length < 2) return q;
@@ -79,6 +92,10 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   const totalQuestions = activeQuestions.length;
   const answeredCount = Object.keys(selectedAnswers).length;
 
+  useEffect(() => {
+    onDirtyChange?.(!isCompleted && answeredCount > 0);
+  }, [isCompleted, answeredCount, onDirtyChange]);
+
   const isTwoColumns = useMemo(() => {
     if (!currentQuestion?.options || currentQuestion.options.length < 2) return false;
     return currentQuestion.options.every((opt) => opt.length <= 24 && !opt.includes('\n'));
@@ -100,6 +117,9 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
       ...prev,
       [currentIdx]: optionIdx,
     }));
+    setSelectionAnnouncement(
+      t('lessons.practice.selectedFeedback', { option: String.fromCharCode(65 + optionIdx) }),
+    );
 
     if (autoAdvanceTimerRef.current) {
       clearTimeout(autoAdvanceTimerRef.current);
@@ -172,25 +192,32 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   const scorePercentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
   const isPassed = totalQuestions > 0 && (score / totalQuestions) * 100 >= passingScorePercentage;
 
+  if (!currentQuestion && !isCompleted) {
+    return <EmptyState compact title={t('common.emptyTitle')} />;
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-6 duration-200 animate-in fade-in xl:max-w-3xl 2xl:max-w-4xl 3xl:max-w-5xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <Award size={14} />
-            <span>Dars Testi (Quiz)</span>
+            <Award size={14} aria-hidden="true" />
+            <span>{t('lessons.test.title')}</span>
           </span>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {instructions || "Bilimingizni sinovdan o'tkazing:"}
+            {instructions || t('lessons.test.defaultInstructions')}
           </p>
         </div>
         {!isCompleted && (
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-              {answeredCount}/{totalQuestions} belgilandi
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              {t('lessons.test.answeredBadge', {
+                answered: answeredCount,
+                total: totalQuestions,
+              })}
             </span>
-            <div className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground">
+            <div className="rounded-full bg-surface-elevated px-3 py-1 text-xs font-bold tabular-nums text-foreground">
               {currentIdx + 1} / {totalQuestions}
             </div>
           </div>
@@ -200,7 +227,7 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
       {!isCompleted ? (
         <>
           {/* Question Navigator Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="scrollbar-none flex items-center gap-1 overflow-x-auto pb-0.5">
             {activeQuestions.map((_, idx) => {
               const isSelected = selectedAnswers[idx] !== undefined;
               const isCurrent = currentIdx === idx;
@@ -212,33 +239,37 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
                     if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
                     setCurrentIdx(idx);
                   }}
-                  className={`flex h-8 items-center justify-center gap-1.5 border-b-2 px-3 text-xs font-semibold transition-colors ${
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-label={`${idx + 1}-savol`}
+                  className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 border-b-2 px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
                     isCurrent
                       ? 'border-primary text-primary'
                       : isSelected
-                        ? 'border-transparent text-emerald-600 dark:text-emerald-400'
+                        ? 'border-transparent text-success'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                   title={`${idx + 1}-savol`}
                 >
                   <span>{idx + 1}</span>
-                  {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                  {isSelected && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                  )}
                 </button>
               );
             })}
           </div>
 
           {/* Active Question Card */}
-          <div className="space-y-5 border-y border-border py-5 sm:space-y-6 sm:py-6">
+          <div className="space-y-5 border-y border-border-subtle py-5 sm:space-y-6 sm:py-6">
             {(currentQuestion.audioUrl || currentQuestion.audioScript) && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-amber-700 dark:text-amber-300">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <Headphones size={15} className="text-amber-600 dark:text-amber-400" />
-                    <span>Mondai Tinglash Topshirig'i</span>
+                <div className="flex items-center justify-between rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-warning">
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <Headphones size={15} aria-hidden="true" />
+                    <span>{t('lessons.test.listeningTitle')}</span>
                   </div>
                   <span className="hidden text-[11px] font-medium text-muted-foreground sm:inline">
-                    Audioni tinglang va to'g'ri javobni tanlang
+                    {t('lessons.test.listeningHint')}
                   </span>
                 </div>
                 {currentQuestion.audioScript ? (
@@ -256,19 +287,17 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
                         unlockAudio();
                         void speakText(currentQuestion.audioScript!);
                       }}
-                      className="rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground disabled:opacity-60"
+                      className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
                     >
                       {isPreparingAudio
-                        ? 'Ovoz tayyorlanmoqda…'
+                        ? t('lessons.practice.preparingAudio')
                         : speaking
-                          ? 'Ovozni to‘xtatish'
-                          : 'Ovozni tinglash'}
+                          ? t('lessons.practice.stopSpeech')
+                          : t('lessons.practice.listenSpeech')}
                     </button>
-                    <p className="text-xs text-muted-foreground">
-                      Savol uchun yaratilgan sun’iy yaponcha ovoz
-                    </p>
+                    <p className="text-xs text-muted-foreground">{t('lessons.practice.ttsHint')}</p>
                     {audioError && (
-                      <p role="alert" className="text-sm text-rose-500">
+                      <p role="alert" className="text-sm text-danger">
                         {audioError}
                       </p>
                     )}
@@ -278,7 +307,7 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
                     <LessonAudioPlayer
                       key={`audio-${currentQuestion.id}-${currentIdx}`}
                       audioUrl={currentQuestion.audioUrl}
-                      audioTitle={currentQuestion.audioTitle || 'Tinglash audiosi'}
+                      audioTitle={currentQuestion.audioTitle || t('lessons.test.listeningTitle')}
                     />
                   )
                 )}
@@ -286,203 +315,147 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
             )}
 
             {/* Prompt Header with Furigana Peek Controls */}
-            <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {currentQuestion.audioUrl || currentQuestion.audioScript
-                  ? '🎧 Savol:'
-                  : 'Savol matni:'}
+                  ? t('lessons.practice.questionAudioLabel')
+                  : t('lessons.practice.questionTextLabel')}
               </span>
 
-              {/* Furigana Mode Pills */}
-              <div className="flex items-center rounded-lg border border-border/60 bg-muted/40 p-0.5 text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('always')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'always'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Barcha furiganani ko'rsatish"
-                >
-                  振 ON
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('hover')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'hover'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Faqat ustiga borganda ko'rsatish"
-                >
-                  👁️ Hover
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('never')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'never'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Furiganani yashirish"
-                >
-                  🚫 OFF
-                </button>
-              </div>
+              <FuriganaModeControl mode={furiganaMode} onChange={setFuriganaMode} />
             </div>
 
             <div className="break-words text-base font-bold leading-snug text-foreground sm:text-lg md:text-xl">
               <FuriganaText text={currentQuestion.question} mode={furiganaMode} />
             </div>
 
-            <div
-              className={
-                isTwoColumns ? 'grid grid-cols-2 gap-2.5 sm:gap-3' : 'space-y-2 sm:space-y-2.5'
-              }
-            >
-              {currentQuestion.options.map((opt, optIdx) => {
-                const isSelected = selectedAnswers[currentIdx] === optIdx;
-                return (
-                  <button
-                    key={optIdx}
-                    onClick={() => handleSelectOption(optIdx)}
-                    className={`flex min-h-[50px] w-full cursor-pointer touch-manipulation select-none items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-sm transition-colors sm:min-h-[56px] sm:gap-3 sm:px-4 sm:text-base ${
-                      isSelected
-                        ? 'border-primary bg-primary/[0.08] font-semibold text-primary'
-                        : 'border-border/80 bg-transparent text-foreground hover:bg-secondary/40'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold sm:h-8 sm:w-8 sm:text-sm ${
-                          isSelected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'border border-border bg-card text-muted-foreground'
-                        }`}
-                      >
-                        {String.fromCharCode(65 + optIdx)}
-                      </span>
-                      <span className="break-words font-medium leading-relaxed">
-                        <FuriganaText text={opt} mode={furiganaMode} />
-                      </span>
-                    </div>
-                    {isSelected && (
-                      <CheckCircle2 size={18} className="shrink-0 text-primary sm:h-5 sm:w-5" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <p role="status" aria-live="polite" className="sr-only">
+              {selectionAnnouncement}
+            </p>
+
+            {currentQuestion.options && currentQuestion.options.length > 0 ? (
+              <div
+                className={
+                  isTwoColumns ? 'grid grid-cols-2 gap-2.5 sm:gap-3' : 'space-y-2 sm:space-y-2.5'
+                }
+              >
+                {currentQuestion.options.map((opt, optIdx) => {
+                  const isSelected = selectedAnswers[currentIdx] === optIdx;
+                  return (
+                    <button
+                      key={optIdx}
+                      type="button"
+                      onClick={() => handleSelectOption(optIdx)}
+                      aria-pressed={isSelected}
+                      className={`flex min-h-[50px] w-full cursor-pointer touch-manipulation select-none items-center justify-between gap-2 rounded-lg border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-[56px] sm:gap-3 sm:px-4 sm:text-base ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 font-semibold text-primary'
+                          : 'border-border-subtle bg-surface text-foreground hover:bg-surface-elevated'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold sm:h-8 sm:w-8 sm:text-sm ${
+                            isSelected
+                              ? 'bg-primary text-primary-foreground'
+                              : 'border border-border-subtle bg-surface-elevated text-muted-foreground'
+                          }`}
+                        >
+                          {String.fromCharCode(65 + optIdx)}
+                        </span>
+                        <span className="break-words font-medium leading-relaxed">
+                          <FuriganaText text={opt} mode={furiganaMode} />
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <CheckCircle2
+                          size={18}
+                          className="shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <ErrorState compact title={t('lessons.practice.malformedExercise')} />
+            )}
 
             {/* Footer Nav Controls */}
             <div className="flex items-center justify-between gap-2.5 pt-2 sm:gap-3">
               <button
+                type="button"
                 onClick={handlePrevQuestion}
                 disabled={currentIdx === 0}
-                className="h-11 cursor-pointer touch-manipulation select-none rounded-xl border border-border px-3.5 text-xs font-bold text-muted-foreground hover:text-foreground active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 sm:px-4 sm:text-sm"
+                className="min-h-11 cursor-pointer touch-manipulation select-none rounded-md border border-border-subtle px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-35 sm:px-4 sm:text-sm"
               >
-                Oldingisi
+                {t('lessons.test.prev')}
               </button>
 
               {currentIdx < totalQuestions - 1 ? (
                 <button
+                  type="button"
                   onClick={handleNextQuestion}
                   disabled={selectedAnswers[currentIdx] === undefined}
-                  className="flex h-11 flex-1 cursor-pointer touch-manipulation select-none items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:text-sm"
+                  className="flex min-h-11 flex-1 cursor-pointer touch-manipulation select-none items-center justify-center gap-2 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-12 sm:text-sm"
                 >
-                  <span>Davom etish</span>
-                  <ChevronRight size={16} />
+                  <span>{t('lessons.test.continueBtn')}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleFinishTest}
                   disabled={answeredCount < totalQuestions}
-                  className="flex h-11 flex-1 cursor-pointer touch-manipulation select-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-black text-white shadow-md shadow-emerald-600/30 transition-all hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:text-sm"
+                  className="flex min-h-11 flex-1 cursor-pointer touch-manipulation select-none items-center justify-center gap-2 rounded-md bg-success px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-success/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-12 sm:text-sm"
                 >
-                  <CheckCircle2 size={16} />
-                  <span>Testni Yakunlash</span>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span>{t('lessons.test.finishBtn')}</span>
                 </button>
               )}
             </div>
           </div>
         </>
       ) : (
-        /* Test Summary & Question Review Card */
         <div className="space-y-6">
           {/* Score Hero Banner */}
           <div
-            className={`space-y-3 border-y py-6 text-center ${
+            role="status"
+            aria-live="polite"
+            className={`space-y-3 rounded-lg border p-6 text-center ${
               isPassed
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-foreground'
-                : 'border-amber-500/30 bg-amber-500/10 text-foreground'
+                ? 'border-success/30 bg-success/10 text-foreground'
+                : 'border-warning/30 bg-warning/10 text-foreground'
             }`}
           >
-            <div className="text-2xl">{isPassed ? '✓' : '↻'}</div>
-            <h3 className="text-xl font-bold">
-              {isPassed ? 'Test Muvaffaqiyatli Topshirildi!' : "Qayta urinib ko'ring"}
+            <div className="text-2xl" aria-hidden="true">
+              {isPassed ? '✓' : '↻'}
+            </div>
+            <h3 ref={summaryHeadingRef} tabIndex={-1} className="ds-section-title outline-none">
+              {isPassed ? t('lessons.test.passedTitle') : t('lessons.test.retryTitle')}
             </h3>
             <div className="flex items-center justify-center gap-3">
-              <span className="text-3xl font-black text-primary">
+              <span className="text-3xl font-bold tabular-nums text-primary">
                 {score} / {totalQuestions}
               </span>
-              <span className="text-sm font-bold text-muted-foreground">({scorePercentage}%)</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                ({scorePercentage}%)
+              </span>
             </div>
             <p className="mx-auto max-w-md text-xs text-muted-foreground">
-              {isPassed
-                ? "Ajoyib natija! Ushbu darsning barcha asosiy mavzularini o'zlashtirdingiz."
-                : "Natijangizni yaxshilash uchun tahlillarni ko'rib chiqing va qayta urinib ko'ring."}
+              {isPassed ? t('lessons.test.passedDesc') : t('lessons.test.retryDesc')}
             </p>
           </div>
 
           {/* Question by Question Review */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-                Savollar Tahlili:
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t('lessons.test.reviewHeading')}
               </h4>
 
-              {/* Furigana Mode Pills in Review */}
-              <div className="flex items-center rounded-lg border border-border/60 bg-muted/40 p-0.5 text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('always')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'always'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Barcha furiganani ko'rsatish"
-                >
-                  振 ON
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('hover')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'hover'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Faqat ustiga borganda ko'rsatish"
-                >
-                  👁️ Hover
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFuriganaMode('never')}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
-                    furiganaMode === 'never'
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Furiganani yashirish"
-                >
-                  🚫 OFF
-                </button>
-              </div>
+              <FuriganaModeControl mode={furiganaMode} onChange={setFuriganaMode} />
             </div>
 
             {activeQuestions.map((q, qIdx) => {
@@ -492,40 +465,42 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
               return (
                 <div
                   key={qIdx}
-                  className={`space-y-2 border-b p-4 ${
-                    isUserCorrect ? 'border-emerald-500/30' : 'border-rose-500/30'
+                  className={`space-y-2 rounded-lg border p-4 ${
+                    isUserCorrect ? 'border-success/30 bg-surface' : 'border-danger/30 bg-danger/5'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="text-xs font-bold text-foreground">
+                    <div className="min-w-0 break-words text-xs font-bold text-foreground sm:text-sm">
                       {qIdx + 1}. <FuriganaText text={q.question} mode={furiganaMode} />
                     </div>
                     {isUserCorrect ? (
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-500">
-                        <CheckCircle2 size={14} /> To'g'ri
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-success">
+                        <CheckCircle2 size={14} aria-hidden="true" /> {t('lessons.test.correctTag')}
                       </span>
                     ) : (
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-rose-500">
-                        <XCircle size={14} /> Xato
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-danger">
+                        <XCircle size={14} aria-hidden="true" /> {t('lessons.test.incorrectTag')}
                       </span>
                     )}
                   </div>
 
-                  <div className="space-y-1 border-t border-border/50 pt-1 text-xs text-muted-foreground">
+                  <div className="space-y-1 border-t border-border-subtle pt-2 text-xs text-muted-foreground">
                     <div>
-                      <span className="font-semibold text-foreground">To'g'ri javob: </span>
-                      <span className="font-bold text-emerald-500">
+                      <span className="font-semibold text-foreground">
+                        {t('lessons.test.correctAnswer')}{' '}
+                      </span>
+                      <span className="font-bold text-success">
                         <FuriganaText text={q.options[q.correctAnswerIndex]} mode={furiganaMode} />
                       </span>
                     </div>
                     {q.explanation && (
                       <div className="mt-0.5 text-[11px] text-muted-foreground">
-                        💡 <FuriganaText text={q.explanation} mode={furiganaMode} />
+                        <FuriganaText text={q.explanation} mode={furiganaMode} />
                       </div>
                     )}
                     {q.audioScript && (
                       <p>
-                        <span className="font-semibold">Tinglash matni: </span>
+                        <span className="font-semibold">{t('lessons.test.scriptLabel')} </span>
                         <FuriganaText text={q.audioScript} mode={furiganaMode} />
                       </p>
                     )}
@@ -533,7 +508,7 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
                       <div className="pt-2">
                         <LessonAudioPlayer
                           audioUrl={q.audioUrl}
-                          audioTitle={q.audioTitle || 'Minna no Nihongo Mondai CD Audiosi'}
+                          audioTitle={q.audioTitle || t('lessons.test.listeningTitle')}
                           className="!p-2.5 text-xs"
                         />
                       </div>
@@ -546,11 +521,12 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
 
           {!isPassed && (
             <button
+              type="button"
               onClick={handleRetry}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-border bg-card py-3 text-xs font-bold text-foreground transition-all hover:bg-secondary"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border-subtle bg-surface py-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <RotateCcw size={14} />
-              <span>Testni Qayta Topshirish</span>
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>{t('lessons.test.retryButton')}</span>
             </button>
           )}
         </div>
