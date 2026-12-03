@@ -25,8 +25,9 @@ for (const viewport of viewports) {
     await expectNoHorizontalOverflow(page);
 
     const levelButtons = ['N5', 'N4', 'N3', 'N2', 'N1'];
+    const levelSetup = page.locator('section');
     for (const level of levelButtons) {
-      const box = await page.getByRole('button', { name: level, exact: true }).boundingBox();
+      const box = await levelSetup.getByRole('button', { name: level, exact: true }).boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
     }
 
@@ -51,9 +52,10 @@ test('listening level selection stays in the canonical JLPT route', async ({ pag
     timeout: 20000,
   });
 
-  await page.getByRole('button', { name: 'N3', exact: true }).click();
+  const levelSetup = page.locator('section');
+  await levelSetup.getByRole('button', { name: 'N3', exact: true }).click();
   await expect(page).toHaveURL(/\/jlpt\?tab=listening&level=N3/);
-  await expect(page.getByRole('button', { name: 'N3', exact: true })).toHaveAttribute(
+  await expect(levelSetup.getByRole('button', { name: 'N3', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
