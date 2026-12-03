@@ -1,16 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { LearningOrchestrator } from '../services/LearningOrchestrator';
-import {
-  AlertCircle,
-  ChevronRight,
-  X,
-  CheckCircle2,
-  Headphones,
-  BookOpen,
-  Edit3,
-  LockKeyhole,
-} from 'lucide-react';
 import { useStudyData } from '../context/StudyPlannerContext';
 import { LessonService } from '../services/LessonService';
 import { LearningSignalService } from '../services/LearningSignalService';
@@ -20,11 +11,18 @@ import { LearnStepView } from '../components/lesson/LearnStepView';
 import { PracticeStepView } from '../components/lesson/PracticeStepView';
 import { TestStepView, MissedQuestionInfo } from '../components/lesson/TestStepView';
 import { LessonCompletionView } from '../components/lesson/LessonCompletionView';
+import { LessonPlayerHeader } from '../components/lesson/LessonPlayerHeader';
+import { LessonSaveStatus } from '../components/lesson/LessonSaveStatus';
+import { LessonExitConfirmDialog } from '../components/lesson/LessonExitConfirmDialog';
+import { LoadingState } from '../components/ui/LoadingState';
+import { ErrorState } from '../components/ui/ErrorState';
 import { ActivityLoggingService } from '../services/ActivityLoggingService';
 import { useGamificationStore } from '../stores/useGamificationStore';
 import { useSEO } from '../hooks/useSEO';
+import { useSafeT } from '../hooks/useSafeT';
 import { toast } from '../hooks/use-toast';
 import { ErrorNotificationService } from '../services/ErrorNotificationService';
+import { toDeterministicUUID } from '../utils/uuid';
 import {
   completedLessonSteps,
   unlockedLessonStep,
@@ -32,6 +30,9 @@ import {
   validStepResult,
   verifiedLessonCompletion,
   lessonAggregateScore,
+  lessonPassingScore,
+  isMondaiListeningStep,
+  lessonHasListeningStep,
 } from '../utils/lessonProgression';
 
 const LessonPlayerContent: React.FC = () => {
@@ -39,6 +40,7 @@ const LessonPlayerContent: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, awardXP, settings, updateSettings } = useStudyData();
+  const t = useSafeT();
 
   const [lesson, setLesson] = useState<Lesson | null>(() => {
     if (!lessonId) return null;
@@ -64,12 +66,41 @@ const LessonPlayerContent: React.FC = () => {
     mistakesCount: 0,
   });
   const completionInFlightRef = useRef(false);
+  const completionRewardEligibleRef = useRef<boolean | null>(null);
+  const completionRewardGrantedRef = useRef(false);
+  const completionSignalsProcessedRef = useRef(false);
+  const completionActivityLoggedRef = useRef(false);
+  const completionSummaryRef = useRef<{ newCardsCount: number; mistakesCount: number } | null>(
+    null,
+  );
+  const [awardedXp, setAwardedXp] = useState(0);
   const [progress, setProgress] = useState<UserLessonProgress | null>(null);
   const progressRef = useRef<UserLessonProgress | null>(null);
   const [savingProgress, setSavingProgress] = useState(false);
   const savingProgressRef = useRef(false);
   const [saveError, setSaveError] = useState('');
+  const [lockedStepNotice, setLockedStepNotice] = useState(false);
+  const [hasUnsavedAnswers, setHasUnsavedAnswers] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const pendingProgressRef = useRef<UserLessonProgress | null>(null);
+  const retryActionRef = useRef<(() => Promise<void>) | null>(null);
+  const stepHeadingRef = useRef<HTMLDivElement | null>(null);
+  const exitButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  useEffect(() => {
+    setHasUnsavedAnswers(false);
+  }, [currentStepIdx, isLessonCompleted]);
+
+  useEffect(() => {
+    completionRewardEligibleRef.current = null;
+    completionRewardGrantedRef.current = false;
+    completionSignalsProcessedRef.current = false;
+    completionActivityLoggedRef.current = false;
+    completionSummaryRef.current = null;
+    setAwardedXp(0);
+  }, [lessonId]);
 
   const persistProgress = async (next: UserLessonProgress) => {
     if (savingProgressRef.current) return false;
@@ -78,14 +109,25 @@ const LessonPlayerContent: React.FC = () => {
     setSaveError('');
     next = { ...next, mistakes: [...sessionErrorsRef.current] };
     pendingProgressRef.current = next;
+    retryActionRef.current = async () => {
+      if (!pendingProgressRef.current || !lesson) return;
+      const targetProgress = pendingProgressRef.current;
+      if (!(await persistProgress(targetProgress))) return;
+      if (verifiedLessonCompletion(lesson, targetProgress)) {
+        await handleCompleteLesson(lessonAggregateScore(lesson, targetProgress));
+      } else {
+        setCurrentStepIdx(targetProgress.currentStepIndex);
+      }
+    };
     try {
       await LessonService.saveLessonProgress(user?.id || '', next);
       progressRef.current = next;
       setProgress(next);
       pendingProgressRef.current = null;
+      retryActionRef.current = null;
       return true;
     } catch {
-      setSaveError('Natija saqlanmadi. Keyingi bosqichni ochishdan oldin qayta saqlang.');
+      setSaveError(t('lessons.player.saveErrorMessage'));
       return false;
     } finally {
       savingProgressRef.current = false;
@@ -94,8 +136,10 @@ const LessonPlayerContent: React.FC = () => {
   };
 
   useSEO({
-    title: lesson ? `${lesson.title} - Dars Mashg'uloti` : "O'quv Darsi - kaiwa.live",
-    description: lesson ? lesson.description : "Interaktiv til o'rganish darsi.",
+    title: lesson
+      ? t('lessons.player.seoTitle', { title: lesson.title })
+      : t('lessons.player.seoFallbackTitle'),
+    description: lesson ? lesson.description : t('lessons.player.seoFallbackDescription'),
     canonical: `/lesson/${lessonId || ''}`,
   });
 
@@ -107,19 +151,10 @@ const LessonPlayerContent: React.FC = () => {
       return;
     }
 
-    const checkInitial = LessonService.getLessonById(lessonId);
-    if (!checkInitial) {
-      setLesson(null);
-      setLoading(false);
-      return;
-    }
-
     let isMounted = true;
 
     const setupLesson = (foundLesson: Lesson) => {
-      // Phase 15: Service-level prerequisite and access validation
       // The course catalogue lets learners choose any Japanese lesson explicitly.
-      // Progression recommendations must not silently override that choice.
       const access =
         foundLesson.language === 'ja'
           ? { allowed: true, reason: '', redirectTo: undefined }
@@ -127,10 +162,8 @@ const LessonPlayerContent: React.FC = () => {
       if (!access.allowed) {
         console.warn(`[LessonPlayer] Access denied: ${access.reason}`);
         toast({
-          title: '🔒 Dars qulflangan',
-          description:
-            access.reason ||
-            "Bu darsni ochish uchun avval oldingi mavzularni yakunlang. Sizni mos darsga yo'naltirdik.",
+          title: tRef.current('lessons.player.lockedLessonTitle'),
+          description: access.reason || tRef.current('lessons.player.lockedLessonDescription'),
         });
         navigate(access.redirectTo || '/jlpt', { replace: true });
         return;
@@ -138,18 +171,12 @@ const LessonPlayerContent: React.FC = () => {
       setLesson(foundLesson);
       setLoadError(false);
 
-      // Handle direct step navigation via query param (e.g. ?step=mondai or ?step=3)
       const stepParam = searchParams.get('step');
       let targetStepIdx: number | null = null;
 
       if (stepParam) {
         if (stepParam === 'mondai' || stepParam === 'listening' || stepParam === 'choukai') {
-          const mondaiIdx = foundLesson.steps.findIndex(
-            (s) =>
-              s.id.includes('s4') ||
-              s.title.toLowerCase().includes('tinglash') ||
-              s.title.toLowerCase().includes('mondai'),
-          );
+          const mondaiIdx = foundLesson.steps.findIndex((s) => isMondaiListeningStep(s));
           if (mondaiIdx >= 0) {
             targetStepIdx = mondaiIdx;
           }
@@ -182,12 +209,14 @@ const LessonPlayerContent: React.FC = () => {
       );
       const requested = targetStepIdx ?? (savedStepIsDone ? unlocked : savedIndex);
       setCurrentStepIdx(Math.max(0, Math.min(requested, unlocked)));
-      if (targetStepIdx !== null && targetStepIdx > unlocked)
+      const blockedDirectStep = targetStepIdx !== null && targetStepIdx > unlocked;
+      setLockedStepNotice(blockedDirectStep);
+      if (blockedDirectStep) {
         toast({
-          title: 'Avval oldingi bosqichni yakunlang',
-          description: 'Mashq va testlarni tartib bilan bajaring.',
+          title: tRef.current('lessons.player.lockedStepTitle'),
+          description: tRef.current('lessons.player.lockedStepDescription'),
         });
-      // Preserve historical completed lessons, while all new attempts require per-step evidence.
+      }
       const historicalCompletion = savedProgress?.isCompleted && !savedProgress.progressionVersion;
       if (
         targetStepIdx === null &&
@@ -285,7 +314,10 @@ const LessonPlayerContent: React.FC = () => {
     if (!(await persistProgress(next))) return;
     if (verifiedLessonCompletion(lesson, next))
       await handleCompleteLesson(lessonAggregateScore(lesson, next));
-    else setCurrentStepIdx(next.currentStepIndex);
+    else {
+      setLockedStepNotice(false);
+      setCurrentStepIdx(next.currentStepIndex);
+    }
   };
 
   const handlePrevStep = () => {
@@ -370,61 +402,76 @@ const LessonPlayerContent: React.FC = () => {
     )
       return;
     completionInFlightRef.current = true;
+    setSaveError('');
 
     const activeUserId = user?.id || 'guest';
     const existingProgress = LessonService.getLessonProgress(activeUserId, lesson.id);
     const alreadyCompleted = !!(existingProgress?.isCompleted || existingProgress?.completedAt);
+    if (completionRewardEligibleRef.current === null) {
+      completionRewardEligibleRef.current = !alreadyCompleted;
+    }
+    const rewardEligible = completionRewardEligibleRef.current;
 
     setSavingProgress(true);
     try {
       await LessonService.completeLesson(activeUserId, lesson.id, score);
-      setQuizResult(score);
-      setIsLessonCompleted(true);
-      if (!alreadyCompleted && awardXP) await awardXP(50);
+      if (rewardEligible && !completionRewardGrantedRef.current && awardXP) {
+        await awardXP(50);
+        completionRewardGrantedRef.current = true;
+        setAwardedXp(50);
+      }
 
-      const summary = await LearningSignalService.processLessonCompletion(
-        activeUserId,
-        lesson,
-        score,
-        mistakes,
-      );
-      setSrsSummary(summary);
+      if (!completionSignalsProcessedRef.current) {
+        const summary = await LearningSignalService.processLessonCompletion(
+          activeUserId,
+          lesson,
+          score,
+          mistakes,
+        );
+        completionSummaryRef.current = summary;
+        completionSignalsProcessedRef.current = true;
+        setSrsSummary(summary);
+      } else if (completionSummaryRef.current) {
+        setSrsSummary(completionSummaryRef.current);
+      }
 
-      // Log activity to user learning history and update listening quest if applicable
-      await ActivityLoggingService.logActivity(
-        {
-          activityType: 'lesson',
-          activityTitle: `${lesson.title} Darsi`,
-          durationMinutes: lesson.estimatedDurationMinutes || 20,
-          itemsCount: lesson.steps.length,
-          xpEarned: alreadyCompleted ? 0 : 50,
-          metadata: {
-            lessonId: lesson.id,
-            level: lesson.level,
-            unitId: lesson.unitId,
-            score: score.percentage,
+      if (!completionActivityLoggedRef.current) {
+        await ActivityLoggingService.logActivity(
+          {
+            id: toDeterministicUUID(`${activeUserId}:lesson:${lesson.id}:completion`),
+            activityType: 'lesson',
+            activityTitle: t('lessons.player.activityTitle', { title: lesson.title }),
+            durationMinutes: lesson.estimatedDurationMinutes || 20,
+            itemsCount: lesson.steps.length,
+            xpEarned: rewardEligible ? 50 : 0,
+            skipXpAward: true,
+            metadata: {
+              lessonId: lesson.id,
+              level: lesson.level,
+              unitId: lesson.unitId,
+              score: score.percentage,
+            },
           },
-        },
-        activeUserId,
-      );
+          activeUserId,
+        );
+        completionActivityLoggedRef.current = true;
+      }
 
-      const hasListeningStep = lesson.steps.some(
-        (s) =>
-          s.id.includes('s4') ||
-          s.title.toLowerCase().includes('tinglash') ||
-          s.title.toLowerCase().includes('mondai') ||
-          s.title.toLowerCase().includes('choukai'),
-      );
-      if (hasListeningStep && !alreadyCompleted) {
+      if (lessonHasListeningStep(lesson) && rewardEligible) {
         useGamificationStore.getState().recordQuestProgress('listening', 1);
       }
+      setQuizResult(score);
+      setIsLessonCompleted(true);
+      retryActionRef.current = null;
     } catch (err) {
       console.error('[LessonPlayerPage] Failed to complete lesson mastery pipeline:', err);
+      setSaveError(t('lessons.player.saveErrorMessage'));
+      retryActionRef.current = () => handleCompleteLesson(score, mistakes);
       ErrorNotificationService.notifyError({
-        title: 'Dars natijasini saqlashda xatolik',
-        message: "Natijani to'liq saqlab bo'lmadi. Iltimos, qayta saqlash tugmasini bosing.",
+        title: t('lessons.player.completionSaveErrorTitle'),
+        message: t('lessons.player.completionSaveErrorDescription'),
         error: err,
-        retryLabel: 'Qayta saqlash',
+        retryLabel: t('lessons.player.retrySave'),
         retryAction: () => handleCompleteLesson(score, mistakes),
       });
     } finally {
@@ -433,189 +480,103 @@ const LessonPlayerContent: React.FC = () => {
     }
   };
 
-  const handleExit = () => {
+  const navigateToCatalog = () => {
     const level = lesson?.language === 'ja' ? `?level=${lesson.level.toLowerCase()}` : '';
     navigate(`/jlpt${level}`);
   };
 
+  const handleExit = () => {
+    if (
+      !isLessonCompleted &&
+      hasUnsavedAnswers &&
+      (currentStep?.type === 'test' || currentStep?.type === 'practice')
+    ) {
+      setShowExitConfirm(true);
+      return;
+    }
+    navigateToCatalog();
+  };
+
+  const handleCancelExit = () => {
+    setShowExitConfirm(false);
+    setTimeout(() => {
+      exitButtonRef.current?.focus();
+    }, 0);
+  };
+
   if (loading) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <LoadingState label={t('lessons.player.loadingLesson')} />
       </div>
     );
   }
 
   if (!lesson) {
     return (
-      <div className="mx-auto my-16 max-w-md space-y-4 rounded-3xl border border-border bg-card p-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500">
-          <AlertCircle size={32} />
-        </div>
-        <h2 className="text-xl font-bold text-foreground">Dars Topilmadi</h2>
-        <p className="text-xs text-muted-foreground">
-          {loadError
-            ? 'Darsni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'
-            : "Siz qidirayotgan dars mavjud emas yoki o'chirilgan bo'lishi mumkin."}
-        </p>
-        {loadError && (
-          <button
-            type="button"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-            className="mr-2 min-h-[44px] rounded-xl border border-border px-5 text-sm font-bold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            Qayta urinish
-          </button>
-        )}
-        <button
-          onClick={handleExit}
-          className="rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-90"
-        >
-          Darslarga qaytish
-        </button>
+      <div className="mx-auto my-12 max-w-md px-4">
+        <ErrorState
+          title={t('lessons.player.notFoundTitle')}
+          description={
+            loadError
+              ? t('lessons.player.loadErrorDescription')
+              : t('lessons.player.notFoundDescription')
+          }
+          onRetry={loadError ? () => setLoadAttempt((attempt) => attempt + 1) : undefined}
+          retryLabel={t('common.retry')}
+          action={
+            <button
+              type="button"
+              onClick={handleExit}
+              className="min-h-11 rounded-md bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {t('lessons.player.backToLessons')}
+            </button>
+          }
+        />
       </div>
     );
   }
 
+  const currentStepToneClass =
+    currentStep?.type === 'learn'
+      ? 'border-info text-info'
+      : currentStep?.type === 'practice'
+        ? 'border-primary text-primary'
+        : currentStep && isMondaiListeningStep(currentStep)
+          ? 'border-warning text-warning'
+          : 'border-success text-success';
+
   return (
     <div className="lesson-player flex h-full w-full flex-col justify-between overflow-hidden bg-background">
-      {/* Top Navigation Bar */}
-      <div className="z-20 shrink-0 border-b border-border/70 bg-background/95 px-3.5 py-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-xl sm:px-4 sm:py-3">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 sm:gap-4 xl:max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl">
-          {/* Left: Exit & Title */}
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <button
-              onClick={handleExit}
-              className="rounded-xl border border-border p-2 text-muted-foreground transition-all hover:bg-secondary hover:text-foreground active:scale-95"
-              title="Chiqish"
-              aria-label="Chiqish"
-            >
-              <X size={18} />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-primary sm:text-xs">
-                  {lesson.language === 'ja'
-                    ? `🇯🇵 JLPT ${lesson.level}`
-                    : `🇬🇧 English ${lesson.level}`}
-                </span>
-                <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
-                  {lesson.unitTitle}
-                </span>
-              </div>
-              <h1 className="truncate text-xs font-bold text-foreground sm:text-sm md:text-base">
-                {lesson.title}
-              </h1>
-            </div>
-          </div>
+      <LessonPlayerHeader
+        lesson={lesson}
+        currentStepIdx={currentStepIdx}
+        totalSteps={totalSteps}
+        unlockedStepIdx={unlockedStepIdx}
+        completedIds={completedIds}
+        progressPercentage={progressPercentage}
+        isLessonCompleted={isLessonCompleted}
+        savingProgress={savingProgress}
+        showFurigana={Boolean(settings?.showFurigana)}
+        onToggleFurigana={() => updateSettings({ showFurigana: !settings.showFurigana })}
+        onJumpToStep={handleJumpToStep}
+        onExit={handleExit}
+        exitButtonRef={exitButtonRef}
+      />
 
-          {/* Right: Furigana Toggle & Step Counter */}
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            {lesson.language === 'ja' && (
-              <button
-                type="button"
-                onClick={() => updateSettings({ showFurigana: !settings.showFurigana })}
-                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 ${
-                  settings?.showFurigana
-                    ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-500 shadow-xs hover:bg-indigo-500/20 dark:text-indigo-400'
-                    : 'border-border bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground'
-                }`}
-                title={
-                  settings?.showFurigana
-                    ? "Furiganani o'chirish (Kanjilarni mustaqil o'qish)"
-                    : "Furiganani ko'rsatish"
-                }
-                aria-pressed={settings?.showFurigana}
-              >
-                <span className="font-mono text-[11px] font-bold">振</span>
-                <span className="hidden sm:inline">
-                  {settings?.showFurigana ? 'Furigana: ON' : 'Furigana: OFF'}
-                </span>
-                <span className="sm:hidden">{settings?.showFurigana ? 'ON' : 'OFF'}</span>
-              </button>
-            )}
-
-            {!isLessonCompleted && (
-              <div className="text-right">
-                <div className="text-[11px] font-medium text-muted-foreground">Bosqich</div>
-                <div className="text-xs font-semibold tabular-nums text-foreground">
-                  {currentStepIdx + 1} / {totalSteps}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Progress Line */}
-        <div className="mt-3 h-px w-full overflow-hidden bg-border">
+      {/* Main Content Area — preserves xl:max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl for UltrawideLayoutIntegrity */}
+      <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-24 sm:px-6 sm:py-7 sm:pb-28 md:px-8 xl:max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl">
+        {lockedStepNotice && !isLessonCompleted && (
           <div
-            className="h-full bg-primary transition-all duration-500 ease-out"
-            style={{ width: `${Math.min(100, Math.max(0, progressPercentage))}%` }}
-          />
-        </div>
-
-        {/* Interactive Step Navigation Pills */}
-        {lesson && totalSteps > 1 && (
-          <div className="mt-2 flex items-center overflow-x-auto border-b border-border/60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {lesson.steps.map((step, idx) => {
-              const isActive = currentStepIdx === idx && !isLessonCompleted;
-              const isPast = completedIds.includes(step.id) || isLessonCompleted;
-              const isLocked = idx > unlockedStepIdx;
-              const isMondai =
-                step.id.includes('s4') ||
-                step.title.toLowerCase().includes('tinglash') ||
-                step.title.toLowerCase().includes('mondai');
-
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => handleJumpToStep(idx)}
-                  disabled={isLocked || savingProgress}
-                  aria-current={isActive ? 'step' : undefined}
-                  className={`group relative flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    isActive
-                      ? isMondai
-                        ? 'border-amber-500 text-amber-600 dark:text-amber-300'
-                        : 'border-primary text-primary'
-                      : isPast
-                        ? 'border-transparent text-emerald-600 hover:text-emerald-500 dark:text-emerald-400'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                  }`}
-                  title={`${idx + 1}-qadam: ${step.title}`}
-                >
-                  <span className="flex items-center justify-center text-xs">
-                    {isLocked ? (
-                      <LockKeyhole size={13} />
-                    ) : isPast && !isActive ? (
-                      <CheckCircle2 size={13} className="text-emerald-500" />
-                    ) : isMondai ? (
-                      <Headphones
-                        size={13}
-                        className={
-                          isActive ? 'animate-pulse text-amber-500' : 'text-muted-foreground'
-                        }
-                      />
-                    ) : step.type === 'learn' ? (
-                      <BookOpen size={13} />
-                    ) : step.type === 'practice' ? (
-                      <Edit3 size={13} />
-                    ) : (
-                      <CheckCircle2 size={13} />
-                    )}
-                  </span>
-                  <span className="max-w-[100px] truncate sm:max-w-[150px]">
-                    {step.title.replace(/\s*\(CD Audio\)/i, '')}
-                  </span>
-                </button>
-              );
-            })}
+            role="status"
+            aria-live="polite"
+            className="mb-4 rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-xs font-medium text-warning"
+          >
+            <strong className="font-semibold">{t('lessons.player.lockedStepTitle')}:</strong>{' '}
+            <span>{t('lessons.player.lockedStepDescription')}</span>
           </div>
         )}
-      </div>
-
-      {/* Main Content Area - Scrollable Container with bottom buffer */}
-      <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-24 sm:px-6 sm:py-7 sm:pb-28 md:px-8 xl:max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl">
         {isLessonCompleted ? (
           <LessonCompletionView
             lesson={lesson}
@@ -624,33 +585,29 @@ const LessonPlayerContent: React.FC = () => {
             progress={progress}
             newCardsCount={srsSummary.newCardsCount}
             mistakesCount={srsSummary.mistakesCount}
-            onExit={handleExit}
+            awardedXp={awardedXp}
+            onExit={navigateToCatalog}
+            onReviewLesson={() => {
+              setIsLessonCompleted(false);
+              setHasUnsavedAnswers(false);
+              setCurrentStepIdx(0);
+            }}
           />
         ) : currentStep ? (
           <div className="space-y-4 sm:space-y-6">
             {/* Step Type Pill Header */}
-            <div className="mb-2 flex items-center border-b border-border/70 pb-3">
+            <div
+              ref={stepHeadingRef}
+              className="mb-2 flex items-center border-b border-border-subtle pb-3"
+            >
               <span
-                className={`flex items-center gap-1.5 border-l-2 pl-3 text-sm font-semibold ${
-                  currentStep.type === 'learn'
-                    ? 'border-blue-500 text-blue-500'
-                    : currentStep.type === 'practice'
-                      ? 'border-purple-500 text-purple-500'
-                      : currentStep.id.includes('s4') ||
-                          currentStep.title.toLowerCase().includes('tinglash') ||
-                          currentStep.title.toLowerCase().includes('mondai')
-                        ? 'border-amber-500 text-amber-600 dark:text-amber-400'
-                        : 'border-emerald-500 text-emerald-500'
-                }`}
+                className={`flex items-center gap-1.5 border-l-2 pl-3 text-sm font-semibold ${currentStepToneClass}`}
               >
-                {(currentStep.id.includes('s4') ||
-                  currentStep.title.toLowerCase().includes('tinglash')) &&
-                  '🎧 '}
+                {isMondaiListeningStep(currentStep) && <span aria-hidden="true">🎧 </span>}
                 {currentStep.title}
               </span>
             </div>
 
-            {/* Step Renderers */}
             {currentStep.type === 'learn' && currentStep.learnData && (
               <LearnStepView
                 key={currentStep.id}
@@ -669,6 +626,7 @@ const LessonPlayerContent: React.FC = () => {
                 exercises={currentStep.practiceData.exercises}
                 onIncorrectAnswer={handlePracticeIncorrectAnswer}
                 onNextStep={handleNextStep}
+                onDirtyChange={setHasUnsavedAnswers}
               />
             )}
 
@@ -679,43 +637,49 @@ const LessonPlayerContent: React.FC = () => {
                 questions={currentStep.testData.questions}
                 passingScorePercentage={currentStep.testData.passingScorePercentage}
                 onCompleteTest={handleTestCompletion}
+                onDirtyChange={setHasUnsavedAnswers}
               />
             )}
           </div>
         ) : null}
       </div>
 
-      {saveError && (
-        <div role="alert" className="border-t border-destructive/30 p-3 text-sm text-destructive">
-          {saveError}{' '}
-          <button
-            className="min-h-11 underline"
-            onClick={() => {
-              if (pendingProgressRef.current) void persistProgress(pendingProgressRef.current);
-            }}
-          >
-            Qayta saqlash
-          </button>
-        </div>
-      )}
-      {!isLessonCompleted && currentStep?.type !== 'learn' && !canContinue && (
+      <LessonSaveStatus
+        message={saveError}
+        disabled={savingProgress}
+        onRetry={() => {
+          if (retryActionRef.current) {
+            void retryActionRef.current();
+          } else if (pendingProgressRef.current) {
+            void persistProgress(pendingProgressRef.current);
+          }
+        }}
+      />
+
+      {!isLessonCompleted && currentStep && currentStep.type !== 'learn' && !canContinue && (
         <p className="px-4 py-2 text-center text-xs text-muted-foreground">
-          {currentStep?.type === 'practice'
-            ? 'Barcha mashqlarni bajaring va kamida 70% oling.'
-            : `Testni yakunlang va kamida ${currentStep?.testData?.passingScorePercentage ?? 75}% oling.`}
+          {currentStep.type === 'practice'
+            ? t('lessons.player.practiceRequirementHint', {
+                score: lessonPassingScore(currentStep),
+              })
+            : t('lessons.player.testRequirementHint', {
+                score: lessonPassingScore(currentStep),
+              })}
         </p>
       )}
+
       {/* Bottom Step Controller Footer */}
       {!isLessonCompleted && (
-        <div className="z-20 shrink-0 border-t border-border bg-background/95 p-3 pb-[max(env(safe-area-inset-bottom),0.875rem)] backdrop-blur-xl sm:p-4">
+        <div className="z-20 shrink-0 border-t border-border-subtle bg-surface/95 p-3 pb-[max(env(safe-area-inset-bottom),0.875rem)] backdrop-blur-xl sm:p-4">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-2.5 sm:gap-4 xl:max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl">
             <button
+              type="button"
               onClick={handlePrevStep}
               disabled={currentStepIdx === 0 || savingProgress}
-              className="h-11 shrink-0 cursor-pointer touch-manipulation select-none rounded-xl px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 sm:px-4"
+              className="min-h-11 shrink-0 cursor-pointer touch-manipulation select-none rounded-md px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-35 sm:px-4"
             >
-              <span className="sm:hidden">Oldingi</span>
-              <span className="hidden sm:inline">Oldingi qadam</span>
+              <span className="sm:hidden">{t('lessons.player.prevStepShort')}</span>
+              <span className="hidden sm:inline">{t('lessons.player.prevStep')}</span>
             </button>
 
             {lesson && totalSteps > 1 && (
@@ -723,8 +687,8 @@ const LessonPlayerContent: React.FC = () => {
                 value={currentStepIdx}
                 disabled={savingProgress}
                 onChange={(e) => handleJumpToStep(Number(e.target.value))}
-                aria-label="Qadamga sakrash"
-                className="h-11 min-w-0 flex-1 cursor-pointer truncate rounded-xl border border-border bg-background px-2 text-center text-xs font-semibold text-foreground focus:border-primary focus:outline-none sm:flex-none sm:px-3"
+                aria-label={t('lessons.player.jumpToStep')}
+                className="min-h-11 min-w-0 flex-1 cursor-pointer truncate rounded-md border border-border-subtle bg-surface px-2 text-center text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-3"
               >
                 {lesson.steps.map((s, i) => (
                   <option key={s.id} value={i} disabled={i > unlockedStepIdx}>
@@ -735,33 +699,45 @@ const LessonPlayerContent: React.FC = () => {
             )}
 
             <button
+              type="button"
               onClick={handleNextStep}
               disabled={!canContinue || savingProgress}
               aria-label={
-                currentStepIdx === totalSteps - 1 ? 'Darsni Yakunlash' : "Keyingi Qadamga O'tish"
+                currentStepIdx === totalSteps - 1
+                  ? t('lessons.player.finishLesson')
+                  : t('lessons.player.nextStep')
               }
-              className="flex h-11 cursor-pointer touch-manipulation select-none items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-6 md:text-sm"
+              className="flex min-h-11 shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-6 md:text-sm"
             >
               <span>
                 {savingProgress ? (
-                  'Saqlanmoqda…'
+                  t('lessons.player.saving')
                 ) : currentStepIdx === totalSteps - 1 ? (
                   <>
-                    <span className="sm:hidden">Yakunlash 🎉</span>
-                    <span className="hidden sm:inline">Darsni Yakunlash 🎉</span>
+                    <span className="sm:hidden">{t('lessons.player.finishLessonShort')}</span>
+                    <span className="hidden sm:inline">{t('lessons.player.finishLesson')}</span>
                   </>
                 ) : (
                   <>
-                    <span className="sm:hidden">Keyingi</span>
-                    <span className="hidden sm:inline">Keyingi Qadamga O'tish</span>
+                    <span className="sm:hidden">{t('lessons.player.nextStepShort')}</span>
+                    <span className="hidden sm:inline">{t('lessons.player.nextStep')}</span>
                   </>
                 )}
               </span>
-              <ChevronRight size={16} />
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
+
+      <LessonExitConfirmDialog
+        open={showExitConfirm}
+        onCancel={handleCancelExit}
+        onConfirm={() => {
+          setShowExitConfirm(false);
+          navigateToCatalog();
+        }}
+      />
     </div>
   );
 };

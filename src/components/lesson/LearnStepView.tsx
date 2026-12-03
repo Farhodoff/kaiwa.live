@@ -19,6 +19,7 @@ import { resolveAudioUrl } from '../../utils/audioUrl';
 import { LessonKanjiService, LessonKanjiProgress } from '../../services/LessonKanjiService';
 import { KanjiStrokeOrderModal } from '../jlpt/KanjiStrokeOrderModal';
 import { ShadowingTrainerModal, ShadowingTarget } from '../speaking/ShadowingTrainerModal';
+import { useSafeT } from '../../hooks/useSafeT';
 
 const formatAudioTime = (seconds: number) => {
   if (isNaN(seconds) || seconds <= 0) return '00:00';
@@ -40,6 +41,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
   lesson,
   userId = 'guest',
 }) => {
+  const t = useSafeT();
   const [activeTab, setActiveTab] = useState<'all' | 'vocab' | 'grammar' | 'kanji' | 'dialogue'>(
     'all',
   );
@@ -83,6 +85,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
   const [studioAudioCurrentTime, setStudioAudioCurrentTime] = useState(0);
   const [studioAudioDuration, setStudioAudioDuration] = useState(0);
   const [studioPlaybackRate, setStudioPlaybackRate] = useState<number>(1.0);
+  const [studioAudioError, setStudioAudioError] = useState('');
 
   useEffect(() => {
     return () => {
@@ -127,6 +130,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
     setIsPlayingStudioAudio(false);
     setStudioAudioCurrentTime(0);
     setStudioAudioDuration(0);
+    setStudioAudioError('');
   }, [content]);
 
   const handleSpeak = (text: string) => {
@@ -276,11 +280,13 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
       };
       audio.onerror = () => {
         setIsPlayingStudioAudio(false);
+        setStudioAudioError(t('lessons.learn.studioAudioError'));
       };
     }
 
     const audio = studioAudioRef.current;
     audio.playbackRate = studioPlaybackRate;
+    setStudioAudioError('');
     audio
       .play()
       .then(() => {
@@ -288,6 +294,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
       })
       .catch(() => {
         setIsPlayingStudioAudio(false);
+        setStudioAudioError(t('lessons.learn.studioAudioError'));
       });
   };
 
@@ -352,10 +359,10 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
   return (
     <div className="mx-auto max-w-3xl space-y-8 duration-200 animate-in fade-in xl:max-w-4xl 2xl:max-w-5xl 3xl:max-w-6xl">
       {/* Header / Intro Card */}
-      <div className="border-b border-border pb-6">
+      <div className="border-b border-border-subtle pb-6">
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary">
-          <BookOpen size={16} />
-          <span>{content.subtitle || 'Dars Mavzusi'}</span>
+          <BookOpen size={16} aria-hidden="true" />
+          <span>{content.subtitle || t('lessons.learn.defaultSubtitle')}</span>
         </div>
         <h2 className="mb-2 break-words text-2xl font-bold tracking-tight text-foreground sm:mb-3 md:text-3xl">
           <FuriganaText text={content.title} />
@@ -368,13 +375,17 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
         {content.keyPoints && content.keyPoints.length > 0 && (
           <div className="mt-5 space-y-2 border-l-2 border-primary pl-4">
             <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
-              <Lightbulb size={14} />
-              <span>Muhim Qoidalar:</span>
+              <Lightbulb size={14} aria-hidden="true" />
+              <span>{t('lessons.learn.keyPointsTitle')}</span>
             </div>
             <ul className="space-y-1.5">
               {content.keyPoints.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-xs text-foreground/90">
-                  <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-primary" />
+                  <CheckCircle2
+                    size={13}
+                    className="mt-0.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span className="break-words">
                     <FuriganaText text={point} />
                   </span>
@@ -389,64 +400,76 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
       {((content.vocabulary && content.grammarRules) ||
         content.dialogue ||
         lessonKanji.length > 0) && (
-        <div className="scrollbar-none flex touch-pan-x items-center overflow-x-auto border-b border-border">
+        <div className="scrollbar-none flex touch-pan-x items-center overflow-x-auto border-b border-border-subtle">
           <button
+            type="button"
             onClick={() => setActiveTab('all')}
-            className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+            aria-pressed={activeTab === 'all'}
+            className={`min-h-11 shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-3.5 ${
               activeTab === 'all'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            Barchasi
+            {t('lessons.learn.tabAll')}
           </button>
           {lessonKanji.length > 0 && (
             <button
+              type="button"
               onClick={() => setActiveTab('kanji')}
-              className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+              aria-pressed={activeTab === 'kanji'}
+              className={`min-h-11 shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-3.5 ${
                 activeTab === 'kanji'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              Kanji ({lessonKanji.length})
+              {t('lessons.learn.tabKanji', { count: lessonKanji.length })}
             </button>
           )}
           {content.vocabulary && content.vocabulary.length > 0 && (
             <button
+              type="button"
               onClick={() => setActiveTab('vocab')}
-              className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+              aria-pressed={activeTab === 'vocab'}
+              className={`min-h-11 shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-3.5 ${
                 activeTab === 'vocab'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              Lug'at ({content.vocabulary.length})
+              {t('lessons.learn.tabVocab', { count: content.vocabulary.length })}
             </button>
           )}
           {content.grammarRules && content.grammarRules.length > 0 && (
             <button
+              type="button"
               onClick={() => setActiveTab('grammar')}
-              className={`shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+              aria-pressed={activeTab === 'grammar'}
+              className={`min-h-11 shrink-0 cursor-pointer touch-manipulation select-none border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-3.5 ${
                 activeTab === 'grammar'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              Grammatika ({content.grammarRules.length})
+              {t('lessons.learn.tabGrammar', { count: content.grammarRules.length })}
             </button>
           )}
           {content.dialogue && (
             <button
+              type="button"
               onClick={() => setActiveTab('dialogue')}
-              className={`flex shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 ${
+              aria-pressed={activeTab === 'dialogue'}
+              className={`flex min-h-11 shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-3.5 ${
                 activeTab === 'dialogue'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              <MessageSquare size={13} />
-              <span>Dialog ({content.dialogue.lines.length})</span>
+              <MessageSquare size={13} aria-hidden="true" />
+              <span>
+                {t('lessons.learn.tabDialogue', { count: content.dialogue.lines.length })}
+              </span>
             </button>
           )}
         </div>
@@ -456,14 +479,14 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
       {(activeTab === 'all' || activeTab === 'kanji') && lessonKanji.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-foreground">
-              <span>🈴 Dars Kanji</span>
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-foreground">
+              <span>🈴 {t('lessons.learn.kanjiSectionTitle')}</span>
               <span className="text-xs font-normal text-muted-foreground">
-                ({lessonKanji.length} ta)
+                ({lessonKanji.length})
               </span>
             </h3>
             <span className="text-xs text-muted-foreground">
-              To'g'ri javoblar 2 marta takrorlansa o'zlashtirilgan hisoblanadi
+              {t('lessons.learn.kanjiMasteryHint')}
             </span>
           </div>
 
@@ -497,7 +520,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                     </div>
                     <button
                       onClick={() => handleSpeak(item.kanji)}
-                      className="rounded-xl bg-secondary/80 p-2 text-muted-foreground transition-all hover:bg-primary/15 hover:text-primary"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-secondary/80 text-muted-foreground transition-all hover:bg-primary/15 hover:text-primary"
                       title="Kanji talaffuzini eshitish"
                       aria-label={`Kanji talaffuzi: ${item.kanji}`}
                     >
@@ -522,36 +545,42 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                     </div>
                   )}
 
-                  <div className="mt-3 flex items-center justify-between gap-2">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span
                       className={`text-xs font-bold ${
-                        progress?.mastered ? 'text-emerald-500' : 'text-muted-foreground'
+                        progress?.mastered ? 'text-success' : 'text-muted-foreground'
                       }`}
                     >
                       {progress?.mastered
-                        ? 'O‘zlashtirilgan'
+                        ? t('lessons.learn.kanjiMastered')
                         : progress
-                          ? `${progress.correctAttempts}/${progress.attempts} to‘g‘ri`
-                          : 'Hali ko‘rilmagan'}
+                          ? t('lessons.learn.kanjiAttempts', {
+                              correct: progress.correctAttempts,
+                              attempts: progress.attempts,
+                            })
+                          : t('lessons.learn.kanjiNotViewed')}
                     </span>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       <button
+                        type="button"
                         onClick={() => setStrokeModalKanji(item)}
-                        className="rounded-lg border border-primary/30 px-2.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
+                        className="min-h-11 rounded-md border border-primary/30 px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        Stroke tartibi
+                        {t('lessons.learn.strokeOrder')}
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleKanjiReview(item.kanji, 'incorrect')}
-                        className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:border-rose-400 hover:text-rose-500"
+                        className="min-h-11 rounded-md border border-border-subtle px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-danger/50 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        Qayta ko‘rish
+                        {t('lessons.learn.reviewAgain')}
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleKanjiReview(item.kanji, 'correct')}
-                        className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+                        className="min-h-11 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        Bilaman
+                        {t('lessons.learn.iKnowThis')}
                       </button>
                     </div>
                   </div>
@@ -580,10 +609,10 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
         content.vocabulary &&
         content.vocabulary.length > 0 && (
           <div className="space-y-3">
-            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-foreground">
-              <span>📚 Yangi So'zlar</span>
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-foreground">
+              <span>📚 {t('lessons.learn.vocabSectionTitle')}</span>
               <span className="text-xs font-normal text-muted-foreground">
-                ({content.vocabulary.length} ta)
+                ({content.vocabulary.length})
               </span>
             </h3>
 
@@ -604,12 +633,13 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                         )}
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleSpeak(vocab.term)}
-                        className="rounded-xl bg-secondary/80 p-2 text-muted-foreground transition-all hover:bg-primary/15 hover:text-primary"
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         title="Talaffuzni eshitish"
                         aria-label={`Talaffuz: ${vocab.term}`}
                       >
-                        <Volume2 size={16} />
+                        <Volume2 size={16} aria-hidden="true" />
                       </button>
                     </div>
                     <div className="mt-1 text-sm font-medium text-foreground/80">
@@ -661,22 +691,24 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleVocabulary((count) => count + 12)}
-                className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-secondary"
+                className="min-h-11 rounded-md border border-border-subtle bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Keyingi so‘zlar ({Math.min(12, content.vocabulary.length - visibleVocabulary)} ta)
+                {t('lessons.learn.nextWords', {
+                  count: Math.min(12, content.vocabulary.length - visibleVocabulary),
+                })}
               </button>
             )}
           </div>
         )}
 
       {activeTab === 'all' && content.kanji && content.kanji.length > 0 && (
-        <section aria-label="Dars kanjilari" className="space-y-3">
-          <h3 className="text-sm font-black uppercase tracking-wider text-foreground">
-            🈷️ Dars kanjilari
+        <section aria-label={t('lessons.learn.lessonKanjiSection')} className="space-y-3">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
+            🈷️ {t('lessons.learn.lessonKanjiSection')}
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {content.kanji.map((item) => (
-              <article key={item.id} className="border-b border-border px-1 py-4 sm:px-3">
+              <article key={item.id} className="border-b border-border-subtle px-1 py-4 sm:px-3">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="text-5xl font-black" lang="ja">
@@ -688,15 +720,15 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                     <img
                       src={item.strokeOrderUrl || item.strokeOrderAsset?.split('#')[0]}
                       alt={`${item.kanji} kanji stroke order`}
-                      className="h-20 w-20 rounded-lg border border-border object-contain"
+                      className="h-20 w-20 rounded-lg border border-border-subtle object-contain"
                       onError={(event) => {
                         event.currentTarget.style.display = 'none';
                       }}
                     />
                   ) : (
                     <div
-                      aria-label="Stroke-order preview mavjud emas"
-                      className="grid h-20 w-20 place-items-center rounded-lg bg-muted text-4xl"
+                      aria-label={t('lessons.learn.noStrokePreview')}
+                      className="grid h-20 w-20 place-items-center rounded-lg bg-surface-elevated text-4xl"
                     >
                       {item.kanji}
                     </div>
@@ -706,7 +738,10 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                   音読み: {item.onyomi.join('、')}　訓読み: {item.kunyomi.join('、')}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Chiziqlar soni: {item.strokeCount} · JLPT {item.jlptLevel}
+                  {t('lessons.learn.kanjiStrokesFull', {
+                    count: item.strokeCount,
+                    level: item.jlptLevel,
+                  })}
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {item.exampleWords.map((word) => (
@@ -730,33 +765,41 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
         content.grammarRules &&
         content.grammarRules.length > 0 && (
           <div className="space-y-3">
-            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-foreground">
-              <span>📖 Grammatika Qoidalari</span>
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-foreground">
+              <span>📖 {t('lessons.learn.grammarSectionTitle')}</span>
             </h3>
 
             <div className="space-y-3">
               {content.grammarRules.map((grammar, idx) => (
-                <div key={idx} className="space-y-3 border-b border-border px-1 py-5 sm:px-3">
+                <div
+                  key={idx}
+                  className="space-y-3 border-b border-border-subtle px-1 py-5 sm:px-3"
+                >
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-primary">Qolip #{idx + 1}</span>
+                    <span className="text-xs font-semibold text-primary">
+                      {t('lessons.learn.patternLabel', { index: idx + 1 })}
+                    </span>
                     <div className="text-base font-bold text-foreground">
                       <FuriganaText text={grammar.pattern} />
                     </div>
                   </div>
 
                   <div className="text-xs font-semibold text-primary/90">
-                    Ma'nosi: <span className="font-normal text-foreground">{grammar.meaning}</span>
+                    {t('lessons.learn.meaningLabel')}{' '}
+                    <span className="font-normal text-foreground">{grammar.meaning}</span>
                   </div>
 
                   {grammar.usageNotes && (
-                    <p className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
+                    <p className="border-l-2 border-border-subtle pl-3 text-xs text-muted-foreground">
                       <FuriganaText text={grammar.usageNotes} />
                     </p>
                   )}
 
                   {grammar.examples && grammar.examples.length > 0 && (
-                    <div className="space-y-2 border-t border-border/60 pt-2">
-                      <div className="text-xs font-bold text-muted-foreground">Misollar:</div>
+                    <div className="space-y-2 border-t border-border-subtle pt-2">
+                      <div className="text-xs font-bold text-muted-foreground">
+                        {t('lessons.learn.examplesLabel')}
+                      </div>
                       {grammar.examples.map((ex, exIdx) => (
                         <div
                           key={exIdx}
@@ -821,24 +864,31 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
               </h3>
 
               <button
+                type="button"
                 onClick={handleTogglePlayAllDialogue}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold shadow-sm transition-all ${
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md px-3.5 text-xs font-semibold shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   isDialoguePlaying
-                    ? 'bg-rose-500 text-white hover:bg-rose-600'
+                    ? 'bg-danger text-primary-foreground hover:bg-danger/90'
                     : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
-                title={isDialoguePlaying ? "To'xtatish" : 'Ketma-ket tinglash'}
+                title={
+                  isDialoguePlaying
+                    ? t('lessons.learn.stopAudio')
+                    : t('lessons.learn.playAllDialogue')
+                }
               >
                 {isDialoguePlaying ? (
                   <>
-                    <Pause size={14} />
-                    <span>To'xtatish</span>
+                    <Pause size={14} aria-hidden="true" />
+                    <span>{t('lessons.learn.stopAudio')}</span>
                   </>
                 ) : (
                   <>
-                    <Play size={14} />
+                    <Play size={14} aria-hidden="true" />
                     <span>
-                      {content.dialogue.audioUrl ? 'CD Audioni tinglash' : 'Barchasini tinglash'}
+                      {content.dialogue.audioUrl
+                        ? t('lessons.learn.playCdAudio')
+                        : t('lessons.learn.playAllDialogue')}
                     </span>
                   </>
                 )}
@@ -864,9 +914,13 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                   </button>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">
-                        <Disc size={12} className={isPlayingStudioAudio ? 'animate-spin' : ''} />
-                        Haqiqiy Studiya CD Audiosi
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                        <Disc
+                          size={12}
+                          className={isPlayingStudioAudio ? 'animate-spin' : ''}
+                          aria-hidden="true"
+                        />
+                        {t('lessons.learn.studioCdBadge')}
                       </span>
                       <span className="font-mono text-xs font-bold text-muted-foreground">
                         {formatAudioTime(studioAudioCurrentTime)} /{' '}
@@ -891,8 +945,9 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                     aria-label="Audio progress"
                   />
                   <button
+                    type="button"
                     onClick={handleTogglePlaybackRate}
-                    className="shrink-0 rounded-lg border border-border bg-card px-2.5 py-1 font-mono text-xs font-bold text-foreground transition-colors hover:bg-secondary"
+                    className="min-h-11 shrink-0 rounded-md border border-border-subtle bg-surface px-3 font-mono text-xs font-bold text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     title="Ijro tezligi"
                   >
                     {studioPlaybackRate}x
@@ -901,9 +956,15 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
               </div>
             )}
 
+            {studioAudioError && (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {studioAudioError}
+              </p>
+            )}
+
             {content.dialogue.situationUz && (
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground/90">
-                <span className="font-bold text-primary">Vaziyat (Situatsiya): </span>
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-foreground/90">
+                <span className="font-bold text-primary">{t('lessons.learn.situationLabel')} </span>
                 <span>{content.dialogue.situationUz}</span>
               </div>
             )}
@@ -982,18 +1043,20 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
 
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => handlePlaySingleLine(idx, line.japanese)}
-                          className={`rounded-xl p-2 transition-all ${
+                          className={`flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                             isPlaying
-                              ? 'bg-primary text-primary-foreground shadow-sm'
-                              : 'bg-secondary/80 text-muted-foreground hover:bg-primary/15 hover:text-primary'
+                              ? 'bg-primary text-primary-foreground shadow-xs'
+                              : 'bg-surface-elevated text-muted-foreground hover:bg-primary/15 hover:text-primary'
                           }`}
                           title="Ushbu gapni tinglash"
                           aria-label={`Tinglash: ${line.speaker}`}
                         >
-                          <Volume2 size={16} />
+                          <Volume2 size={16} aria-hidden="true" />
                         </button>
                         <button
+                          type="button"
                           onClick={() =>
                             setShadowingTarget({
                               id: `dialogue-line-${idx}`,
@@ -1002,11 +1065,11 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
                               uzbek: line.uzbek,
                             })
                           }
-                          className="rounded-xl bg-secondary/80 p-2 text-muted-foreground transition-all hover:bg-primary/15 hover:text-primary"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-md bg-surface-elevated text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           title="Shadowing mashqi (talaffuzni qaytarish)"
                           aria-label={`Shadowing: ${line.speaker}`}
                         >
-                          <Mic size={16} />
+                          <Mic size={16} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1019,10 +1082,10 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
 
       {/* Cultural or Practical Note */}
       {content.culturalNotes && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
-          <Info size={18} className="mt-0.5 shrink-0 text-amber-500" />
+        <div className="flex items-start gap-3 rounded-lg border border-warning/25 bg-warning/10 p-4">
+          <Info size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
           <div className="text-xs leading-relaxed text-foreground/90">
-            <span className="font-bold text-amber-500">Muhim eslatma: </span>
+            <span className="font-bold text-warning">{t('lessons.learn.culturalNoteLabel')} </span>
             <FuriganaText text={content.culturalNotes} />
           </div>
         </div>

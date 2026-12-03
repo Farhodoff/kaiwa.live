@@ -1,31 +1,41 @@
-import { formatStudyDate } from '../utils/studyDate';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BookOpen,
   BarChart3,
+  BookOpen,
   ChevronRight,
   Headphones,
-  Loader2,
   RotateCcw,
   Target,
 } from 'lucide-react';
 import { useStudyData } from '../context/StudyPlannerContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSafeT } from '../hooks/useSafeT';
 import { LearningPathEngine } from '../services/LearningPathEngine';
 import { NextBestAction } from '../types/learningPath';
 import { getStudyFlashcards } from '../utils/flashcardScope';
 import { isDue } from '../utils/srs';
+import { formatStudyDate } from '../utils/studyDate';
 import { StudyGoal } from '../components/learning/StudyGoal';
+import {
+  ErrorState,
+  LearningListItem,
+  LoadingState,
+  PageHeader,
+  PrimaryAction,
+  SectionHeader,
+} from '../components/ui';
 
 export default function DashboardPage() {
   const { loading, flashcards, subjects, targetLevel, targetGoal, user } = useStudyData();
   const { language } = useLanguage();
+  const t = useSafeT();
   const lang = language === 'ja' ? 'ja' : language === 'en' ? 'en' : 'uz';
+
   const [nextAction, setNextAction] = useState<NextBestAction | null>(null);
   const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
+
   const level = ['N5', 'N4', 'N3', 'N2', 'N1'].includes(targetLevel) ? targetLevel : 'N5';
   const activeCards = getStudyFlashcards(flashcards, subjects);
   const now = new Date();
@@ -57,7 +67,7 @@ export default function DashboardPage() {
   }, [loading, user?.id, targetLevel, targetGoal, flashcards, subjects, retry]);
 
   const lessonRoute = `/jlpt?tab=lessons&level=${level}`;
-  const isCoreAction =
+  const isCoreAction = Boolean(
     nextAction?.route &&
     /^\/(lesson\/|jlpt(?:\?|\/|$)|study-mode(?:\?|\/|$)|flashcards(?:\?|\/|$)|exams(?:\?|\/|$)|roadmap(?:\?|$))/.test(
       nextAction.route,
@@ -65,236 +75,208 @@ export default function DashboardPage() {
     !/[?&]tab=(writing|n1_mastery)/.test(nextAction.route) &&
     !/^\/jlpt(?:-writing|\/(?:writing|sakubun))/.test(nextAction.route) &&
     (!/^(?:\/study-mode(?:\?|\/|$)|\/flashcards(?:\/study\/|\?.*study=))/.test(nextAction.route) ||
-      activeCards.length > 0);
+      activeCards.length > 0),
+  );
   const recommendedRoute = isCoreAction ? nextAction!.route : lessonRoute;
+  const isRecommendedReview = /^(?:\/study-mode|\/flashcards)/.test(recommendedRoute);
   const actionRoute = dueCount > 0 ? '/flashcards?study=all' : recommendedRoute;
+  const nextLessonRoute = isCoreAction && !isRecommendedReview ? recommendedRoute : lessonRoute;
+
   const actionTitle =
     dueCount > 0
-      ? lang === 'uz'
-        ? `${dueCount} ta kartani takrorlang`
-        : lang === 'ja'
-          ? `${dueCount}枚のカードを復習`
-          : `Review ${dueCount} due cards`
+      ? lang === 'en' && dueCount === 1
+        ? t('dashboard.dueHeadlineOne')
+        : t('dashboard.dueHeadline', { count: dueCount })
       : isCoreAction
         ? nextAction!.title
-        : lang === 'uz'
-          ? 'Darsdan boshlaymiz'
-          : lang === 'ja'
-            ? '次のレッスンに進みましょう'
-            : 'Continue your next lesson';
+        : t('dashboard.defaultLessonTitle');
+
+  const actionDescription =
+    dueCount > 0
+      ? t('dashboard.dueDescription')
+      : isCoreAction
+        ? nextAction?.description ||
+          nextAction?.reason?.description ||
+          t('dashboard.defaultLessonDescription')
+        : t('dashboard.defaultLessonDescription');
+
+  const ctaLabel = dueCount > 0 ? t('dashboard.startReview') : t('dashboard.startLesson');
   const today = formatStudyDate(new Date(), lang, true);
 
-  if (loading)
+  const reviewDescription =
+    dueCount > 0
+      ? lang === 'en' && dueCount === 1
+        ? t('dashboard.reviewDueOne')
+        : t('dashboard.reviewDueCount', { count: dueCount })
+      : activeCards.length > 0
+        ? t('dashboard.reviewCaughtUp')
+        : t('dashboard.reviewEmpty');
+
+  const lessonDescription =
+    dueCount > 0 && isCoreAction && !isRecommendedReview && nextAction?.title
+      ? nextAction.title
+      : t('dashboard.lessonDescription');
+
+  const planItems = [
+    {
+      step: '01',
+      icon: RotateCcw,
+      route: dueCount > 0 ? '/flashcards?study=all' : '/flashcards',
+      title: t('dashboard.review'),
+      description: reviewDescription,
+      meta:
+        dueCount > 0
+          ? t('dashboard.statusDue', { count: dueCount })
+          : activeCards.length > 0
+            ? t('dashboard.statusReady')
+            : undefined,
+      status: dueCount > 0 ? ('active' as const) : ('default' as const),
+    },
+    {
+      step: '02',
+      icon: BookOpen,
+      route: nextLessonRoute,
+      title: t('dashboard.lesson'),
+      description: lessonDescription,
+      meta: dueCount === 0 ? t('dashboard.statusNext') : undefined,
+      status: dueCount === 0 ? ('active' as const) : ('default' as const),
+    },
+    {
+      step: '03',
+      icon: Headphones,
+      route: `/jlpt?tab=listening&level=${level}`,
+      title: t('dashboard.listening'),
+      description: t('dashboard.listeningDescription'),
+      meta: undefined,
+      status: 'default' as const,
+    },
+  ];
+
+  if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2
-          className="animate-spin text-primary"
-          role="status"
-          aria-label={lang === 'uz' ? 'Yuklanmoqda' : 'Loading dashboard'}
-        />
+      <div className="study-page">
+        <LoadingState label={t('dashboard.loading')} />
       </div>
     );
+  }
 
   return (
     <div className="study-page">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-2 text-sm text-muted-foreground">{today}</p>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {lang === 'uz' ? 'Bugun' : lang === 'ja' ? '今日' : 'Today'}
-          </h1>
-        </div>
-        <span className="rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
-          JLPT {level}
-        </span>
-      </header>
+      <PageHeader
+        eyebrow={today}
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
+        badge={
+          <span className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-ds-4 text-sm font-semibold text-foreground">
+            JLPT {level}
+          </span>
+        }
+      />
 
       <section
-        className="relative overflow-hidden rounded-[2rem] bg-primary/[0.06] p-6 sm:p-8 lg:p-10"
         aria-labelledby="next-step-heading"
+        className="rounded-lg border border-border bg-surface p-ds-6 shadow-xs sm:p-ds-8"
       >
-        <p className="text-sm font-medium text-primary">
-          {lang === 'uz'
-            ? 'Shundan boshlang'
-            : lang === 'ja'
-              ? 'ここから始めましょう'
-              : 'Start here'}
+        <p className="ds-caption font-semibold uppercase tracking-wide text-primary">
+          {t('dashboard.startHere')}
         </p>
         <h2
           id="next-step-heading"
-          className="mt-3 max-w-3xl text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
+          className="ds-section-title mt-ds-2 max-w-2xl text-xl sm:text-2xl"
         >
           {actionTitle}
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {dueCount > 0
-            ? lang === 'uz'
-              ? 'Oldingi so‘zlarni eslab oling, so‘ng yangi darsga o‘ting.'
-              : lang === 'ja'
-                ? '復習が必要な単語を確認してから、新しい内容に進みましょう。'
-                : 'Strengthen the words due for review before moving to new material.'
-            : isCoreAction
-              ? nextAction?.description || nextAction?.reason?.description
-              : lang === 'uz'
-                ? 'Darajangizga mos darsni tanlang va qisqa mashq bilan bilimni mustahkamlang.'
-                : lang === 'ja'
-                  ? 'レベルに合ったレッスンと練習で学びましょう。'
-                  : 'Choose a lesson at your level and reinforce it with a short practice.'}
-        </p>
-        <Link
-          to={actionRoute}
-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
-        >
-          {lang === 'uz'
-            ? dueCount > 0
-              ? 'Takrorlashni boshlash'
-              : 'Boshlash'
-            : lang === 'ja'
-              ? dueCount > 0
-                ? '復習を始める'
-                : '始める'
-              : dueCount > 0
-                ? 'Start review'
-                : 'Start'}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+        <p className="ds-body mt-ds-2 max-w-2xl">{actionDescription}</p>
+
+        <div className="mt-ds-6">
+          <PrimaryAction
+            to={actionRoute}
+            trailingIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          >
+            {ctaLabel}
+          </PrimaryAction>
+        </div>
+
         {state === 'loading' && (
-          <p role="status" className="mt-3 text-sm text-muted-foreground">
-            {lang === 'uz'
-              ? 'Shaxsiy tavsiya yuklanmoqda…'
-              : lang === 'ja'
-                ? 'おすすめを読み込み中…'
-                : 'Loading your recommendation…'}
-          </p>
+          <LoadingState
+            variant="inline"
+            label={t('dashboard.recommendationLoading')}
+            className="mt-ds-4"
+          />
         )}
+
         {state === 'error' && (
-          <div role="status" className="mt-4 text-sm text-muted-foreground">
-            {lang === 'uz'
-              ? 'Shaxsiy tavsiya yuklanmadi. Darslar va takrorlashni ochishingiz mumkin.'
-              : lang === 'ja'
-                ? 'おすすめを読み込めませんでした。レッスンや復習は利用できます。'
-                : 'Your recommendation could not load. Lessons and review are still available.'}
-            <button
-              onClick={() => setRetry((n) => n + 1)}
-              className="ml-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-            >
-              {lang === 'uz' ? 'Qayta urinish' : lang === 'ja' ? '再試行' : 'Retry'}
-            </button>
-          </div>
+          <ErrorState
+            compact
+            title={t('dashboard.recommendationErrorTitle')}
+            description={t('dashboard.recommendationError')}
+            onRetry={() => setRetry((n) => n + 1)}
+            className="mt-ds-4"
+          />
         )}
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="study-order-heading" className="py-2">
-          <h2 id="study-order-heading" className="mb-2 text-lg font-semibold">
-            {lang === 'uz' ? 'Bugungi reja' : lang === 'ja' ? '今日のプラン' : 'Today’s plan'}
-          </h2>
-          <ol className="divide-y divide-border/70">
-            {[
-              {
-                icon: RotateCcw,
-                route: dueCount > 0 ? '/flashcards?study=all' : '/flashcards',
-                title: lang === 'uz' ? 'Takrorlash' : lang === 'ja' ? '復習' : 'Review',
-                description:
-                  dueCount > 0
-                    ? lang === 'uz'
-                      ? `${dueCount} ta karta tayyor`
-                      : lang === 'ja'
-                        ? `復習予定：${dueCount}枚`
-                        : `${dueCount} cards due`
-                    : lang === 'uz'
-                      ? activeCards.length
-                        ? 'Hozircha takrorlash vaqti kelmagan'
-                        : 'Darslardan kartalar saqlab boshlang'
-                      : lang === 'ja'
-                        ? 'カード一覧を確認する'
-                        : 'Browse your cards',
-              },
-              {
-                icon: BookOpen,
-                route: lessonRoute,
-                title: lang === 'uz' ? 'Yangi dars' : lang === 'ja' ? 'レッスン' : 'Learn',
-                description:
-                  lang === 'uz'
-                    ? 'Lug‘at, kanji va grammatika'
-                    : lang === 'ja'
-                      ? '語彙・漢字・文法'
-                      : 'Vocabulary, kanji and grammar',
-              },
-              {
-                icon: Headphones,
-                route: `/jlpt?tab=listening&level=${level}`,
-                title: lang === 'uz' ? 'Tinglash' : lang === 'ja' ? '聴解' : 'Listen',
-                description:
-                  lang === 'uz'
-                    ? 'Tinglang va savollarga javob bering'
-                    : lang === 'ja'
-                      ? '聞いて問題に答えましょう'
-                      : 'Listen and answer questions',
-              },
-            ].map((item, index) => (
-              <li key={item.route}>
-                <Link
+      <div className="grid items-start gap-ds-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section aria-labelledby="study-order-heading" className="min-w-0 space-y-ds-4">
+          <SectionHeader
+            id="study-order-heading"
+            title={t('dashboard.todayPlan')}
+            description={t('dashboard.todayPlanDescription')}
+          />
+
+          <ol className="divide-y divide-border-subtle border-y border-border-subtle">
+            {planItems.map((item) => (
+              <li key={`${item.step}-${item.route}`}>
+                <LearningListItem
                   to={item.route}
-                  className="group flex min-h-24 items-center gap-3 rounded-xl py-4 transition-colors hover:bg-muted/50 sm:gap-4 sm:px-2"
-                >
-                  <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">
-                    0{index + 1}
-                  </span>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/5 text-muted-foreground group-hover:text-primary">
-                    <item.icon size={19} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-medium">{item.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </div>
-                  <ChevronRight
-                    size={17}
-                    className="shrink-0 text-muted-foreground group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </Link>
+                  title={item.title}
+                  description={item.description}
+                  meta={item.meta}
+                  status={item.status}
+                  leading={
+                    <div className="flex items-center gap-ds-3">
+                      <span className="ds-caption w-5 shrink-0 tabular-nums">{item.step}</span>
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                          item.status === 'active'
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-surface-elevated text-muted-foreground group-hover:text-primary'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                    </div>
+                  }
+                />
               </li>
             ))}
           </ol>
         </section>
-        <aside className="space-y-4">
-          <details className="border-b border-border/60">
-            <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 py-5 hover:text-primary [&::-webkit-details-marker]:hidden">
-              <Target size={20} className="shrink-0 text-primary" aria-hidden="true" />
-              <span className="flex-1 text-sm font-medium">
-                {lang === 'uz'
-                  ? 'Maqsadni o‘zgartirish'
-                  : lang === 'ja'
-                    ? '目標を変更'
-                    : 'Edit your goal'}
-                <span className="mt-1 block text-xs text-muted-foreground">JLPT {level}</span>
+
+        <aside aria-label={t('dashboard.secondarySectionLabel')} className="min-w-0 space-y-ds-4">
+          <details className="border-b border-border-subtle">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-ds-3 rounded-md px-ds-2 py-ds-3 transition-colors hover:bg-surface-elevated/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <Target className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                {t('dashboard.editGoal')}
+                <span className="ds-caption mt-0.5 block">JLPT {level}</span>
               </span>
-              <ChevronRight size={17} className="text-muted-foreground" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </summary>
             <StudyGoal key={user?.id || 'guest'} />
           </details>
-          <Link
+
+          <LearningListItem
             to="/progress"
-            className="flex items-start gap-3 py-5 transition-colors hover:text-primary"
-          >
-            <BarChart3 size={20} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-            <div className="flex-1">
-              <h2 className="text-sm font-medium">
-                {lang === 'uz' ? 'Natijalarim' : lang === 'ja' ? '学習結果' : 'My results'}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {lang === 'uz'
-                  ? 'O‘sish va mashq kerak bo‘lgan mavzular'
-                  : lang === 'ja'
-                    ? '進捗と復習が必要な分野を確認'
-                    : 'Progress and areas to practice'}
-              </p>
-            </div>
-            <ChevronRight size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-          </Link>
+            title={t('dashboard.results')}
+            description={t('dashboard.resultsDescription')}
+            leading={
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-muted-foreground group-hover:text-primary">
+                <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+            }
+          />
         </aside>
       </div>
     </div>

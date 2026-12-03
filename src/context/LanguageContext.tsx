@@ -1,54 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { uz } from '../i18n/uz';
-import { ja } from '../i18n/ja';
-import { en } from '../i18n/en';
+import { translateKey, type Language, type TranslationVars } from '../i18n/translate';
 import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
 
-export type Language = 'uz' | 'ja' | 'en';
+export { translateKey, type Language, type TranslationVars };
 
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (keyPath: string) => string;
+  t: (keyPath: string, vars?: TranslationVars) => string;
 }
-
-const translations: Record<Language, any> = { uz, ja, en };
-
-const defaultT = (keyPath: string, lang: Language = 'uz'): string => {
-  const keys = keyPath.split('.');
-  const getNestedValue = (obj: any): string | null => {
-    let current = obj;
-    for (const k of keys) {
-      if (current && current[k] !== undefined) {
-        current = current[k];
-      } else {
-        return null;
-      }
-    }
-    return typeof current === 'string' ? current : null;
-  };
-
-  // 1. Try primary requested language
-  const primary = getNestedValue(translations[lang]);
-  if (primary !== null) return primary;
-
-  // 2. Fallback hierarchy: if ja/en, try en first, then uz
-  if (lang !== 'en') {
-    const enFallback = getNestedValue(translations.en);
-    if (enFallback !== null) return enFallback;
-  }
-  if (lang !== 'uz') {
-    const uzFallback = getNestedValue(translations.uz);
-    if (uzFallback !== null) return uzFallback;
-  }
-
-  return keyPath;
-};
 
 const LanguageContext = createContext<LanguageContextType>({
   language: 'uz',
   setLanguage: () => {},
-  t: (keyPath: string) => defaultT(keyPath, 'uz'),
+  t: (keyPath: string, vars?: TranslationVars) => translateKey(keyPath, 'uz', vars),
 });
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -83,8 +48,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const t = useCallback(
-    (keyPath: string): string => {
-      return defaultT(keyPath, language);
+    (keyPath: string, vars?: TranslationVars): string => {
+      return translateKey(keyPath, language, vars);
     },
     [language],
   );

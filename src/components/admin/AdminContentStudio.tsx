@@ -18,8 +18,10 @@ import {
   ListChecks,
   Languages,
   GraduationCap,
+  Copy,
+  Eye,
 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CustomContentService } from '../../services/CustomContentService';
 import type { JlptKanjiItem, JlptGrammarItem } from '../../data/jlptGrammarKanji';
 import type { JlptGrammarQuestion } from '../../data/jlpt/grammar_data';
@@ -43,6 +45,11 @@ import { AdminDokkaiManager } from './AdminDokkaiManager';
 import { AdminFlashcardManager } from '../decks/AdminFlashcardManager';
 import { Button } from '../ui/Button';
 import { toast } from '../../hooks/use-toast';
+import { ALL_JAPANESE_LESSONS } from '../../data/curriculum/curriculumLessons';
+import { AdminLessonService, type AdminLessonRecord } from '../../services/AdminLessonService';
+import { AdminLessonEditorModal } from './AdminLessonEditorModal';
+import { AdminLessonBulkImportModal } from './AdminLessonBulkImportModal';
+import type { AdminLessonLevel } from '../../services/AdminLessonService';
 
 type ContentTab =
   'kanji' | 'grammar' | 'dokkai' | 'quiz' | 'choukai' | 'flashcards' | 'scenarios' | 'lessons';
@@ -59,6 +66,7 @@ const CONTENT_TABS = new Set<ContentTab>([
 ]);
 
 export const AdminContentStudio: React.FC = () => {
+  const navigate = useNavigate();
   const { subjects, addSubject, addFlashcardsBatch } = useStudyData();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('content');
@@ -184,6 +192,11 @@ export const AdminContentStudio: React.FC = () => {
   >('ALL');
   const [showCurriculumQualityModal, setShowCurriculumQualityModal] = useState(false);
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
+  const [showBulkLessonImport, setShowBulkLessonImport] = useState(false);
+  const [customLessons, setCustomLessons] = useState<AdminLessonRecord[]>([]);
+  const [editingLesson, setEditingLesson] = useState<AdminLessonRecord | null>(null);
+  const [lessonsLoading, setLessonsLoading] = useState(false);
+  const [isCreatingLesson, setIsCreatingLesson] = useState(false);
   const [lessonForm, setLessonForm] = useState({
     title: '',
     book: 'Minna no Nihongo 1',
@@ -191,8 +204,152 @@ export const AdminContentStudio: React.FC = () => {
     unit: 'Unit 1',
     description: '',
     estimatedMinutes: 25,
-    status: 'draft' as 'draft' | 'review' | 'published',
+    status: 'draft' as 'draft' | 'review',
   });
+
+  const canonicalLessons = useMemo(
+    () =>
+      ALL_JAPANESE_LESSONS.filter(
+        (lesson) => selectedBookLevel === 'ALL' || lesson.level === selectedBookLevel,
+      ),
+    [selectedBookLevel],
+  );
+
+  const visibleCustomLessons = useMemo(
+    () =>
+      customLessons.filter(
+        (lesson) => selectedBookLevel === 'ALL' || lesson.level === selectedBookLevel,
+      ),
+    [customLessons, selectedBookLevel],
+  );
+
+  const nextLessonNumberByLevel = useMemo(() => {
+    const levels: AdminLessonLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
+    return Object.fromEntries(
+      levels.map((level) => {
+        const canonicalMax = ALL_JAPANESE_LESSONS.filter((lesson) => lesson.level === level).reduce(
+          (max, lesson) => Math.max(max, lesson.lessonNumber),
+          0,
+        );
+        const customMax = customLessons
+          .filter((lesson) => lesson.level === level)
+          .reduce((max, lesson) => Math.max(max, lesson.lesson_number), 0);
+        return [level, Math.max(canonicalMax, customMax) + 1];
+      }),
+    ) as Record<AdminLessonLevel, number>;
+  }, [customLessons]);
+
+  const loadCustomLessons = useCallback(async () => {
+    setLessonsLoading(true);
+    try {
+      setCustomLessons(await AdminLessonService.list());
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Yangi darslar yuklanmadi',
+        description: error instanceof Error ? error.message : 'Server bilan aloqa xatosi.',
+      });
+    } finally {
+      setLessonsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeSubTab === 'lessons') void loadCustomLessons();
+  }, [activeSubTab, loadCustomLessons]);
+
+  const handleCreateLesson = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isCreatingLesson) return;
+
+    const canonicalMax = ALL_JAPANESE_LESSONS.filter(
+      (lesson) => lesson.level === lessonForm.level,
+    ).reduce((max, lesson) => Math.max(max, lesson.lessonNumber), 0);
+    const customMax = customLessons
+      .filter((lesson) => lesson.level === lessonForm.level)
+      .reduce((max, lesson) => Math.max(max, lesson.lesson_number), 0);
+
+    setIsCreatingLesson(true);
+    try {
+      const created = await AdminLessonService.create({
+        title: lessonForm.title,
+        book: lessonForm.book,
+        level: lessonForm.level,
+        unitTitle: lessonForm.unit,
+        description: lessonForm.description,
+        estimatedMinutes: lessonForm.estimatedMinutes,
+        status: lessonForm.status,
+        lessonNumber: Math.max(canonicalMax, customMax) + 1,
+      });
+
+      setCustomLessons((current) => [created, ...current]);
+      toast({
+        title: '✅ Dars serverga saqlandi',
+        description: `『${created.title}』 ${created.status === 'review' ? 'tekshiruvga yuborildi' : 'qoralama sifatida yaratildi'}.`,
+      });
+      setShowAddLessonModal(false);
+      setLessonForm({
+        title: '',
+        book: 'Minna no Nihongo 1',
+        level: 'N5',
+        unit: 'Unit 1',
+        description: '',
+        estimatedMinutes: 25,
+        status: 'draft',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Dars saqlanmadi',
+        description: error instanceof Error ? error.message : 'Noma’lum xatolik yuz berdi.',
+      });
+    } finally {
+      setIsCreatingLesson(false);
+    }
+  };
+
+  const handleDeleteLesson = async (lesson: AdminLessonRecord) => {
+    if (!window.confirm(`“${lesson.title}” darsini butunlay o‘chirasizmi?`)) return;
+    try {
+      await AdminLessonService.delete(lesson.id);
+      setCustomLessons((current) => current.filter((item) => item.id !== lesson.id));
+      toast({ title: 'Dars o‘chirildi', description: lesson.title });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Dars o‘chirilmadi',
+        description: error instanceof Error ? error.message : 'Noma’lum xatolik.',
+      });
+    }
+  };
+
+  const handleDuplicateLesson = async (lesson: AdminLessonRecord) => {
+    const canonicalMax = ALL_JAPANESE_LESSONS.filter((item) => item.level === lesson.level).reduce(
+      (max, item) => Math.max(max, item.lessonNumber),
+      0,
+    );
+    const customMax = customLessons
+      .filter((item) => item.level === lesson.level)
+      .reduce((max, item) => Math.max(max, item.lesson_number), 0);
+
+    try {
+      const duplicated = await AdminLessonService.duplicate(lesson, {
+        lessonNumber: Math.max(canonicalMax, customMax) + 1,
+      });
+      setCustomLessons((current) => [duplicated, ...current]);
+      setEditingLesson(duplicated);
+      toast({
+        title: 'Dars qoralama sifatida nusxalandi',
+        description: duplicated.title,
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Dars nusxalanmadi',
+        description: error instanceof Error ? error.message : 'Noma’lum xatolik.',
+      });
+    }
+  };
 
   // Load custom content on mount
   const reloadContent = () => {
@@ -1082,6 +1239,12 @@ export const AdminContentStudio: React.FC = () => {
               bo‘ladi.
             </div>
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowBulkLessonImport(true)}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
+              >
+                <Upload size={14} /> Bulk JSON / ZIP
+              </button>
               <button
                 onClick={() => setShowBulkKanjiModal(true)}
                 className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-500 transition-colors hover:bg-amber-500/20"
@@ -2035,24 +2198,105 @@ export const AdminContentStudio: React.FC = () => {
             </div>
 
             <div className="text-xs text-muted-foreground">
-              Jami darslar: <strong className="text-foreground">140 ta kanonik dars</strong>
+              Jami:{' '}
+              <strong className="text-foreground">
+                {ALL_JAPANESE_LESSONS.length} ta kanonik + {customLessons.length} ta yangi dars
+              </strong>
             </div>
           </div>
 
-          {/* Structured Lessons Grid */}
+          {/* Database-backed custom lessons */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="text-xs font-black uppercase tracking-wide text-foreground">
+                Admin orqali yaratilgan darslar
+              </h4>
+              {lessonsLoading && (
+                <span className="text-[11px] font-medium text-muted-foreground">Yuklanmoqda…</span>
+              )}
+            </div>
+            {!lessonsLoading && visibleCustomLessons.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5 text-center text-xs text-muted-foreground">
+                Bu darajada admin yaratgan dars hali yo‘q.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleCustomLessons.map((lesson) => (
+                  <div
+                    key={lesson.id}
+                    data-testid={`custom-lesson-${lesson.id}`}
+                    className="rounded-2xl border border-primary/30 bg-primary/5 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-black text-primary">
+                        {lesson.level} • Dars {lesson.lesson_number}
+                      </span>
+                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-bold text-foreground">
+                        {lesson.status === 'draft'
+                          ? '📝 Qoralama'
+                          : lesson.status === 'review'
+                            ? '🔍 Tekshiruvda'
+                            : '✅ Nashr etilgan'}
+                      </span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-bold text-foreground">{lesson.title}</h4>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                      {lesson.description || 'Tavsif kiritilmagan.'}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2 text-[11px] text-muted-foreground">
+                      <span>{lesson.book}</span>
+                      <span>⏱ {lesson.estimated_minutes} daqiqa</span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-[1fr_auto_auto_auto] gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="flex-1 gap-1.5 text-xs"
+                        onClick={() => setEditingLesson(lesson)}
+                      >
+                        <Edit2 size={14} /> Kontent va testlar
+                      </Button>
+                      {lesson.status === 'published' && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          aria-label={`${lesson.title} darsini foydalanuvchi ko‘rinishida ochish`}
+                          className="px-3"
+                          onClick={() => navigate(`/lesson/${lesson.lesson_key}`)}
+                        >
+                          <Eye size={14} />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`${lesson.title} darsidan nusxa yaratish`}
+                        className="px-3"
+                        onClick={() => void handleDuplicateLesson(lesson)}
+                      >
+                        <Copy size={14} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`${lesson.title} darsini o‘chirish`}
+                        className="px-3 text-destructive"
+                        onClick={() => void handleDeleteLesson(lesson)}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Real canonical lessons grid */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: selectedBookLevel === 'ALL' ? 12 : 25 }).map((_, idx) => {
-              const currentLvl =
-                selectedBookLevel === 'ALL'
-                  ? idx < 3
-                    ? 'N5'
-                    : idx < 6
-                      ? 'N4'
-                      : idx < 9
-                        ? 'N3'
-                        : 'N2'
-                  : selectedBookLevel;
-              const lessonNum = idx + 1;
+            {canonicalLessons.map((lesson) => {
+              const currentLvl = lesson.level;
+              const lessonNum = lesson.lessonNumber;
               const bookTitle =
                 currentLvl === 'N5'
                   ? 'Minna no Nihongo 1'
@@ -2066,7 +2310,7 @@ export const AdminContentStudio: React.FC = () => {
 
               return (
                 <div
-                  key={`${currentLvl}-${lessonNum}`}
+                  key={lesson.id}
                   className="rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/40 hover:shadow-xs"
                 >
                   <div className="flex items-center justify-between">
@@ -2078,23 +2322,15 @@ export const AdminContentStudio: React.FC = () => {
                     </span>
                   </div>
 
-                  <h4 className="mt-2 text-sm font-bold text-foreground">
-                    {currentLvl === 'N5'
-                      ? `${lessonNum}-dars: Tanishtiruv va asosiy iboralar`
-                      : currentLvl === 'N4'
-                        ? `${lessonNum}-dars: Te-forma va shart mayli`
-                        : currentLvl === 'N3'
-                          ? `Unit ${Math.ceil(lessonNum / 5)}: Dars ${lessonNum} - O‘rta daraja grammatikasi`
-                          : `${lessonNum}-dars: Rasmiy yozishmalar va gazeta matni`}
-                  </h4>
+                  <h4 className="mt-2 text-sm font-bold text-foreground">{lesson.title}</h4>
 
                   <p className="mt-1 text-xs text-muted-foreground">
                     Kitob: <span className="font-semibold text-foreground">{bookTitle}</span>
                   </p>
 
                   <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
-                    <span>⏱ 25-30 daqiqa</span>
-                    <span>4 ta bosqich (L/P/T/S)</span>
+                    <span>⏱ {lesson.estimatedDurationMinutes} daqiqa</span>
+                    <span>{lesson.steps.length} ta bosqich</span>
                   </div>
                 </div>
               );
@@ -2570,30 +2806,7 @@ export const AdminContentStudio: React.FC = () => {
               </button>
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!lessonForm.title.trim()) {
-                  toast({ variant: 'destructive', title: 'Dars sarlavhasi kiritilishi shart' });
-                  return;
-                }
-                toast({
-                  title: '✅ Yangi dars ro‘yxatga olindi',
-                  description: `『${lessonForm.title}』 darsi ${lessonForm.level} (${lessonForm.book}) bo‘limiga qo‘shildi. Holat: ${lessonForm.status}`,
-                });
-                setShowAddLessonModal(false);
-                setLessonForm({
-                  title: '',
-                  book: 'Minna no Nihongo 1',
-                  level: 'N5',
-                  unit: 'Unit 1',
-                  description: '',
-                  estimatedMinutes: 25,
-                  status: 'draft',
-                });
-              }}
-              className="space-y-3.5 text-xs"
-            >
+            <form onSubmit={handleCreateLesson} className="space-y-3.5 text-xs">
               <div>
                 <label className="block font-bold text-foreground">Dars Sarlavhasi (Mavzu)</label>
                 <input
@@ -2660,8 +2873,10 @@ export const AdminContentStudio: React.FC = () => {
                   >
                     <option value="draft">📝 Qoralama (Draft)</option>
                     <option value="review">🔍 Tekshiruvda (Review)</option>
-                    <option value="published">✅ Nashr (Published)</option>
                   </select>
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                    Dars bosqichlari kiritilmaguncha to‘g‘ridan-to‘g‘ri nashr etilmaydi.
+                  </p>
                 </div>
               </div>
 
@@ -2688,9 +2903,10 @@ export const AdminContentStudio: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={isCreatingLesson}
                   className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90"
                 >
-                  Darsni Saqlash
+                  {isCreatingLesson ? 'Serverga saqlanmoqda…' : 'Darsni Saqlash'}
                 </button>
               </div>
             </form>
@@ -2796,6 +3012,24 @@ export const AdminContentStudio: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+      {editingLesson && (
+        <AdminLessonEditorModal
+          lesson={editingLesson}
+          onClose={() => setEditingLesson(null)}
+          onSaved={(saved) =>
+            setCustomLessons((current) =>
+              current.map((item) => (item.id === saved.id ? saved : item)),
+            )
+          }
+        />
+      )}
+      {showBulkLessonImport && (
+        <AdminLessonBulkImportModal
+          nextLessonNumberByLevel={nextLessonNumberByLevel}
+          onClose={() => setShowBulkLessonImport(false)}
+          onImported={(imported) => setCustomLessons((current) => [...imported, ...current])}
+        />
       )}
     </div>
   );

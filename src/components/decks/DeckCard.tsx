@@ -31,6 +31,7 @@ interface DeckCardProps {
   canManage?: boolean;
   cardCount: number;
   dueCount: number;
+  masteredCount?: number;
   isSelected?: boolean;
   onToggleSelect?: () => void;
   onToggleArchive?: () => void;
@@ -76,6 +77,7 @@ const DeckCard: React.FC<DeckCardProps> = ({
   canManage = false,
   cardCount,
   dueCount,
+  masteredCount = 0,
   isSelected,
   onToggleSelect,
   onToggleArchive,
@@ -92,10 +94,14 @@ const DeckCard: React.FC<DeckCardProps> = ({
     dueCount > 0
       ? copy('Takrorlash', 'Review', '復習する')
       : copy('Mashq qilish', 'Practice', '練習する');
+  const isStudyDisabled = cardCount === 0 || Boolean(subject.isArchived);
+  const masteryPercent = cardCount > 0 ? Math.round((masteredCount / cardCount) * 100) : 0;
   return (
     <div
-      className={`group relative flex flex-col justify-between border-b px-1 py-5 transition-colors ${
-        isSelected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'
+      className={`group relative flex flex-col justify-between rounded-lg border px-4 py-4 transition-colors ${
+        isSelected
+          ? 'border-primary bg-primary/5'
+          : 'border-border-subtle bg-surface hover:border-primary/40'
       }`}
     >
       {(onToggleSelect || onToggleArchive || onDelete) && (
@@ -162,15 +168,25 @@ const DeckCard: React.FC<DeckCardProps> = ({
           </p>
         </div>
       </div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="text-muted-foreground">{copy('Bugun', 'Due today', '今日の復習')}</span>
-        <span
-          className={`rounded-full px-2.5 py-1 font-medium ${dueCount > 0 ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}
-        >
-          {dueCount > 0
-            ? `${dueCount} ${copy('ta karta', 'cards', '枚')}`
-            : copy('Karta yo‘q', 'None due', '予定なし')}
-        </span>
+      <div className="mb-4 space-y-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-muted-foreground">{copy('Bugun', 'Due today', '今日の復習')}</span>
+          <span
+            className={`rounded-full px-2.5 py-1 font-medium tabular-nums ${dueCount > 0 ? 'bg-primary/10 text-primary' : 'bg-surface-elevated text-muted-foreground'}`}
+          >
+            {dueCount > 0
+              ? `${dueCount} ${copy('ta karta', 'cards', '枚')}`
+              : copy('Karta yo‘q', 'None due', '予定なし')}
+          </span>
+        </div>
+        {cardCount > 0 && masteredCount > 0 && (
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>{copy('O‘zlashtirilgan', 'Mastered', '定着済み')}</span>
+            <span className="font-medium tabular-nums text-success">
+              {masteredCount}/{cardCount} ({masteryPercent}%)
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -183,11 +199,19 @@ const DeckCard: React.FC<DeckCardProps> = ({
           </Button>
         ) : (
           <div className="flex flex-wrap gap-2 pt-2">
-            {onStudy ? (
+            {subject.isArchived ? (
+              <Button
+                type="button"
+                disabled
+                className="flex min-w-0 flex-1 items-center justify-center gap-2 text-xs font-bold"
+              >
+                <Play size={15} /> {studyLabel}
+              </Button>
+            ) : onStudy ? (
               <Button
                 onClick={onStudy}
                 className="flex min-w-0 flex-1 items-center justify-center gap-2 bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90"
-                disabled={cardCount === 0}
+                disabled={isStudyDisabled}
               >
                 <Play size={15} /> {studyLabel}
               </Button>

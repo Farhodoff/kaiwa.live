@@ -1,6 +1,20 @@
 /**
- * kaiwa.live Design System
- * Production CSS Tokens & Core UI Components
+ * @deprecated LEGACY / UNUSED FILE — DO NOT IMPORT.
+ *
+ * Audit summary:
+ * - Canonical design tokens live solely in `src/index.css` and `tailwind.config.js`
+ *   (Sumi-e & Hanko Light/Dark HSL system).
+ * - Migrated to canonical system (`src/index.css`):
+ *   - Semantic color roles: primary, success, warning, danger, info, surface, surface-elevated, border.
+ *   - Constrained scales: radius (--radius-sm..xl), shadows (--shadow-xs..md), spacing, typography.
+ *   - Accessibility focus-visible & reduced-motion rules, flashcard 3D flip, scrollbar styling.
+ * - Unused / obsolete sections below (do not migrate):
+ *   - Generic sky-blue / purple palette (`--color-primary-50..900`, `--color-secondary-*`)
+ *   - Broken `hsl(var(--color-*))` rules wrapping RGB space-separated values
+ *   - Global `* { margin: 0; padding: 0; }` reset (conflicts with Tailwind Preflight)
+ *   - Legacy IELTS/study-room classes (`.ielts-badge`, `.ielts-band`, `.ielts-5..9`, `.study-room`)
+ *   - Unscoped `.btn`, `.card`, `.badge`, `.alert`, `.tabs`, `.toast`, `.modal-overlay` classes
+ *     replaced by React primitives in `src/components/ui/`.
  */
 
 :root {

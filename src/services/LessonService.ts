@@ -11,6 +11,7 @@ import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
 import { OfflineSyncManager, type QueuedLessonProgress } from './OfflineSyncManager';
 import { LessonKanjiService } from './LessonKanjiService';
 import { SpacedRepetitionEngine } from './SpacedRepetitionEngine';
+import { AdminLessonService, type AdminLessonLevel } from './AdminLessonService';
 import {
   completedLessonSteps,
   unlockedLessonStep,
@@ -19,6 +20,7 @@ import {
 } from '../utils/lessonProgression';
 
 const PROGRESS_STORAGE_PREFIX = 'study_planner_lesson_progress_';
+const CUSTOM_LESSON_CACHE = new Map<string, Lesson>();
 
 async function boundedProgressWrite(request: any) {
   const controller = new AbortController();
@@ -38,7 +40,10 @@ export const LessonService = {
    */
   getLessonById(lessonId: string): Lesson | null {
     return (
-      getCurriculumLessonById(lessonId) || SAMPLE_LESSONS.find((l) => l.id === lessonId) || null
+      CUSTOM_LESSON_CACHE.get(lessonId) ||
+      getCurriculumLessonById(lessonId) ||
+      SAMPLE_LESSONS.find((l) => l.id === lessonId) ||
+      null
     );
   },
 
@@ -59,11 +64,22 @@ export const LessonService = {
     if (existing && existing.steps && existing.steps.length > 0) {
       return existing;
     }
+    if (lessonId.startsWith('ja-custom-')) {
+      const customLesson = await AdminLessonService.getPublishedByKey(lessonId);
+      if (customLesson) CUSTOM_LESSON_CACHE.set(customLesson.id, customLesson);
+      return customLesson;
+    }
     const loaded = await loadCurriculumLessonById(lessonId);
     if (loaded && loaded.steps && loaded.steps.length > 0) {
       return loaded;
     }
     return existing || SAMPLE_LESSONS.find((l) => l.id === lessonId) || null;
+  },
+
+  async loadPublishedCustomLessons(level?: AdminLessonLevel): Promise<Lesson[]> {
+    const lessons = await AdminLessonService.listPublished(level);
+    lessons.forEach((lesson) => CUSTOM_LESSON_CACHE.set(lesson.id, lesson));
+    return lessons;
   },
 
   /**

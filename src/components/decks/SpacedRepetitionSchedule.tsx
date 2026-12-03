@@ -193,13 +193,11 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
       {/* ======================================================== */}
       {/* 1. HERO & FLASHCARD SRS STATUS */}
       {/* ======================================================== */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card/90 to-primary/5 p-5 shadow-xs sm:p-7">
+      <div className="relative overflow-hidden rounded-lg border border-border bg-surface p-ds-6 shadow-xs">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl space-y-2">
-            <h2 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-              Takrorlash jadvali
-            </h2>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            <h2 className="ds-section-title text-2xl">Takrorlash jadvali</h2>
+            <p className="ds-body">
               Bugun va keyingi kunlarda takrorlanadigan kartalar hamda darslar.
             </p>
           </div>
@@ -211,9 +209,9 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
                 variant="default"
                 size="lg"
                 onClick={() => onStartFlashcardReview('all')}
-                className="gap-2 rounded-2xl text-sm font-black shadow-lg shadow-primary/25"
+                className="min-h-12 gap-2 rounded-md text-sm font-semibold"
               >
-                <Play size={16} fill="currentColor" />
+                <Play size={16} fill="currentColor" aria-hidden="true" />
                 <span>Takrorlash ({availableReviewCount})</span>
               </Button>
             )}
@@ -223,9 +221,9 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
               size="lg"
               onClick={handleSyncToTasks}
               disabled={isSyncingTasks}
-              className="gap-2 rounded-2xl border-border/80 bg-card/60 text-sm font-black hover:bg-muted/60"
+              className="min-h-12 gap-2 rounded-md border-border bg-surface text-sm font-semibold hover:bg-surface-elevated"
             >
-              <ListTodo size={16} />
+              <ListTodo size={16} aria-hidden="true" />
               <span>{isSyncingTasks ? "Bog'lanmoqda..." : 'Rejaga qo‘shish'}</span>
             </Button>
           </div>
@@ -234,51 +232,51 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
         {/* 4 Stats Cards */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {/* Overdue */}
-          <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 transition-all hover:bg-rose-500/10">
-            <div className="flex items-center justify-between text-rose-700 dark:text-rose-400">
+          <div className="rounded-md border border-danger/25 bg-danger/10 p-4">
+            <div className="flex items-center justify-between text-danger">
               <span className="text-xs font-semibold">Kechikkan</span>
-              <AlertTriangle size={16} />
+              <AlertTriangle size={16} aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-black text-rose-600 dark:text-rose-400 sm:text-3xl">
+            <div className="mt-2 text-2xl font-bold tabular-nums text-danger sm:text-3xl">
               {queueSummary.overdueCount}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Tezkor e'tibor talab</p>
+            <p className="ds-caption mt-1">Tezkor e'tibor talab</p>
           </div>
 
           {/* Due Today */}
-          <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 transition-all hover:bg-amber-500/10">
-            <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
+          <div className="rounded-md border border-warning/25 bg-warning/10 p-4">
+            <div className="flex items-center justify-between text-warning">
               <span className="text-xs font-semibold">Bugun rejada</span>
-              <Clock size={16} />
+              <Clock size={16} aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-black text-amber-600 dark:text-amber-400 sm:text-3xl">
+            <div className="mt-2 text-2xl font-bold tabular-nums text-warning sm:text-3xl">
               {queueSummary.dueTodayCount}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Bugungi takrorlash</p>
+            <p className="ds-caption mt-1">Bugungi takrorlash</p>
           </div>
 
           {/* New Cards */}
-          <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 transition-all hover:bg-sky-500/10">
-            <div className="flex items-center justify-between text-sky-700 dark:text-sky-400">
+          <div className="rounded-md border border-info/25 bg-info/10 p-4">
+            <div className="flex items-center justify-between text-info">
               <span className="text-xs font-semibold">Yangi kartalar</span>
-              <Layers size={16} />
+              <Layers size={16} aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-black text-sky-600 dark:text-sky-400 sm:text-3xl">
+            <div className="mt-2 text-2xl font-bold tabular-nums text-info sm:text-3xl">
               {queueSummary.newCount}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Hali boshlanmagan</p>
+            <p className="ds-caption mt-1">Hali boshlanmagan</p>
           </div>
 
           {/* Retention Rate */}
-          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 transition-all hover:bg-emerald-500/10">
-            <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
+          <div className="rounded-md border border-success/25 bg-success/10 p-4">
+            <div className="flex items-center justify-between text-success">
               <span className="text-xs font-semibold">Esda qolish</span>
-              <Brain size={16} />
+              <Brain size={16} aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-black text-emerald-600 dark:text-emerald-400 sm:text-3xl">
+            <div className="mt-2 text-2xl font-bold tabular-nums text-success sm:text-3xl">
               {hasReviewedCards ? `${queueSummary.averageRetentionRate}%` : '—'}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="ds-caption mt-1">
               {hasReviewedCards ? 'Taxminiy ko‘rsatkich' : 'Hali baholanmagan'}
             </p>
           </div>
@@ -301,32 +299,30 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Kanji */}
-          <div className="flex flex-col justify-between rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/10 via-card to-card p-4 transition-all hover:border-indigo-500/40">
+          <div className="flex flex-col justify-between rounded-lg border border-info/25 bg-surface p-4">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
-                  🈁 Kanji (Hierogliflar)
-                </span>
-                <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-black text-indigo-600 dark:text-indigo-400">
+                <span className="text-sm font-semibold text-info">Kanji (Hierogliflar)</span>
+                <span className="rounded-full bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">
                   {categoryStats.kanji.total} ta
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Bugun</div>
-                  <div className="text-lg font-black text-amber-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Bugun</div>
+                  <div className="text-lg font-bold tabular-nums text-warning">
                     {categoryStats.kanji.dueToday}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Kechikkan</div>
-                  <div className="text-lg font-black text-rose-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Kechikkan</div>
+                  <div className="text-lg font-bold tabular-nums text-danger">
                     {categoryStats.kanji.overdue}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Yangi</div>
-                  <div className="text-lg font-black text-sky-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Yangi</div>
+                  <div className="text-lg font-bold tabular-nums text-info">
                     {categoryStats.kanji.newCards}
                   </div>
                 </div>
@@ -335,32 +331,30 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
           </div>
 
           {/* Vocab */}
-          <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-card to-card p-4 transition-all hover:border-emerald-500/40">
+          <div className="flex flex-col justify-between rounded-lg border border-success/25 bg-surface p-4">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                  📖 Lug‘at (So‘zlar)
-                </span>
-                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-black text-emerald-600 dark:text-emerald-400">
+                <span className="text-sm font-semibold text-success">Lug‘at (So‘zlar)</span>
+                <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                   {categoryStats.vocab.total} ta
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Bugun</div>
-                  <div className="text-lg font-black text-amber-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Bugun</div>
+                  <div className="text-lg font-bold tabular-nums text-warning">
                     {categoryStats.vocab.dueToday}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Kechikkan</div>
-                  <div className="text-lg font-black text-rose-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Kechikkan</div>
+                  <div className="text-lg font-bold tabular-nums text-danger">
                     {categoryStats.vocab.overdue}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Yangi</div>
-                  <div className="text-lg font-black text-sky-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Yangi</div>
+                  <div className="text-lg font-bold tabular-nums text-info">
                     {categoryStats.vocab.newCards}
                   </div>
                 </div>
@@ -369,32 +363,30 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
           </div>
 
           {/* Mistakes */}
-          <div className="flex flex-col justify-between rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-card p-4 transition-all hover:border-amber-500/40">
+          <div className="flex flex-col justify-between rounded-lg border border-warning/25 bg-surface p-4">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-amber-600 dark:text-amber-400">
-                  ⚠️ Xato savollar
-                </span>
-                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-black text-amber-600 dark:text-amber-400">
+                <span className="text-sm font-semibold text-warning">Xato savollar</span>
+                <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
                   {categoryStats.mistakes.total} ta
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Kutilmoqda</div>
-                  <div className="text-lg font-black text-amber-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Kutilmoqda</div>
+                  <div className="text-lg font-bold tabular-nums text-warning">
                     {categoryStats.mistakes.vaultUnresolved}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">O‘zlashtirildi</div>
-                  <div className="text-lg font-black text-emerald-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">O‘zlashtirildi</div>
+                  <div className="text-lg font-bold tabular-nums text-success">
                     {categoryStats.mistakes.vaultMastered}
                   </div>
                 </div>
-                <div className="rounded-xl bg-background/50 p-2">
-                  <div className="text-[11px] text-muted-foreground">Fleshkartada</div>
-                  <div className="text-lg font-black text-purple-500">
+                <div className="rounded-md bg-surface-elevated p-2">
+                  <div className="ds-caption">Fleshkartada</div>
+                  <div className="text-lg font-bold tabular-nums text-primary">
                     {categoryStats.mistakes.flashcardsCount}
                   </div>
                 </div>
@@ -493,9 +485,9 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
             <button
               onClick={() => setLessonFilter('due')}
               aria-pressed={lessonFilter === 'due'}
-              className={`min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-11 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
                 lessonFilter === 'due'
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-danger text-danger-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -551,42 +543,42 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
               return (
                 <div
                   key={review.lessonId}
-                  className={`group relative flex flex-col justify-between rounded-3xl border p-4 shadow-xs transition-all sm:p-5 ${
+                  className={`group relative flex flex-col justify-between rounded-lg border p-4 shadow-xs transition-colors sm:p-5 ${
                     isOverdue
-                      ? 'border-rose-500/30 bg-rose-500/5 hover:border-rose-500/50'
+                      ? 'border-danger/30 bg-danger/5 hover:border-danger/50'
                       : isToday
-                        ? 'border-amber-500/30 bg-amber-500/5 hover:border-amber-500/50'
-                        : 'border-border/80 bg-card hover:border-primary/40'
+                        ? 'border-warning/30 bg-warning/5 hover:border-warning/50'
+                        : 'border-border-subtle bg-surface hover:border-primary/40'
                   }`}
                 >
                   <div className="space-y-3">
                     {/* Top status & badge bar */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-lg bg-secondary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-secondary-foreground">
+                        <span className="rounded-sm bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground">
                           {review.language === 'ja' ? '🇯🇵 ' : '🇬🇧 '}
                           {review.level}
                         </span>
-                        <span className="rounded-lg bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                        <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                           {review.repetitions}-takrorlash
                         </span>
                       </div>
 
                       {/* Status indicator */}
                       {isOverdue && (
-                        <span className="flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-black text-rose-600 dark:text-rose-400">
-                          <Flame size={12} />
+                        <span className="flex items-center gap-1 rounded-full bg-danger/10 px-2.5 py-0.5 text-[10px] font-semibold text-danger">
+                          <Flame size={12} aria-hidden="true" />
                           Kechikkan
                         </span>
                       )}
                       {isToday && (
-                        <span className="flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-black text-amber-600 dark:text-amber-400">
-                          <Clock size={12} />
+                        <span className="flex items-center gap-1 rounded-full bg-warning/10 px-2.5 py-0.5 text-[10px] font-semibold text-warning">
+                          <Clock size={12} aria-hidden="true" />
                           Bugun
                         </span>
                       )}
                       {!isOverdue && !isToday && (
-                        <span className="flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                        <span className="flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
                           Rejada
                         </span>
                       )}
@@ -594,11 +586,11 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
 
                     {/* Lesson Title */}
                     <div>
-                      <h4 className="line-clamp-1 text-sm font-black text-foreground transition-colors group-hover:text-primary sm:text-base">
+                      <h4 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-base">
                         {review.lessonTitle}
                       </h4>
                       <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                        <Calendar size={12} />
+                        <Calendar size={12} aria-hidden="true" />
                         <span>Reja: {review.dueDate}</span>
                         <span>•</span>
                         <span>Interval: {review.interval} kun</span>
@@ -606,20 +598,16 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
                     </div>
 
                     {/* SRS & Mastery metrics */}
-                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-secondary/40 p-2.5 text-xs">
+                    <div className="grid grid-cols-2 gap-2 rounded-md bg-surface-elevated p-2.5 text-xs">
                       <div>
-                        <div className="text-[10px] font-semibold text-muted-foreground">
-                          Test natijasi
-                        </div>
-                        <div className="font-black text-foreground">
+                        <div className="ds-caption">Test natijasi</div>
+                        <div className="font-semibold text-foreground">
                           {review.quizScorePercentage}%
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] font-semibold text-muted-foreground">
-                          Xotira ehtimoli
-                        </div>
-                        <div className="font-black text-emerald-600 dark:text-emerald-400">
+                        <div className="ds-caption">Xotira ehtimoli</div>
+                        <div className="font-semibold text-success">
                           {review.retentionProbability}%
                         </div>
                       </div>
@@ -627,41 +615,46 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
                   </div>
 
                   {/* Actions Area */}
-                  <div className="mt-4 border-t border-border/40 pt-3">
+                  <div className="mt-4 border-t border-border-subtle pt-3">
                     {isQuickRating ? (
-                      <div className="space-y-2 animate-in fade-in">
-                        <div className="text-center text-[11px] font-bold text-muted-foreground">
+                      <div className="space-y-2">
+                        <div className="text-center text-xs font-medium text-muted-foreground">
                           Ushbu darsni qanday esladingiz?
                         </div>
-                        <div className="grid grid-cols-4 gap-1">
+                        <div className="grid grid-cols-4 gap-1.5">
                           <button
+                            type="button"
                             onClick={() => handleRateLesson(review.lessonId, Rating.AGAIN)}
-                            className="rounded-xl bg-rose-500/10 py-2 text-[10px] font-black text-rose-500 hover:bg-rose-500/20"
+                            className="min-h-11 rounded-md bg-danger/10 text-xs font-semibold text-danger hover:bg-danger/20"
                           >
                             Qayta (1k)
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleRateLesson(review.lessonId, Rating.HARD)}
-                            className="rounded-xl bg-amber-500/10 py-2 text-[10px] font-black text-amber-500 hover:bg-amber-500/20"
+                            className="min-h-11 rounded-md bg-warning/10 text-xs font-semibold text-warning hover:bg-warning/20"
                           >
                             Qiyin
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleRateLesson(review.lessonId, Rating.GOOD)}
-                            className="rounded-xl bg-primary/10 py-2 text-[10px] font-black text-primary hover:bg-primary/20"
+                            className="min-h-11 rounded-md bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20"
                           >
                             Yaxshi
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleRateLesson(review.lessonId, Rating.EASY)}
-                            className="rounded-xl bg-emerald-500/10 py-2 text-[10px] font-black text-emerald-500 hover:bg-emerald-500/20"
+                            className="min-h-11 rounded-md bg-success/10 text-xs font-semibold text-success hover:bg-success/20"
                           >
                             Oson
                           </button>
                         </div>
                         <button
+                          type="button"
                           onClick={() => setQuickRatingLessonId(null)}
-                          className="w-full pt-1 text-center text-[10px] text-muted-foreground hover:underline"
+                          className="min-h-11 w-full text-center text-xs text-muted-foreground hover:underline"
                         >
                           Bekor qilish
                         </button>
@@ -670,22 +663,21 @@ export const SpacedRepetitionSchedule: React.FC<SpacedRepetitionScheduleProps> =
                       <div className="flex items-center gap-2">
                         <Button
                           variant={isOverdue || isToday ? 'default' : 'secondary'}
-                          size="sm"
                           onClick={() => navigate(`/lesson/${review.lessonId}`)}
-                          className="flex-1 gap-1.5 rounded-xl text-xs font-black"
+                          className="min-h-11 flex-1 gap-1.5 rounded-md text-xs font-semibold"
                         >
-                          <Play size={13} fill="currentColor" />
+                          <Play size={13} fill="currentColor" aria-hidden="true" />
                           <span>Darsni Takrorlash</span>
                         </Button>
 
                         <Button
                           variant="ghost"
-                          size="sm"
                           onClick={() => setQuickRatingLessonId(review.lessonId)}
-                          className="rounded-xl px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                          className="min-h-11 min-w-11 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
                           title="Tezkor baholash (SM-2 intervalini yangilash)"
+                          aria-label="Tezkor baholash"
                         >
-                          <RotateCcw size={14} />
+                          <RotateCcw size={14} aria-hidden="true" />
                         </Button>
                       </div>
                     )}

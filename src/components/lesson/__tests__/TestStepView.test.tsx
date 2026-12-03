@@ -128,4 +128,30 @@ describe('TestStepView', () => {
     expect(handleComplete).toHaveBeenCalled();
     expect(screen.getByText(/Savollar Tahlili/i)).toBeInTheDocument();
   });
+
+  it('prevents double-submit on finish and handles empty question lists cleanly', () => {
+    const emptyView = render(<TestStepView instructions="Test" questions={[]} />);
+    expect(screen.getByText("Hozircha ma'lumot yo'q")).toBeInTheDocument();
+    emptyView.unmount();
+
+    const handleComplete = vi.fn();
+    const onDirtyChange = vi.fn();
+    render(
+      <TestStepView
+        instructions="Testni yeching"
+        questions={[mockQuestions[1]]}
+        onCompleteTest={handleComplete}
+        onDirtyChange={onDirtyChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ペンです/ }));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+
+    const finishBtn = screen.getByRole('button', { name: /Testni Yakunlash/i });
+    fireEvent.click(finishBtn);
+    fireEvent.click(finishBtn);
+    expect(handleComplete).toHaveBeenCalledTimes(1);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
 });

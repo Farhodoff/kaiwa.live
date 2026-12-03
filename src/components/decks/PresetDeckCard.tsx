@@ -65,84 +65,87 @@ export const PresetDeckCard: React.FC<PresetDeckCardProps> = ({
 
   return (
     <div
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-card p-6 shadow-sm transition-all hover:shadow-md ${
-        isAdded ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-border'
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-lg border bg-surface p-ds-6 transition-colors ${
+        isAdded ? 'border-success/40 bg-success/5' : 'border-border-subtle hover:border-primary/40'
       }`}
     >
       {isAdded && (
-        <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">
-          <Check size={12} /> {isJa ? '保存済み' : 'Saqlangan'}
+        <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-success/25 bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
+          <Check size={12} aria-hidden="true" /> {isJa ? '保存済み' : 'Saqlangan'}
         </div>
       )}
 
       <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <span className="rounded-2xl bg-muted/60 p-2.5 text-3xl">{deck.icon}</span>
-          <div>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-[10px] font-black uppercase ${deck.badgeColor}`}
-            >
+          <span className="rounded-md bg-surface-elevated p-2.5 text-2xl">{deck.icon}</span>
+          <div className="min-w-0">
+            <span className="inline-block rounded-sm border border-border-subtle bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
               {deck.level}
             </span>
-            <h3 className="mt-1 text-lg font-extrabold leading-snug text-foreground">
-              {deck.title}
-            </h3>
+            <h3 className="ds-item-title mt-1 break-words">{deck.title}</h3>
           </div>
         </div>
 
-        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-          {deck.description}
-        </p>
+        <p className="ds-caption line-clamp-2">{deck.description}</p>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-            <BookOpen size={14} className="text-primary" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <BookOpen size={14} className="text-primary" aria-hidden="true" />
             <span>
               {deck.cardCount} {isJa ? '枚のカード' : 'ta kartochka'}
             </span>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsPartsOpen(!isPartsOpen)}
-            className="flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-extrabold text-primary shadow-sm transition-all hover:bg-primary/20 hover:underline"
+            aria-expanded={isPartsOpen}
+            className="flex min-h-11 items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
           >
-            <Folder size={14} /> {isJa ? 'フォルダ' : 'Jildlar'} (
+            <Folder size={14} aria-hidden="true" /> {isJa ? 'フォルダ' : 'Jildlar'} (
             {parts.length > 0 ? parts.length : '...'}){' '}
-            {isPartsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {isPartsOpen ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )}
           </button>
         </div>
 
         {/* Expandable Parts Folder Drawer */}
         {isPartsOpen && (
-          <div className="max-h-72 space-y-3 overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3.5 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-border/80 pb-2 text-[11px] font-extrabold text-muted-foreground">
+          <div className="max-h-72 space-y-3 overflow-y-auto rounded-md border border-border-subtle bg-surface-elevated p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2 text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1">
-                📂 {isJa ? 'レベル別単語集（各100語）' : 'Jildlar Kolleksiyasi (100 tadan)'}
+                {isJa ? 'レベル別単語集（各100語）' : 'Jildlar Kolleksiyasi (100 tadan)'}
               </span>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => onOpenFolderExplorer && onOpenFolderExplorer(deck, parts)}
-                  className="flex items-center gap-1 text-[10px] font-extrabold text-indigo-500 hover:underline"
+                  className="flex min-h-11 items-center gap-1 text-xs font-semibold text-info hover:underline"
                 >
-                  <ExternalLink size={12} /> {isJa ? 'すべて見る' : 'Barchasini Ochish'}
+                  <ExternalLink size={12} aria-hidden="true" />{' '}
+                  {isJa ? 'すべて見る' : 'Barchasini Ochish'}
                 </button>
                 {isAdmin && (
                   <button
+                    type="button"
                     onClick={() => onAdminAddNextPart && onAdminAddNextPart(deck, nextPartNumber)}
-                    className="flex items-center gap-1 text-[10px] font-black text-rose-500 hover:underline"
+                    className="flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline"
                   >
-                    <FolderPlus size={12} /> ➕ {nextPartNumber}-Qism
+                    <FolderPlus size={12} aria-hidden="true" /> + {nextPartNumber}-Qism
                   </button>
                 )}
               </div>
             </div>
 
             {loadingParts ? (
-              <p className="animate-pulse py-3 text-center text-[11px] text-muted-foreground">
+              <p className="py-3 text-center text-xs text-muted-foreground">
                 {isJa ? '読み込み中...' : 'Jildlar yuklanmoqda...'}
               </p>
             ) : parts.length === 0 ? (
-              <p className="py-3 text-center text-[11px] text-muted-foreground">
+              <p className="py-3 text-center text-xs text-muted-foreground">
                 {isJa ? 'フォルダがありません' : 'Jildlar mavjud emas'}
               </p>
             ) : (
@@ -160,30 +163,34 @@ export const PresetDeckCard: React.FC<PresetDeckCardProps> = ({
                   return (
                     <div
                       key={part.id}
-                      className={`flex items-center justify-between rounded-xl border bg-card p-2.5 transition-all hover:shadow-md ${
+                      className={`flex items-center justify-between gap-2 rounded-md border bg-surface p-2.5 transition-colors ${
                         part.isCustomAdminPart
-                          ? 'border-amber-500/30 bg-amber-500/5'
+                          ? 'border-warning/30 bg-warning/5'
                           : isPartAdded
-                            ? 'border-emerald-500/30 bg-emerald-500/5'
-                            : 'border-border/80'
+                            ? 'border-success/30 bg-success/5'
+                            : 'border-border-subtle'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <div
-                          className={`rounded-lg border p-1.5 ${
+                          className={`rounded-sm border p-1.5 ${
                             part.isCustomAdminPart
-                              ? 'border-amber-500/30 bg-amber-500/20 text-amber-500'
+                              ? 'border-warning/30 bg-warning/15 text-warning'
                               : 'border-primary/20 bg-primary/10 text-primary'
                           }`}
                         >
-                          {isPartAdded ? <FolderCheck size={16} /> : <Folder size={16} />}
+                          {isPartAdded ? (
+                            <FolderCheck size={16} aria-hidden="true" />
+                          ) : (
+                            <Folder size={16} aria-hidden="true" />
+                          )}
                         </div>
-                        <div className="space-y-0.5">
-                          <span className="block text-xs font-black leading-tight text-foreground">
+                        <div className="min-w-0 space-y-0.5">
+                          <span className="block truncate text-xs font-semibold leading-tight text-foreground">
                             {part.title}
                           </span>
                           {part.isCustomAdminPart && (
-                            <span className="rounded bg-amber-500/10 px-1 text-[9px] font-extrabold text-amber-500">
+                            <span className="rounded-sm bg-warning/10 px-1 text-[10px] font-semibold text-warning">
                               Admin Jildi
                             </span>
                           )}
@@ -191,14 +198,14 @@ export const PresetDeckCard: React.FC<PresetDeckCardProps> = ({
                       </div>
 
                       {isPartAdded ? (
-                        <span className="flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                          <Check size={12} /> {isJa ? '保存済み' : 'Saqlangan'}
+                        <span className="flex shrink-0 items-center gap-1 rounded-sm border border-success/25 bg-success/10 px-2 py-1 text-xs font-semibold text-success">
+                          <Check size={12} aria-hidden="true" /> {isJa ? '保存済み' : 'Saqlangan'}
                         </span>
                       ) : (
                         <Button
-                          size="sm"
+                          type="button"
                           onClick={() => (onImportPart ? onImportPart(part) : onImport(deck))}
-                          className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-[10px] font-extrabold text-primary-foreground shadow-none hover:bg-primary/90"
+                          className="min-h-11 shrink-0 rounded-md px-3 text-xs font-semibold"
                         >
                           {isJa ? '+ 追加' : "+ Qo'shish"}
                         </Button>
@@ -212,31 +219,36 @@ export const PresetDeckCard: React.FC<PresetDeckCardProps> = ({
         )}
       </div>
 
-      <div className="mt-4 space-y-2 border-t border-border/50 pt-6">
+      <div className="mt-4 space-y-2 border-t border-border-subtle pt-4">
         {isAdmin && (
           <Button
+            type="button"
             variant="outline"
             onClick={() => onAdminAudit && onAdminAudit(deck)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-500/10 via-purple-500/10 to-amber-500/10 py-2 text-xs font-black text-rose-500 shadow-sm transition-all hover:bg-rose-500/20 active:scale-95 dark:text-rose-400"
+            className="min-h-11 w-full rounded-md border-danger/30 bg-danger/10 text-xs font-semibold text-danger hover:bg-danger/20"
           >
-            <ShieldAlert size={14} /> 🛠️ Admin Tekshirish va Saralash
+            <ShieldAlert size={14} aria-hidden="true" /> Admin Tekshirish va Saralash
           </Button>
         )}
 
         {isAdded ? (
           <Button
+            type="button"
             variant="outline"
             onClick={() => onRemove && onRemove(deck)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border-rose-500/30 py-2.5 text-xs font-bold text-rose-500 hover:bg-rose-500/10"
+            className="min-h-11 w-full rounded-md border-danger/30 text-xs font-semibold text-danger hover:bg-danger/10"
           >
-            <Trash2 size={14} /> {isJa ? '- マイ単語帳から削除' : "- Mening to'plamimdan o'chirish"}
+            <Trash2 size={14} aria-hidden="true" />{' '}
+            {isJa ? '- マイ単語帳から削除' : "- Mening to'plamimdan o'chirish"}
           </Button>
         ) : (
           <Button
+            type="button"
             onClick={() => onImport(deck)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-xs font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow"
+            className="min-h-11 w-full rounded-md text-xs font-semibold"
           >
-            <Plus size={14} /> {isJa ? '+ マイ単語帳に追加' : "+ Mening to'plamimga qo'shish"}
+            <Plus size={14} aria-hidden="true" />{' '}
+            {isJa ? '+ マイ単語帳に追加' : "+ Mening to'plamimga qo'shish"}
           </Button>
         )}
       </div>

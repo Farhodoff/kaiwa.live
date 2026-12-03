@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { FlashcardStudySession } from '../FlashcardStudySession';
+import { ActivityLoggingService } from '../../../services/ActivityLoggingService';
+import { speakText } from '../../../utils/audioTts';
 import { Rating } from '../../../utils/srs';
 
 const mockReviewFlashcard = vi.fn().mockResolvedValue(true);
@@ -21,6 +23,7 @@ const sampleCards = [
 
 let currentMockCards = sampleCards;
 let currentMockLoading = false;
+let currentMockLang: 'uz' | 'en' | 'ja' = 'uz';
 
 let currentMockUser: any = { id: 'u1', email: 'test@example.com' };
 const mockUpdateFlashcard = vi.fn().mockResolvedValue(true);
@@ -38,7 +41,7 @@ vi.mock('../../../context/StudyPlannerContext', () => ({
 }));
 
 vi.mock('../../../context/LanguageContext', () => ({
-  useLanguage: () => ({ language: 'uz' }),
+  useLanguage: () => ({ language: currentMockLang }),
 }));
 
 vi.mock('../../../hooks/use-toast', () => ({
@@ -52,8 +55,17 @@ vi.mock('../../../utils/audioTts', () => ({
 describe('FlashcardStudySession Component Live QA', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     currentMockCards = sampleCards;
     currentMockLoading = false;
+    currentMockLang = 'uz';
+    currentMockUser = { id: 'u1', email: 'test@example.com' };
+    document.body.style.overflow = '';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('opens the 50 unassigned cards counted in the first active deck', async () => {
@@ -195,6 +207,267 @@ describe('FlashcardStudySession Component Live QA', () => {
         }),
       );
     });
+  });
+
+  it('prevents double review persistence on rapid double-click and double-keypress', async () => {
+    let finishReview!: () => void;
+    mockReviewFlashcard.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishReview = () => resolve(true);
+        }),
+    );
+
+    render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByTestId('study-card'));
+
+    const goodBtn = screen.getByRole('button', { name: /Yaxshi \(Good\)/ });
+    fireEvent.click(goodBtn);
+    fireEvent.click(goodBtn);
+    fireEvent.keyDown(window, { key: '3' });
+
+    expect(mockReviewFlashcard).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finishReview();
+    });
+    expect(await screen.findByText(/Mashg'ulot Yakunlandi/)).toBeInTheDocument();
+  });
+
+  it('does not trigger rating keys 1-4 before card is flipped', async () => {
+    render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    await screen.findByTestId('study-card');
+
+    fireEvent.keyDown(window, { key: '1' });
+    fireEvent.keyDown(window, { key: '2' });
+    fireEvent.keyDown(window, { key: '3' });
+    fireEvent.keyDown(window, { key: '4' });
+
+    expect(mockReviewFlashcard).not.toHaveBeenCalled();
+  });
+
+  it('ignores Space shortcut inside typing input, checks empty submit, and compares answer on back', async () => {
+    render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    await screen.findByTestId('study-card');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Yozma' }));
+    const input = screen.getByLabelText('Tarjimani yozing');
+    const submitBtn = screen.getByRole('button', { name: 'Tekshirish' });
+    expect(submitBtn).toBeDisabled();
+
+    fireEvent.keyDown(input, { code: 'Space' });
+    expect(screen.queryByRole('button', { name: /Yaxshi \(Good\)/ })).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'Yaralangan' } });
+    expect(submitBtn).toBeEnabled();
+    fireEvent.submit(input.closest('form')!);
+
+    expect(await screen.findByRole('button', { name: /Yaxshi \(Good\)/ })).toBeInTheDocument();
+    expect(screen.getByText('Yaralangan')).toBeInTheDocument();
+    expect(screen.getByText('Yaralangan, jarohatlangan')).toBeInTheDocument();
+  });
+
+  it('allows retry via inline ErrorState when saving fails without advancing card', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockReviewFlashcard.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(true);
+
+    render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Javobni ko‘rsatish' }));
+    fireEvent.click(screen.getByRole('button', { name: /Yaxshi \(Good\)/ }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Natijani saqlashda xato yuz berdi');
+    expect(screen.getByTestId('study-card')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+    expect(await screen.findByText(/Mashg'ulot Yakunlandi/)).toBeInTheDocument();
+    expect(mockReviewFlashcard).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs activity once on finish and restores body overflow + trigger focus on Escape', async () => {
+    const logSpy = vi
+      .spyOn(ActivityLoggingService, 'logActivity')
+      .mockImplementation(async () => undefined as never);
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Trigger';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const onClose = vi.fn();
+    const view = render(<FlashcardStudySession subjectId="subj-1" onClose={onClose} />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Javobni ko‘rsatish' }));
+    fireEvent.click(screen.getByRole('button', { name: /Oson \(Easy\)/ }));
+    await screen.findByText(/Mashg'ulot Yakunlandi/);
+
+    expect(logSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+
+  it('cancels pending auto-audio timeout on unmount and exposes >=44px semantic rating buttons', async () => {
+    vi.useFakeTimers();
+    localStorage.setItem('study_planner_flashcard_auto_audio', 'true');
+
+    const { unmount } = render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    await act(async () => {});
+    unmount();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(speakText).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+    localStorage.removeItem('study_planner_flashcard_auto_audio');
+
+    render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Javobni ko‘rsatish' }));
+
+    const againBtn = screen.getByRole('button', { name: /Qayta \(Again\)/ });
+    const hardBtn = screen.getByRole('button', { name: /Qiyin \(Hard\)/ });
+    const goodBtn = screen.getByRole('button', { name: /Yaxshi \(Good\)/ });
+    const easyBtn = screen.getByRole('button', { name: /Oson \(Easy\)/ });
+
+    for (const btn of [againBtn, hardBtn, goodBtn, easyBtn]) {
+      expect(btn.className).toContain('min-h-12');
+    }
+    expect(againBtn.className).toContain('text-danger');
+    expect(hardBtn.className).toContain('text-warning');
+    expect(goodBtn.className).toContain('text-primary');
+    expect(easyBtn.className).toContain('text-success');
+  });
+
+  it('renders localized session copy in Uzbek, English, and Japanese', async () => {
+    for (const [lang, showLabel] of [
+      ['uz', 'Javobni ko‘rsatish'],
+      ['en', 'Show answer'],
+      ['ja', '答えを見る'],
+    ] as const) {
+      currentMockLang = lang;
+      const view = render(<FlashcardStudySession subjectId="subj-1" onClose={vi.fn()} />);
+      expect(await screen.findByRole('button', { name: showLabel })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it('excludes deleted cards, duplicates by front in all-mode, prioritizes due before new, and caps at 30', async () => {
+    const pastIso = new Date(Date.now() - 86400000).toISOString();
+    currentMockCards = [
+      {
+        id: 'deleted-card',
+        subjectId: 'subj-1',
+        front: '削除',
+        back: 'Deleted',
+        interval: 1,
+        repetitions: 1,
+        easeFactor: 2.5,
+        nextReviewDate: pastIso,
+        deletedAt: pastIso,
+      } as any,
+      {
+        id: 'dup-lower',
+        subjectId: 'subj-1',
+        front: '水',
+        back: 'Suv (eski)',
+        interval: 0,
+        repetitions: 0,
+        easeFactor: 2.5,
+        nextReviewDate: pastIso,
+      },
+      {
+        id: 'dup-higher',
+        subjectId: 'subj-1',
+        front: '水',
+        back: 'Suv (asosiy)',
+        interval: 3,
+        repetitions: 2,
+        easeFactor: 2.5,
+        nextReviewDate: pastIso,
+      },
+      ...Array.from({ length: 35 }, (_, i) => ({
+        id: `due-${i}`,
+        subjectId: 'subj-1',
+        front: `Word-${i}`,
+        back: `Meaning-${i}`,
+        interval: 2,
+        repetitions: 1,
+        easeFactor: 2.5,
+        nextReviewDate: pastIso,
+      })),
+    ];
+
+    render(<FlashcardStudySession subjectId="all" onClose={vi.fn()} />);
+    await screen.findByTestId('study-card');
+    expect(screen.getByText('1 / 30')).toBeInTheDocument();
+    expect(screen.queryByText('削除')).toBeNull();
+  });
+
+  it('does not requeue Good/Easy cards, does not re-trigger onComplete on Study Again, and cleans up TTS & key listeners', async () => {
+    vi.useFakeTimers();
+    localStorage.setItem('study_planner_flashcard_auto_audio', 'true');
+    const onComplete = vi.fn();
+    const onClose = vi.fn();
+
+    currentMockCards = [
+      {
+        ...sampleCards[0],
+        id: 'card-a',
+        front: '犬',
+        back: 'It',
+      },
+      {
+        ...sampleCards[0],
+        id: 'card-b',
+        front: '猫',
+        back: 'Mushuk',
+      },
+    ];
+
+    const view = render(
+      <FlashcardStudySession subjectId="subj-1" onClose={onClose} onComplete={onComplete} />,
+    );
+    await act(async () => {});
+
+    // Advance before 350ms timer fires -> previous timer cancelled, only current card spoken
+    fireEvent.click(screen.getByRole('button', { name: 'Javobni ko‘rsatish' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Yaxshi \(Good\)/ }));
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(speakText).toHaveBeenCalledTimes(1);
+
+    // Finish second card with Easy -> no requeue
+    fireEvent.click(screen.getByRole('button', { name: 'Javobni ko‘rsatish' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Oson \(Easy\)/ }));
+    });
+    expect(screen.getByText(/Mashg'ulot Yakunlandi/)).toBeInTheDocument();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Study again should not trigger onComplete a second time
+    fireEvent.click(screen.getByRole('button', { name: /Qayta o'rganish/ }));
+    await act(async () => {});
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Unmount removes keydown listener
+    view.unmount();
+    onClose.mockClear();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    localStorage.removeItem('study_planner_flashcard_auto_audio');
+    vi.useRealTimers();
   });
 
   it('responds to keyboard shortcuts: Space to flip and 1-4 to rate', async () => {

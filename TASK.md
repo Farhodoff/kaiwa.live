@@ -125,3 +125,22 @@
   - **Fayl:** `src/index.css`, `src/styles/design-system.css`
   - **Tavsif:** `:where(button, a, input, select, textarea, [tabindex]):focus-visible` orqali WCAG 2.4.7 Focus Visible ta'minlangan; Sumi-e va Hanko (Washi/Dark) rang tokenlari 4.5:1 kontrastga moslashtirilgan, `ruby`/`rt` taglari uchun no-select va markazlashgan shrift o'lchamlari o'rnatilgan.
   - **Holat:** Bajarildi va tasdiqlandi.
+
+---
+
+## 📌 BOSQICH 7 — Kanonik darslarni admin paneldan tahrirlash (Keyingi ish)
+
+- [ ] **TASK-21: Mavjud 140 ta kanonik darsni admin panel orqali xavfsiz tahrirlash**
+  - **Sabab:** Barcha darslar hali qo'lda to'liq tekshirilmagan. Lug'at, grammatika, mashq, test yoki tinglash kontentida xato topilsa, kod va JSON fayllarni qo'lda o'zgartirmasdan admin panel orqali tuzatish imkoniyati bo'lishi kerak.
+  - **Talablar:**
+    - N5–N1 dagi mavjud kanonik darslar uchun `Tahrirlash` tugmasi.
+    - Dars nomi, tavsifi, lug'at, grammatika, mashqlar, testlar va listening kontentini vizual konstruktorda o'zgartirish.
+    - Asl kontentni bevosita buzmaslik: o'zgarishni avval `draft` sifatida saqlash.
+    - Admin preview orqali mobil va desktop ko'rinishini tekshirish.
+    - Validatsiyadan keyin `review → published` oqimi orqali foydalanuvchilarga chiqarish.
+    - Har bir o'zgarish uchun versiya tarixi: kim, qachon va nimani o'zgartirgani.
+    - Xato o'zgarishni oldingi versiyaga qaytarish (`rollback`).
+    - Foydalanuvchi tomonida faqat tasdiqlangan eng so'nggi versiyani ko'rsatish.
+    - Kanonik dars ID, ketma-ketlik va prerequisite bog'lanishlarini saqlab qolish.
+  - **Qabul mezoni:** Admin bir kanonik darsdagi xatoni tuzatadi, preview qiladi, nashr etadi; foydalanuvchi yangilangan darsni ko'radi va zarur bo'lsa admin avvalgi versiyani qaytara oladi.
+  - **Holat:** Rejalashtirilgan. Hozir bajarilmaydi; darslar kontent auditi vaqtida boshlanadi.

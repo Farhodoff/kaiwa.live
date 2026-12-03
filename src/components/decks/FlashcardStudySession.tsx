@@ -1,22 +1,28 @@
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
-  Layers,
-  Loader2,
-  Volume2,
-  Trash2,
   Edit3,
-  Trophy,
-  RotateCcw,
-  Keyboard,
-  Sparkles,
   Globe,
+  Keyboard,
+  Layers,
+  RotateCw,
   ShieldCheck,
+  Trash2,
+  Volume2,
 } from 'lucide-react';
-import { Button } from '../ui/Button';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PrimaryAction,
+  SegmentedControl,
+} from '../ui';
+import { StudySessionSummary } from './StudySessionSummary';
 import { useStudyData } from '../../context/StudyPlannerContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSafeT } from '../../hooks/useSafeT';
 import { isUserAdmin } from '../../utils/admin';
 import { Flashcard } from '../../types';
 import { ActivityLoggingService } from '../../services/ActivityLoggingService';
@@ -26,7 +32,7 @@ import {
   Grade,
   getPreviewIntervalLabels,
   calculateReview,
-  buildDailyStudyQueue,
+  getDailyStudyQueueBreakdown,
 } from '../../utils/srs';
 import { isFlashcardForLanguage } from '../../utils/subjectResolver';
 import { getStudyFlashcards } from '../../utils/flashcardScope';
@@ -96,26 +102,41 @@ export function cleanCardFront(front?: string): string {
 }
 
 interface FlashcardStudySessionProps {
-  subjectId?: string | null; // null or undefined means 'all due cards'
+  subjectId?: string | null;
   onClose: () => void;
+  onGoToDashboard?: () => void;
   cardLanguage?: 'ja' | 'en';
   onComplete?: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
   subjectId,
   onClose,
+  onGoToDashboard,
   cardLanguage,
   onComplete,
 }) => {
   const { user, flashcards, subjects, reviewFlashcard, updateFlashcard, deleteFlashcard, loading } =
     useStudyData();
   const { language } = useLanguage();
+  const t = useSafeT();
   const isJa = language === 'ja';
   const isAdmin = isUserAdmin(user);
   const { isTwa, haptics } = useTelegramWebApp();
+  const typingInputId = useId();
 
-  // Prevent background body scrolling while study session modal is active
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const isProcessingRef = useRef(false);
+  const autoAudioTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessionStartTimeRef = useRef<number>(Date.now());
+  const sessionLoggedRef = useRef<boolean>(false);
+  const planTaskCompletedRef = useRef<boolean>(false);
+
+  // Restore background body scrolling when session unmounts
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const originalOverflow = document.body.style.overflow;
@@ -125,16 +146,30 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     };
   }, []);
 
+  // Capture trigger focus on mount, focus inside dialog, and restore focus on unmount
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const focusTimer = setTimeout(() => {
+      if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
+        const firstFocusable = dialogRef.current.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        (firstFocusable || dialogRef.current).focus();
+      }
+    }, 0);
+    return () => {
+      clearTimeout(focusTimer);
+      previousFocusRef.current?.focus?.();
+    };
+  }, []);
+
   const renderPortal = (node: React.ReactNode) => {
     if (typeof document === 'undefined') return <>{node}</>;
     return createPortal(node, document.body);
   };
 
-  // Telegram TWA keyboard viewport handler — track keyboard height so
-  // rating buttons stay visible above the soft keyboard
+  // Telegram TWA keyboard viewport handler
   useEffect(() => {
     if (!isTwa) return;
-
     const vv = window.visualViewport;
     if (!vv) return;
 
@@ -148,7 +183,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
 
     vv.addEventListener('resize', handleResize);
     vv.addEventListener('scroll', handleResize);
-
     return () => {
       vv.removeEventListener('resize', handleResize);
       vv.removeEventListener('scroll', handleResize);
@@ -157,14 +191,17 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
   }, [isTwa]);
 
   const [queue, setQueue] = useState<Flashcard[]>([]);
+  const [queueBreakdown, setQueueBreakdown] = useState({ dueCount: 0, newCount: 0, totalCount: 0 });
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [saveErrorGrade, setSaveErrorGrade] = useState<Grade | null>(null);
   const [totalXpEarned, setTotalXpEarned] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [accent, setAccent] = useState<'en-GB' | 'en-US' | 'ja-JP'>('en-US');
   const [isQueueInitialized, setIsQueueInitialized] = useState(false);
+  const [isInvalidSubject, setIsInvalidSubject] = useState(false);
   const [autoAudio, setAutoAudio] = useState<boolean>(() => {
     return safeLocalStorage.getItem('study_planner_flashcard_auto_audio') === 'true';
   });
@@ -177,7 +214,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     });
   };
 
-  // Study Mode: 'srs' | 'type'
   const [studyMode, setStudyMode] = useState<'srs' | 'type'>('srs');
   const [typedAnswer, setTypedAnswer] = useState('');
 
@@ -192,15 +228,18 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
 
   const [milestoneBonusXp, setMilestoneBonusXp] = useState(0);
   const [milestoneBadge, setMilestoneBadge] = useState<string | null>(null);
-  const sessionStartTimeRef = useRef<number>(Date.now());
-  const sessionLoggedRef = useRef<boolean>(false);
 
-  const currentSubject = subjects.find((s) => s.id === subjectId);
+  const isGlobalScope = !subjectId || subjectId === 'all';
+  const currentSubject = isGlobalScope ? undefined : subjects.find((s) => s.id === subjectId);
 
+  // Log activity & complete personal plan task once per finished session
   useEffect(() => {
     if (isFinished && !sessionLoggedRef.current && reviewedCount > 0) {
       sessionLoggedRef.current = true;
-      onComplete?.();
+      if (!planTaskCompletedRef.current) {
+        planTaskCompletedRef.current = true;
+        onComplete?.();
+      }
       const durationMins = Math.max(
         1,
         Math.round((Date.now() - sessionStartTimeRef.current) / 60000),
@@ -246,21 +285,47 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     isJa,
   ]);
 
+  // Initialize queue once study data finishes loading
   useEffect(() => {
     if (loading || isQueueInitialized) return;
+
+    if (!isGlobalScope && (!currentSubject || currentSubject.isArchived)) {
+      setIsInvalidSubject(true);
+      setQueue([]);
+      setQueueBreakdown({ dueCount: 0, newCount: 0, totalCount: 0 });
+      setIsQueueInitialized(true);
+      return;
+    }
+
+    setIsInvalidSubject(false);
     const scopedCards = getStudyFlashcards(flashcards, subjects, subjectId || 'all');
     const availableCards = cardLanguage
       ? scopedCards.filter((card) => isFlashcardForLanguage(card, subjects, cardLanguage))
       : scopedCards;
-    setQueue(
-      buildDailyStudyQueue(availableCards, {
-        maxNewCards: 10,
-        maxTotalCards: 30,
-        deduplicateByFront: subjectId === 'all' || !subjectId,
-      }),
-    );
+
+    const breakdown = getDailyStudyQueueBreakdown(availableCards, {
+      maxNewCards: 10,
+      maxTotalCards: 30,
+      deduplicateByFront: isGlobalScope,
+    });
+
+    setQueue(breakdown.queue);
+    setQueueBreakdown({
+      dueCount: breakdown.dueCount,
+      newCount: breakdown.newCount,
+      totalCount: breakdown.totalCount,
+    });
     setIsQueueInitialized(true);
-  }, [subjectId, flashcards, subjects, cardLanguage, isQueueInitialized, loading]);
+  }, [
+    subjectId,
+    isGlobalScope,
+    currentSubject,
+    flashcards,
+    subjects,
+    cardLanguage,
+    isQueueInitialized,
+    loading,
+  ]);
 
   const currentCard = queue[currentCardIndex];
 
@@ -286,6 +351,13 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     return hasJapaneseChars || isJlptMeta;
   }, [currentCard, currentSubject]);
 
+  const clearPendingAutoAudio = useCallback(() => {
+    if (autoAudioTimerRef.current) {
+      clearTimeout(autoAudioTimerRef.current);
+      autoAudioTimerRef.current = null;
+    }
+  }, []);
+
   const handleSpeak = useCallback(
     (e?: React.MouseEvent) => {
       e?.stopPropagation();
@@ -297,21 +369,37 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
   );
 
   useEffect(() => {
-    if (autoAudio && currentCard && !isFinished && !isEditingCard) {
-      const timer = setTimeout(() => {
-        if (currentCard?.front) {
-          speakText(cleanCardFront(currentCard.front), isJapanese ? 'ja-JP' : accent);
-        }
+    clearPendingAutoAudio();
+    if (autoAudio && currentCard?.front && !isFinished && !isEditingCard) {
+      const frontToSpeak = cleanCardFront(currentCard.front);
+      const langCode = isJapanese ? 'ja-JP' : accent;
+      autoAudioTimerRef.current = setTimeout(() => {
+        autoAudioTimerRef.current = null;
+        speakText(frontToSpeak, langCode);
       }, 350);
-      return () => clearTimeout(timer);
     }
-  }, [currentCardIndex, autoAudio, isFinished, isEditingCard, isJapanese, accent, currentCard]);
+    return clearPendingAutoAudio;
+  }, [
+    currentCardIndex,
+    currentCard?.id,
+    currentCard?.front,
+    autoAudio,
+    isFinished,
+    isEditingCard,
+    isJapanese,
+    accent,
+    clearPendingAutoAudio,
+  ]);
 
   const handleReview = useCallback(
     async (grade: Grade) => {
-      if (!currentCard || isProcessing) return;
+      if (!currentCard || isProcessingRef.current) return;
 
-      // Haptic feedback based on SRS rating
+      clearPendingAutoAudio();
+      isProcessingRef.current = true;
+      setIsProcessing(true);
+      setSaveErrorGrade(null);
+
       if (grade === Rating.AGAIN) {
         haptics.notification('warning');
       } else if (grade === Rating.HARD) {
@@ -322,7 +410,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
         haptics.notification('success');
       }
 
-      setIsProcessing(true);
       try {
         await reviewFlashcard(currentCard.id, grade);
         const xpGained =
@@ -349,20 +436,12 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
           toast({
             title:
               grade === Rating.AGAIN
-                ? isJa
-                  ? '🔄 もう一度復習 (10分)'
-                  : '🔄 Qayta takrorlash (10 daq)'
-                : isJa
-                  ? '⚡ 復習キューに追加 (30分)'
-                  : '⚡ Qiyin karta (30 daq)',
+                ? t('flashcards.session.requeueAgainTitle')
+                : t('flashcards.session.requeueHardTitle'),
             description:
               grade === Rating.AGAIN
-                ? isJa
-                  ? 'セッション最後にもう一度復習します。'
-                  : "Karta navbat oxiriga qo'shildi. Sessiya oxirida yana ko'rasiz."
-                : isJa
-                  ? '定着のためセッション最後にもう一度出題されます。'
-                  : 'Mustahkamlash uchun sessiya oxirida yana bir bor takrorlaysiz.',
+                ? t('flashcards.session.requeueAgainDesc')
+                : t('flashcards.session.requeueHardDesc'),
           });
         }
 
@@ -377,16 +456,26 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
         }
       } catch (error) {
         console.error('Error reviewing flashcard:', error);
+        setSaveErrorGrade(grade);
         toast({
           variant: 'destructive',
-          title: 'Xatolik',
-          description: 'Natijani saqlashda xato yuz berdi',
+          title: t('flashcards.session.saveErrorTitle'),
+          description: t('flashcards.session.saveErrorDesc'),
         });
       } finally {
+        isProcessingRef.current = false;
         setIsProcessing(false);
       }
     },
-    [currentCard, isProcessing, reviewFlashcard, currentCardIndex, queue.length, haptics, isJa],
+    [
+      currentCard,
+      clearPendingAutoAudio,
+      reviewFlashcard,
+      currentCardIndex,
+      queue.length,
+      haptics,
+      t,
+    ],
   );
 
   const handleToggleFlip = useCallback(() => {
@@ -409,8 +498,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     onHapticThreshold: () => haptics.selection(),
   });
 
-  // Two-tap delete: first tap arms the button for 3s, second tap deletes.
-  // Avoids native window.confirm dialogs which are jarring on mobile.
   const handleDeleteCard = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!currentCard) return;
@@ -430,7 +517,7 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     }
     setIsFlipped(false);
     await deleteFlashcard(cardToDeleteId);
-    toast({ title: "🗑️ Kartochka o'chirildi" });
+    toast({ title: t('flashcards.session.cardDeleted') });
   };
 
   const handleStartEdit = (e: React.MouseEvent) => {
@@ -454,7 +541,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
       const cleanP = editPhonetic.trim();
       const cleanE = editExample.trim();
 
-      // 1. Update user card in personal DB if available
       if (currentCard.id) {
         await updateFlashcard(currentCard.id, {
           front: cleanF,
@@ -462,7 +548,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
         });
       }
 
-      // 2. If Admin selected Global production database update
       if (isAdmin && editGlobal) {
         const saved = await GlobalFlashcardOverrideService.saveGlobalOverride(
           {
@@ -477,20 +562,20 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
         );
         if (saved) {
           toast({
-            title: '🌐 Global Baza va JSON Yangilandi',
+            title: 'Global Baza va JSON Yangilandi',
             description:
               'Fleshkarta barcha foydalanuvchilar, baza va fayllarda muvaffaqiyatli saqlandi!',
           });
         } else {
           toast({
             variant: 'destructive',
-            title: '⚠️ Ogohlantirish',
+            title: 'Ogohlantirish',
             description:
               "O'zgarish mahalliy keshga saqlandi, ammo serverga ulanishda xatolik bo'ldi.",
           });
         }
       } else {
-        toast({ title: '✅ Kartochka yangilandi' });
+        toast({ title: t('flashcards.session.cardUpdated') });
       }
 
       setQueue((prev) =>
@@ -504,19 +589,57 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     } catch {
       toast({
         variant: 'destructive',
-        title: 'Xatolik',
-        description: "O'zgartirishni saqlashda xato bo'ldi",
+        title: t('common.error'),
+        description: t('flashcards.session.saveCardError'),
       });
     }
   };
 
-  // Keyboard Shortcuts
+  // Dialog keyboard management: Escape to close, Tab trap, and card shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isEditingCard || isFinished || isProcessing) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (isEditingCard) {
+          setIsEditingCard(false);
+        } else {
+          clearPendingAutoAudio();
+          onClose();
+        }
+        return;
+      }
+
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => !el.hasAttribute('hidden') && !el.closest('[aria-hidden="true"]'));
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
+      if (isEditingCard || isFinished || isProcessingRef.current) return;
+
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
 
       if (e.code === 'Space') {
+        if (target instanceof HTMLButtonElement) return;
         e.preventDefault();
         handleToggleFlip();
       } else if (isFlipped) {
@@ -529,13 +652,41 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isEditingCard, isFinished, isProcessing, isFlipped, handleReview, handleToggleFlip]);
+  }, [
+    isEditingCard,
+    isFinished,
+    isFlipped,
+    handleReview,
+    handleToggleFlip,
+    clearPendingAutoAudio,
+    onClose,
+  ]);
+
+  const handleModeChange = (nextMode: 'srs' | 'type') => {
+    setStudyMode(nextMode);
+    setTypedAnswer('');
+  };
 
   const handleTypeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typedAnswer.trim() || !currentCard) return;
     haptics.selection();
     setIsFlipped(true);
+  };
+
+  const handleStudyAgain = () => {
+    sessionStartTimeRef.current = Date.now();
+    sessionLoggedRef.current = false;
+    setMilestoneBonusXp(0);
+    setMilestoneBadge(null);
+    setCurrentCardIndex(0);
+    setIsFlipped(false);
+    setTypedAnswer('');
+    setSaveErrorGrade(null);
+    setIsFinished(false);
+    setReviewedCount(0);
+    setTotalXpEarned(0);
+    setIsQueueInitialized(false);
   };
 
   const previewIntervals = useMemo(() => {
@@ -547,259 +698,233 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
     );
   }, [currentCard, isJa]);
 
+  const deckTitle = currentSubject
+    ? currentSubject.name.replace(/\s*\(\d+\s*ta\s*card\)/gi, '')
+    : t('flashcards.session.allDecksTitle');
+
+  const dialogShell = (content: React.ReactNode) =>
+    renderPortal(
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="study-session-title"
+        tabIndex={-1}
+        className="fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-background/95 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom,20px))] pt-[max(1rem,env(safe-area-inset-top,16px))] backdrop-blur-xl focus:outline-none sm:p-6"
+      >
+        {content}
+      </div>,
+    );
+
   if (!isQueueInitialized) {
-    return renderPortal(
-      <div className="bg-background/98 fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-2xl">
-        <div className="space-y-4 text-center">
-          <Loader2 size={40} className="mx-auto animate-spin text-primary" />
-          <p className="text-sm font-extrabold text-foreground">Kartochkalar tayyorlanmoqda...</p>
-        </div>
+    return dialogShell(
+      <div className="my-auto flex flex-col items-center justify-center">
+        <h2 id="study-session-title" className="sr-only">
+          {deckTitle}
+        </h2>
+        <LoadingState label={t('flashcards.session.preparing')} />
       </div>,
     );
   }
 
   if (queue.length === 0) {
-    return renderPortal(
-      <div className="bg-background/98 fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-2xl">
-        <div className="w-full max-w-md space-y-6 rounded-3xl border border-border bg-card p-8 text-center shadow-2xl animate-in zoom-in-95">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <Layers size={36} />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black text-foreground">
-              {isJa ? 'カードがありません' : 'Kartalar topilmadi'}
-            </h2>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {currentSubject ? `"${currentSubject.name}" to'plamida` : "Barcha to'plamlarda"}{' '}
-              o‘rganish uchun karta yo‘q.
-            </p>
-          </div>
-          <Button
-            onClick={onClose}
-            className="w-full rounded-xl bg-primary py-3 font-black text-primary-foreground"
-          >
-            To'plamlarga Qaytish
-          </Button>
-        </div>
+    return dialogShell(
+      <div className="mx-auto my-auto w-full max-w-md">
+        <h2 id="study-session-title" className="sr-only">
+          {deckTitle}
+        </h2>
+        <EmptyState
+          icon={<Layers className="h-6 w-6" />}
+          title={
+            isInvalidSubject ? t('flashcards.empty.invalidTitle') : t('flashcards.empty.title')
+          }
+          description={
+            isInvalidSubject
+              ? t('flashcards.empty.invalidDescription')
+              : currentSubject
+                ? t('flashcards.empty.deckDescription', { name: currentSubject.name })
+                : t('flashcards.empty.allDescription')
+          }
+          action={
+            <PrimaryAction onClick={onClose} fullWidthOnMobile>
+              {t('flashcards.session.backToDecks')}
+            </PrimaryAction>
+          }
+        />
       </div>,
     );
   }
 
   if (isFinished) {
-    return renderPortal(
-      <div className="bg-background/98 fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-2xl">
-        <div className="w-full max-w-md space-y-6 rounded-3xl border border-border bg-card p-8 text-center shadow-2xl animate-in zoom-in-95">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[#C9A961]/15 text-[#C9A961]">
-            <Trophy size={44} />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black text-foreground">
-              {isJa ? '学習セッション完了！ 🎉' : "Mashg'ulot Yakunlandi! 🎉"}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {isJa ? (
-                <>
-                  <strong>{reviewedCount} 枚</strong>のカードを学習し、
-                  <strong>+{totalXpEarned} XP</strong> を獲得しました！
-                </>
-              ) : (
-                <>
-                  Siz <strong>{reviewedCount} ta</strong> kartochkani muvaffaqiyatli takrorladingiz
-                  va <strong>+{totalXpEarned} XP</strong> yutib oldingiz!
-                </>
-              )}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-border bg-muted/40 p-4 text-center">
-            <div>
-              <span className="block text-[10px] font-bold uppercase text-muted-foreground">
-                {isJa ? '復習済みカード' : 'Takrorlangan'}
-              </span>
-              <span className="text-xl font-black text-foreground">
-                {reviewedCount} {isJa ? '枚' : 'ta'}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold uppercase text-[#C9A961]">
-                {isJa ? '獲得 XP' : 'Yutilgan XP'}
-              </span>
-              <span className="text-xl font-black text-[#C9A961]">+{totalXpEarned} XP</span>
-            </div>
-          </div>
-
-          {milestoneBonusXp > 0 && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-center animate-in zoom-in-95">
-              <div className="flex items-center justify-center gap-2 text-sm font-bold text-amber-400">
-                <Sparkles size={16} />
-                <span>
-                  {isJa
-                    ? `マイルストーン達成ボーナス: +${milestoneBonusXp} XP！`
-                    : `Katta Qism Yakunlandi: +${milestoneBonusXp} XP Bonusi!`}
-                </span>
-              </div>
-              {milestoneBadge && (
-                <p className="mt-1 text-xs font-medium text-amber-300/80">🏅 {milestoneBadge}</p>
-              )}
-            </div>
-          )}
-
-          <div className="flex gap-3">
-            <Button
-              onClick={() => {
-                sessionStartTimeRef.current = Date.now();
-                sessionLoggedRef.current = false;
-                setMilestoneBonusXp(0);
-                setMilestoneBadge(null);
-                setCurrentCardIndex(0);
-                setIsFlipped(false);
-                setIsFinished(false);
-                setReviewedCount(0);
-              }}
-              variant="secondary"
-              className="flex-1 rounded-xl py-3 font-bold"
-            >
-              <RotateCcw size={16} className="mr-2" /> {isJa ? 'もう一度復習' : "Qayta O'rganish"}
-            </Button>
-            <Button
-              onClick={onClose}
-              className="flex-1 rounded-xl bg-primary py-3 font-black text-primary-foreground"
-            >
-              {isJa ? '完了' : 'Tugatish'}
-            </Button>
-          </div>
-        </div>
+    return dialogShell(
+      <div className="mx-auto my-auto flex w-full justify-center">
+        <StudySessionSummary
+          reviewedCount={reviewedCount}
+          totalXpEarned={totalXpEarned}
+          milestoneBonusXp={milestoneBonusXp}
+          milestoneBadge={milestoneBadge}
+          onStudyAgain={handleStudyAgain}
+          onClose={onClose}
+          onGoToDashboard={onGoToDashboard}
+        />
       </div>,
     );
   }
 
-  const progressPercentage = Math.round((currentCardIndex / queue.length) * 100);
+  const progressPercentage = Math.round(((currentCardIndex + 1) / queue.length) * 100);
 
-  return renderPortal(
-    <div className="bg-background/98 fixed inset-0 z-[100] flex flex-col overflow-y-auto p-3 pb-[max(1.5rem,env(safe-area-inset-bottom,20px))] pt-[max(1rem,env(safe-area-inset-top,16px))] backdrop-blur-2xl sm:p-4 md:p-8">
-      {/* Top Bar */}
-      <div className="mx-auto mb-4 flex w-full max-w-3xl items-center justify-between gap-2 sm:mb-6 sm:gap-4">
-        <button
-          onClick={onClose}
-          className="flex shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl p-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground active:scale-95"
-          aria-label={isJa ? '単語帳一覧に戻る' : "To'plamlarga qaytish"}
-        >
-          <ArrowLeft size={18} />
-          <span className="hidden sm:inline">
-            {isJa ? '単語帳一覧に戻る' : "To'plamlarga qaytish"}
-          </span>
-        </button>
-
-        {/* Progress bar */}
-        <div className="min-w-[50px] max-w-xs flex-1 space-y-1">
-          <div className="flex justify-between text-[10px] font-bold text-muted-foreground sm:text-[11px]">
-            <span>
-              {currentCardIndex + 1} / {queue.length}
-            </span>
-            <span>{progressPercentage}%</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted sm:h-2">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-[#C9A961] transition-all duration-300"
-              style={{ width: `${progressPercentage}%` }}
-            />
+  return dialogShell(
+    <>
+      {/* Accessible Top Header */}
+      <header className="mx-auto mb-ds-4 flex w-full max-w-3xl flex-wrap items-center justify-between gap-ds-2 sm:mb-ds-6">
+        <div className="flex min-w-0 items-center gap-ds-2">
+          <button
+            type="button"
+            onClick={() => {
+              clearPendingAutoAudio();
+              onClose();
+            }}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('flashcards.session.backToDecks')}
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('flashcards.session.backToDecks')}</span>
+          </button>
+          <div className="min-w-0">
+            <h2 id="study-session-title" className="truncate text-sm font-semibold text-foreground">
+              {deckTitle}
+            </h2>
+            <p className="ds-caption hidden truncate sm:block">
+              {t('flashcards.session.queueStats', {
+                due: queueBreakdown.dueCount,
+                new: queueBreakdown.newCount,
+                total: queueBreakdown.totalCount,
+              })}
+            </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Audio Accent toggle */}
+        <div className="flex shrink-0 items-center gap-ds-2">
           {!isJapanese && (
             <select
+              aria-label="Audio accent"
               value={accent}
-              onChange={(e) => setAccent(e.target.value as any)}
-              className="focus:outline-hidden rounded-xl border border-border bg-muted/60 px-2 py-1 text-[11px] font-bold text-foreground sm:px-2.5 sm:py-1.5 sm:text-xs"
+              onChange={(e) => setAccent(e.target.value as 'en-US' | 'en-GB' | 'ja-JP')}
+              className="min-h-11 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="en-US">🇺🇸 US</option>
-              <option value="en-GB">🇬🇧 UK</option>
+              <option value="en-US">US</option>
+              <option value="en-GB">UK</option>
             </select>
           )}
 
-          {/* Auto Audio Playback Toggle */}
           <button
+            type="button"
             onClick={toggleAutoAudio}
-            className={`flex cursor-pointer touch-manipulation items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-all sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs ${
-              autoAudio
-                ? 'border-primary/40 bg-primary/10 text-primary shadow-xs'
-                : 'border-border bg-card text-muted-foreground hover:text-foreground'
-            }`}
-            title={
-              autoAudio
-                ? isJa
-                  ? '自動音声: オン'
-                  : 'Avtomatik ovoz: Yoqilgan'
-                : isJa
-                  ? '自動音声: オフ'
-                  : 'Avtomatik ovoz: O‘chirilgan'
+            aria-pressed={autoAudio}
+            aria-label={
+              autoAudio ? t('flashcards.session.audioAutoOn') : t('flashcards.session.audioAutoOff')
             }
+            title={
+              autoAudio ? t('flashcards.session.audioAutoOn') : t('flashcards.session.audioAutoOff')
+            }
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              autoAudio
+                ? 'border-primary/35 bg-primary/10 text-primary'
+                : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+            }`}
           >
-            <Volume2 size={14} className={autoAudio ? 'animate-pulse text-primary' : ''} />
-            <span className="hidden sm:inline">
-              {autoAudio ? (isJa ? '音声: オン' : 'Ovoz: On') : isJa ? '音声: オフ' : 'Ovoz: Off'}
+            <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline">
+              {autoAudio
+                ? t('flashcards.session.audioLabelOn')
+                : t('flashcards.session.audioLabelOff')}
             </span>
           </button>
 
-          {/* Study Mode: Flashcard / Typing */}
-          <div className="flex rounded-xl border border-border bg-card p-0.5 sm:p-1">
-            <button
-              onClick={() => setStudyMode('srs')}
-              className={`touch-manipulation rounded-lg px-2 py-0.5 text-[10px] font-extrabold transition-all sm:px-2.5 sm:py-1 sm:text-[11px] ${
-                studyMode === 'srs'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted-foreground'
-              }`}
-            >
-              {isJa ? 'SRS暗記' : 'SRS'}
-            </button>
-            <button
-              onClick={() => setStudyMode('type')}
-              className={`touch-manipulation rounded-lg px-2 py-0.5 text-[10px] font-extrabold transition-all sm:px-2.5 sm:py-1 sm:text-[11px] ${
-                studyMode === 'type'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted-foreground'
-              }`}
-            >
-              {isJa ? '入力' : 'Yozma'}
-            </button>
-          </div>
+          <SegmentedControl<'srs' | 'type'>
+            ariaLabel={t('flashcards.session.modeLabel')}
+            value={studyMode}
+            onChange={handleModeChange}
+            tone="primary"
+            options={[
+              { value: 'srs', label: t('flashcards.session.modeSrs') },
+              { value: 'type', label: t('flashcards.session.modeType') },
+            ]}
+          />
+        </div>
+      </header>
+
+      {/* Progress Row */}
+      <div className="mx-auto mb-ds-4 w-full max-w-2xl space-y-1">
+        <div className="flex items-center justify-between text-xs font-medium tabular-nums text-muted-foreground">
+          <span>
+            {currentCardIndex + 1} / {queue.length}
+          </span>
+          <span>{progressPercentage}%</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={t('flashcards.session.progressLabel')}
+          aria-valuenow={currentCardIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={queue.length}
+          className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300 motion-reduce:transition-none"
+            style={{ width: `${progressPercentage}%` }}
+          />
         </div>
       </div>
 
-      {/* Main Interactive Flashcard Stage */}
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-4">
+      {/* Screen-reader flip status announcement */}
+      <p className="sr-only" aria-live="polite">
+        {isFlipped
+          ? t('flashcards.session.flippedAnnouncement')
+          : t('flashcards.session.frontAnnouncement')}
+      </p>
+
+      {/* Main Flashcard Stage */}
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-2">
+        {saveErrorGrade !== null && (
+          <ErrorState
+            compact
+            title={t('flashcards.session.saveErrorTitle')}
+            description={t('flashcards.session.saveErrorDesc')}
+            onRetry={() => void handleReview(saveErrorGrade)}
+            className="mb-ds-4 w-full"
+          />
+        )}
+
         {isEditingCard ? (
-          <div className="relative flex min-h-[380px] w-full flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-2xl md:p-8">
-            <div className="space-y-3.5 text-left">
-              <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                <span className="flex items-center gap-2 text-sm font-black text-foreground">
-                  <Edit3 size={16} className="text-amber-500" />
-                  {isJa ? 'カード編集' : 'Fleshkartani tahrirlash'}
+          <div className="relative flex min-h-[360px] w-full flex-col justify-between rounded-lg border border-border bg-surface p-ds-6 shadow-md">
+            <div className="space-y-ds-4 text-left">
+              <div className="flex items-center justify-between border-b border-border-subtle pb-ds-2">
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Edit3 size={16} className="text-warning" aria-hidden="true" />
+                  {t('flashcards.session.editCard')}
                 </span>
                 {isAdmin && (
-                  <span className="flex items-center gap-1 rounded-lg bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-600">
-                    <ShieldCheck size={13} /> Admin
+                  <span className="flex items-center gap-1 rounded-sm bg-warning/10 px-2.5 py-0.5 text-xs font-semibold text-warning">
+                    <ShieldCheck size={13} aria-hidden="true" /> Admin
                   </span>
                 )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-muted-foreground">
+                  <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                     {isJa ? '単語・漢字 (Front)' : "So'z / Yaponcha (Front)"}
                   </label>
                   <input
                     type="text"
                     value={editFront}
                     onChange={(e) => setEditFront(e.target.value)}
-                    className="focus:outline-hidden w-full rounded-xl border border-border bg-muted/70 px-3 py-2 text-sm font-bold text-foreground focus:ring-2 focus:ring-primary"
+                    className="min-h-11 w-full rounded-md border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-muted-foreground">
+                  <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                     {isJa ? '読み・ふりがな (Phonetic)' : "O'qilishi / Furigana (Phonetic)"}
                   </label>
                   <input
@@ -807,25 +932,25 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
                     value={editPhonetic}
                     onChange={(e) => setEditPhonetic(e.target.value)}
                     placeholder="Masalan: わたし - watashi"
-                    className="focus:outline-hidden w-full rounded-xl border border-border bg-muted/70 px-3 py-2 text-sm font-medium text-foreground focus:ring-2 focus:ring-primary"
+                    className="min-h-11 w-full rounded-md border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-muted-foreground">
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                   {isJa ? '意味・翻訳 (Back)' : "O'zbekcha tarjimasi / Ma'nosi (Back)"}
                 </label>
                 <textarea
                   value={editBack}
                   onChange={(e) => setEditBack(e.target.value)}
                   rows={2}
-                  className="focus:outline-hidden w-full rounded-xl border border-border bg-muted/70 px-3 py-2 text-sm font-semibold text-foreground focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-md border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-muted-foreground">
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                   {isJa
                     ? '例文・文法構造 (Structure & Example)'
                     : 'Struktura / Misol jumlasi (Example)'}
@@ -835,12 +960,12 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
                   onChange={(e) => setEditExample(e.target.value)}
                   rows={2}
                   placeholder="Misol jumlasi yoki grammatik izoh..."
-                  className="focus:outline-hidden w-full rounded-xl border border-border bg-muted/70 px-3 py-2 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-md border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
 
               {isAdmin && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2.5 transition-colors hover:bg-primary/10">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-primary/25 bg-primary/5 p-2.5">
                   <input
                     type="checkbox"
                     checked={editGlobal}
@@ -848,10 +973,10 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
                     className="h-4 w-4 rounded-sm border-primary text-primary focus:ring-primary"
                   />
                   <div className="text-xs">
-                    <span className="flex items-center gap-1 font-black text-primary">
-                      <Globe size={14} /> Umumiy production bazasiga saqlash
+                    <span className="flex items-center gap-1 font-semibold text-primary">
+                      <Globe size={14} aria-hidden="true" /> Umumiy production bazasiga saqlash
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-muted-foreground">
                       O'zgarish barcha foydalanuvchilar va darsliklar uchun to'liq amal qiladi.
                     </span>
                   </div>
@@ -860,17 +985,19 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button
+                  type="button"
                   onClick={() => setIsEditingCard(false)}
                   variant="secondary"
-                  className="text-xs font-bold"
+                  className="min-h-11 rounded-md text-xs font-semibold"
                 >
-                  {isJa ? 'キャンセル' : 'Bekor qilish'}
+                  {t('common.cancel')}
                 </Button>
                 <Button
+                  type="button"
                   onClick={handleSaveEdit}
-                  className="bg-primary text-xs font-bold text-primary-foreground shadow-md"
+                  className="min-h-11 rounded-md text-xs font-semibold"
                 >
-                  {isJa ? '保存' : 'Saqlash'}
+                  {t('common.save')}
                 </Button>
               </div>
             </div>
@@ -880,86 +1007,77 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
             data-testid="study-card"
             style={cardStyle}
             {...swipeHandlers}
-            className="perspective-1000 relative min-h-[300px] w-full cursor-pointer select-none sm:min-h-[340px] md:min-h-[380px]"
+            className="perspective-1000 relative min-h-[280px] w-full cursor-pointer select-none sm:min-h-[340px]"
           >
-            {/* Visual Swipe Badges */}
             {isDragging && swipeDirection === 'left' && (
               <div
-                className="pointer-events-none absolute right-3 top-3 z-40 flex items-center gap-1.5 rounded-2xl border-2 border-rose-500 bg-rose-500/20 px-3 py-1 text-xs font-black text-rose-500 shadow-lg backdrop-blur-md sm:right-4 sm:top-4 sm:px-3.5 sm:py-1.5"
-                style={{ opacity: Math.max(0.35, swipeProgress) }}
+                className="pointer-events-none absolute right-3 top-3 z-40 flex items-center gap-1.5 rounded-md border border-danger bg-danger/15 px-3 py-1.5 text-xs font-semibold text-danger"
+                style={{ opacity: Math.max(0.4, swipeProgress) }}
               >
-                <span>🔄</span>
-                <span>{isJa ? 'もう一度 (Again)' : 'Qayta (Again)'}</span>
+                <span>{t('flashcards.session.swipeAgain')}</span>
               </div>
             )}
             {isDragging && swipeDirection === 'right' && (
               <div
-                className="pointer-events-none absolute left-3 top-3 z-40 flex items-center gap-1.5 rounded-2xl border-2 border-primary bg-primary/20 px-3 py-1 text-xs font-black text-primary shadow-lg backdrop-blur-md sm:left-4 sm:top-4 sm:px-3.5 sm:py-1.5"
-                style={{ opacity: Math.max(0.35, swipeProgress) }}
+                className="pointer-events-none absolute left-3 top-3 z-40 flex items-center gap-1.5 rounded-md border border-primary bg-primary/15 px-3 py-1.5 text-xs font-semibold text-primary"
+                style={{ opacity: Math.max(0.4, swipeProgress) }}
               >
-                <span>👍</span>
-                <span>{isJa ? '良好 (Good)' : 'Yaxshi (Good)'}</span>
+                <span>{t('flashcards.session.swipeGood')}</span>
               </div>
             )}
 
             <div
-              className={`transform-style-3d relative h-full min-h-[300px] w-full transition-transform duration-500 sm:min-h-[340px] md:min-h-[380px] ${
+              className={`transform-style-3d relative h-full min-h-[280px] w-full transition-transform duration-500 motion-reduce:transition-none sm:min-h-[340px] ${
                 isFlipped ? 'rotate-y-180' : ''
               }`}
             >
               {/* Front Side */}
-              <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-2xl transition-all hover:border-primary/40 sm:rounded-3xl sm:p-6 md:p-8">
-                {/* Top Card Controls */}
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-extrabold text-primary sm:px-3 sm:py-1 sm:text-xs">
-                    {currentSubject?.name
-                      ? currentSubject.name.replace(/\s*\(\d+\s*ta\s*card\)/gi, '')
-                      : isJa
-                        ? 'SRS 単語カード'
-                        : 'SRS Fleshkarta'}
+              <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-lg border border-border bg-surface p-ds-4 shadow-sm sm:p-ds-8">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate rounded-full bg-surface-elevated px-3 py-1 text-xs font-semibold text-primary">
+                    {currentSubject ? deckTitle : t('flashcards.session.frontBadge')}
                   </span>
 
-                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                     <button
+                      type="button"
                       onClick={handleSpeak}
-                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl p-1.5 text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary sm:p-2"
-                      title={isJa ? '音声再生 (TTS)' : 'Ovoz chiqarish (TTS)'}
-                      aria-label={isJa ? '音声再生 (TTS)' : 'Ovoz chiqarish (TTS)'}
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title={t('flashcards.session.speakFront')}
+                      aria-label={t('flashcards.session.speakFront')}
                     >
-                      <Volume2 size={18} className="sm:h-5 sm:w-5" />
+                      <Volume2 className="h-5 w-5" aria-hidden="true" />
                     </button>
 
                     {isAdmin && (
                       <>
                         <button
+                          type="button"
                           onClick={handleStartEdit}
-                          className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl p-1.5 text-muted-foreground transition-all hover:bg-[#C9A961]/10 hover:text-[#C9A961] sm:p-2"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-warning/10 hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           title={isJa ? '編集' : 'Tahrirlash'}
                           aria-label={isJa ? '編集' : 'Tahrirlash'}
                         >
-                          <Edit3 size={16} className="sm:h-[18px] sm:w-[18px]" />
+                          <Edit3 className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
+                          type="button"
                           onClick={handleDeleteCard}
                           aria-label={
                             deleteArmedFor === currentCard?.id
-                              ? isJa
-                                ? '削除の確認'
-                                : "O'chirishni tasdiqlash"
-                              : isJa
-                                ? '削除'
-                                : "O'chirish"
+                              ? t('flashcards.session.deleteConfirm')
+                              : t('flashcards.session.deleteCard')
                           }
-                          className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl transition-all active:scale-95 ${
+                          className={`flex min-h-11 items-center justify-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                             deleteArmedFor === currentCard?.id
-                              ? 'min-w-[44px] bg-rose-600 px-3 text-xs font-bold text-white shadow-md'
-                              : 'min-w-[44px] p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500 sm:p-2'
+                              ? 'min-w-11 bg-danger text-danger-foreground'
+                              : 'min-w-11 text-muted-foreground hover:bg-danger/10 hover:text-danger'
                           }`}
                         >
                           {deleteArmedFor === currentCard?.id ? (
-                            <span>{isJa ? '本当に削除?' : 'Aniqmi?'}</span>
+                            <span>{t('flashcards.session.deleteConfirm')}</span>
                           ) : (
-                            <Trash2 size={16} className="sm:h-[18px] sm:w-[18px]" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           )}
                         </button>
                       </>
@@ -967,89 +1085,86 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
                   </div>
                 </div>
 
-                {/* Card Front Content */}
-                <div className="my-auto py-4 text-center sm:py-6">
-                  <h3 className="break-words text-2xl font-black leading-tight tracking-tight text-foreground sm:text-3xl md:text-4xl">
+                <div className="my-auto py-4 text-center">
+                  <h3 className="break-words text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
                     <FuriganaText text={cleanCardFront(currentCard?.front)} />
                   </h3>
-                  <p className="flex items-center justify-center gap-1.5 pt-4 text-[11px] font-bold text-muted-foreground/60 sm:pt-6 sm:text-xs">
-                    <Keyboard size={14} className="hidden sm:inline" />{' '}
-                    {isJa
-                      ? 'スペースキーまたはカードをタップ/スワイプして裏返す'
-                      : 'Kartani bosing yoki suring (Space)'}
+                  <p className="ds-caption flex items-center justify-center gap-1.5 pt-4">
+                    <Keyboard size={14} className="hidden sm:inline" aria-hidden="true" />
+                    <span>{t('flashcards.session.flipHint')}</span>
                   </p>
                 </div>
 
-                {/* Footer Status */}
-                <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground sm:text-[11px]">
+                <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                   <span>
-                    {isJa
-                      ? `復習回数: ${currentCard?.repetitions || 0}回`
-                      : `Repetitsiya: ${currentCard?.repetitions || 0}`}
+                    {t('flashcards.session.repetitions', { count: currentCard?.repetitions || 0 })}
                   </span>
                   <span>
-                    {isJa
-                      ? `学習間隔: ${currentCard?.interval || 0}日`
-                      : `Interval: ${currentCard?.interval || 0} kun`}
+                    {t('flashcards.session.intervalDays', { count: currentCard?.interval || 0 })}
                   </span>
                 </div>
               </div>
 
               {/* Back Side */}
-              <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-2xl border-2 border-primary/50 bg-gradient-to-br from-card via-card to-primary/5 p-4 shadow-2xl sm:rounded-3xl sm:p-6 md:p-8">
-                {/* Top Card Controls */}
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 sm:px-3 sm:py-1 sm:text-xs">
-                    {isJa ? '解答 (Answer)' : 'Javob'}
+              <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-lg border border-primary/40 bg-surface p-ds-4 shadow-sm sm:p-ds-8">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                    {t('flashcards.session.answerBadge')}
                   </span>
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <div onClick={(e) => e.stopPropagation()}>
                     <button
+                      type="button"
                       onClick={handleSpeak}
-                      className="cursor-pointer rounded-xl p-1.5 text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary sm:p-2"
-                      title={isJa ? '音声再生 (TTS)' : 'Ovoz chiqarish (TTS)'}
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title={t('flashcards.session.speakFront')}
+                      aria-label={t('flashcards.session.speakFront')}
                     >
-                      <Volume2 size={18} className="sm:h-5 sm:w-5" />
+                      <Volume2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
-                {/* Card Back Content */}
-                <div className="my-auto space-y-2.5 py-3 text-center sm:space-y-3 sm:py-4">
-                  <p className="break-words text-lg font-black leading-relaxed text-primary sm:text-xl md:text-2xl">
+                <div className="my-auto space-y-ds-3 overflow-y-auto py-2 text-center">
+                  {studyMode === 'type' && typedAnswer.trim() && (
+                    <div className="mx-auto max-w-md rounded-md border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs">
+                      <span className="font-semibold text-muted-foreground">
+                        {t('flashcards.session.yourAnswer')}:{' '}
+                      </span>
+                      <span className="font-medium text-foreground">{typedAnswer.trim()}</span>
+                    </div>
+                  )}
+
+                  <p className="break-words text-lg font-bold leading-relaxed text-primary sm:text-2xl">
                     {currentCard?.back}
                   </p>
+
                   {currentCard?.phonetic ? (
-                    <p className="break-words text-xs font-semibold text-muted-foreground/90">
-                      {currentCard.phonetic}
-                    </p>
+                    <p className="ds-body break-words font-medium">{currentCard.phonetic}</p>
                   ) : (
-                    <p className="break-words text-xs font-semibold text-muted-foreground/80">
-                      {cleanCardFront(currentCard?.front)}
-                    </p>
+                    <p className="ds-caption break-words">{cleanCardFront(currentCard?.front)}</p>
                   )}
+
                   {currentCard?.example && (
-                    <div className="mx-auto mt-2 max-w-lg rounded-2xl border border-primary/20 bg-primary/5 p-3 text-left shadow-xs">
-                      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-extrabold text-primary">
-                        <span>💬</span>
-                        <span>{isJa ? '例文' : 'Misol jumla:'}</span>
+                    <div className="mx-auto max-w-lg rounded-md border border-border-subtle bg-surface-elevated p-3 text-left">
+                      <div className="mb-1 text-xs font-semibold text-primary">
+                        {t('flashcards.session.exampleLabel')}
                       </div>
-                      <div className="whitespace-pre-line text-xs font-semibold leading-relaxed text-foreground sm:text-sm">
+                      <div className="whitespace-pre-line text-xs font-medium leading-relaxed text-foreground sm:text-sm">
                         <FuriganaText text={currentCard.example} />
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Footer Status */}
-                <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground sm:text-[11px]">
-                  <span className="hidden sm:inline">SM-2 Algoritmi</span>
-                  <span className="font-extrabold text-primary sm:hidden">
-                    {isJa ? '👈 もう一度 | 良好 👉' : '👈 Qayta | Yaxshi 👉'}
+                <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                  <span className="hidden sm:inline">{t('flashcards.session.sm2Label')}</span>
+                  <span className="font-semibold text-primary sm:hidden">
+                    {t('flashcards.session.swipeHint')}
                   </span>
                   <span>
-                    {isJa
-                      ? `難易度: ${(currentCard?.easeFactor || 2.5).toFixed(2)}`
-                      : `Osonlik: ${(currentCard?.easeFactor || 2.5).toFixed(2)}`}
+                    {t('flashcards.session.easeLabel', {
+                      value: (currentCard?.easeFactor || 2.5).toFixed(2),
+                    })}
                   </span>
                 </div>
               </div>
@@ -1057,85 +1172,105 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
           </div>
         )}
 
+        {/* Explicit accessible flip button */}
+        {!isEditingCard && (
+          <div className="mt-ds-3 flex w-full justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleToggleFlip}
+              aria-pressed={isFlipped}
+              className="min-h-11 w-full rounded-md sm:w-auto sm:min-w-[14rem]"
+            >
+              <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isFlipped
+                  ? t('flashcards.session.hideAnswer')
+                  : t('flashcards.session.showAnswer')}
+              </span>
+            </Button>
+          </div>
+        )}
+
         {/* Typing Mode Input Form */}
-        {studyMode === 'type' && !isFlipped && (
-          <form onSubmit={handleTypeSubmit} className="mt-3 flex w-full gap-2 sm:mt-4">
+        {studyMode === 'type' && !isFlipped && !isEditingCard && (
+          <form onSubmit={handleTypeSubmit} className="mt-ds-3 flex w-full gap-ds-2">
+            <label htmlFor={typingInputId} className="sr-only">
+              {t('flashcards.session.typingLabel')}
+            </label>
             <input
+              id={typingInputId}
               type="text"
-              placeholder={isJa ? '意味や読み方を入力...' : 'Tarjimasini yozing...'}
+              placeholder={t('flashcards.session.typingPlaceholder')}
               value={typedAnswer}
               onChange={(e) => setTypedAnswer(e.target.value)}
-              className="focus:outline-hidden flex-1 rounded-2xl border border-border bg-muted/60 px-3.5 py-2.5 text-xs font-bold text-foreground focus:ring-2 focus:ring-primary sm:px-4 sm:py-3 sm:text-sm"
-              autoFocus
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-input bg-surface px-3.5 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
             <Button
               type="submit"
-              className="rounded-2xl bg-primary px-4 text-xs font-bold text-primary-foreground sm:px-6 sm:text-sm"
+              disabled={!typedAnswer.trim()}
+              className="min-h-11 shrink-0 rounded-md px-5 text-sm font-semibold"
             >
-              {isJa ? '判定' : 'Tekshirish'}
+              {t('flashcards.session.typingSubmit')}
             </Button>
           </form>
         )}
 
         {/* SRS Grading Buttons (Again / Hard / Good / Easy) */}
-        {isFlipped && (
+        {isFlipped && !isEditingCard && (
           <div
-            className="mt-4 grid w-full grid-cols-2 gap-2 duration-200 animate-in slide-in-from-bottom-3 sm:mt-6 sm:gap-3 md:grid-cols-4"
+            className="mt-ds-4 grid w-full grid-cols-2 gap-ds-3 md:grid-cols-4"
             style={{
               paddingBottom: 'var(--keyboard-offset, var(--twa-keyboard-offset, 0px))',
             }}
           >
             <button
-              onClick={() => handleReview(Rating.AGAIN)}
+              type="button"
+              onClick={() => void handleReview(Rating.AGAIN)}
               disabled={isProcessing}
-              className="group min-h-[48px] cursor-pointer touch-manipulation select-none rounded-2xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-center font-black text-rose-500 transition-all hover:bg-rose-500/20 active:scale-95 sm:p-3.5"
+              className="min-h-12 cursor-pointer touch-manipulation select-none rounded-md border border-danger/30 bg-danger/10 p-3 text-center font-semibold text-danger transition-colors hover:bg-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="mb-0.5 block text-xs font-black leading-tight sm:mb-1 sm:text-sm sm:leading-none">
-                {isJa ? 'もう一度 (Again)' : 'Qayta (Again)'}
-              </span>
-              <span className="block text-[9px] font-semibold opacity-80 sm:text-[10px]">
+              <span className="block text-sm leading-tight">{t('flashcards.rating.again')}</span>
+              <span className="mt-1 block text-xs font-medium opacity-85">
                 <span className="sm:hidden">{previewIntervals[Rating.AGAIN]}</span>
                 <span className="hidden sm:inline">{previewIntervals[Rating.AGAIN]} (1)</span>
               </span>
             </button>
 
             <button
-              onClick={() => handleReview(Rating.HARD)}
+              type="button"
+              onClick={() => void handleReview(Rating.HARD)}
               disabled={isProcessing}
-              className="group min-h-[48px] cursor-pointer touch-manipulation select-none rounded-2xl border border-[#C9A961]/30 bg-[#C9A961]/15 p-2.5 text-center font-black text-[#C9A961] transition-all hover:bg-[#C9A961]/25 active:scale-95 sm:p-3.5"
+              className="min-h-12 cursor-pointer touch-manipulation select-none rounded-md border border-warning/30 bg-warning/10 p-3 text-center font-semibold text-warning transition-colors hover:bg-warning/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="mb-0.5 block text-xs font-black leading-tight sm:mb-1 sm:text-sm sm:leading-none">
-                {isJa ? '難しい (Hard)' : 'Qiyin (Hard)'}
-              </span>
-              <span className="block text-[9px] font-semibold opacity-80 sm:text-[10px]">
+              <span className="block text-sm leading-tight">{t('flashcards.rating.hard')}</span>
+              <span className="mt-1 block text-xs font-medium opacity-85">
                 <span className="sm:hidden">{previewIntervals[Rating.HARD]}</span>
                 <span className="hidden sm:inline">{previewIntervals[Rating.HARD]} (2)</span>
               </span>
             </button>
 
             <button
-              onClick={() => handleReview(Rating.GOOD)}
+              type="button"
+              onClick={() => void handleReview(Rating.GOOD)}
               disabled={isProcessing}
-              className="group min-h-[48px] cursor-pointer touch-manipulation select-none rounded-2xl border border-primary/30 bg-primary/10 p-2.5 text-center font-black text-primary transition-all hover:bg-primary/20 active:scale-95 sm:p-3.5"
+              className="min-h-12 cursor-pointer touch-manipulation select-none rounded-md border border-primary/30 bg-primary/10 p-3 text-center font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="mb-0.5 block text-xs font-black leading-tight sm:mb-1 sm:text-sm sm:leading-none">
-                {isJa ? '普通 (Good)' : 'Yaxshi (Good)'}
-              </span>
-              <span className="block text-[9px] font-semibold opacity-80 sm:text-[10px]">
+              <span className="block text-sm leading-tight">{t('flashcards.rating.good')}</span>
+              <span className="mt-1 block text-xs font-medium opacity-85">
                 <span className="sm:hidden">{previewIntervals[Rating.GOOD]}</span>
                 <span className="hidden sm:inline">{previewIntervals[Rating.GOOD]} (3)</span>
               </span>
             </button>
 
             <button
-              onClick={() => handleReview(Rating.EASY)}
+              type="button"
+              onClick={() => void handleReview(Rating.EASY)}
               disabled={isProcessing}
-              className="group min-h-[48px] cursor-pointer touch-manipulation select-none rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-center font-black text-emerald-500 transition-all hover:bg-emerald-500/20 active:scale-95 sm:p-3.5"
+              className="min-h-12 cursor-pointer touch-manipulation select-none rounded-md border border-success/30 bg-success/10 p-3 text-center font-semibold text-success transition-colors hover:bg-success/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="mb-0.5 block text-xs font-black leading-tight sm:mb-1 sm:text-sm sm:leading-none">
-                {isJa ? '簡単 (Easy)' : 'Oson (Easy)'}
-              </span>
-              <span className="block text-[9px] font-semibold opacity-80 sm:text-[10px]">
+              <span className="block text-sm leading-tight">{t('flashcards.rating.easy')}</span>
+              <span className="mt-1 block text-xs font-medium opacity-85">
                 <span className="sm:hidden">{previewIntervals[Rating.EASY]}</span>
                 <span className="hidden sm:inline">{previewIntervals[Rating.EASY]} (4)</span>
               </span>
@@ -1143,6 +1278,6 @@ export const FlashcardStudySession: React.FC<FlashcardStudySessionProps> = ({
           </div>
         )}
       </div>
-    </div>,
+    </>,
   );
 };

@@ -7,7 +7,6 @@ import {
   BookOpen,
   CheckCircle2,
   FileText,
-  Loader2,
   Lock,
   AlertTriangle,
   ShieldAlert,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { formatAttribution } from '../types/examMetadata';
 import { Button } from '../components/ui/Button';
+import { PrimaryAction } from '../components/ui/PrimaryAction';
 import { HistoryService } from '../services/HistoryService';
 import {
   evaluateMockExamSession,
@@ -32,6 +32,7 @@ import { calculateJlptScore } from '../utils/jlptScoring';
 import { DailyQuestService } from '../services/DailyQuestService';
 import { useStudyData } from '../context/StudyPlannerContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSafeT } from '../hooks/useSafeT';
 import { ExamService, ExamListItem, NormalizedExam } from '../services/ExamService';
 import { JLPT_MOCK_EXAM_DATA, ExamQuestion } from '../data/jlptMockExamData';
 import { toast } from '../hooks/use-toast';
@@ -113,6 +114,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
   const attemptIdRef = useRef(0);
   const [draftSaveFailed, setDraftSaveFailed] = useState(false);
   const urlLevel = searchParams.get('level')?.toUpperCase();
+  const urlExamId = searchParams.get('examId');
   const initialLevel: 'N5' | 'N4' | 'N3' | 'N2' | 'N1' =
     urlLevel && ['N5', 'N4', 'N3', 'N2', 'N1'].includes(urlLevel)
       ? (urlLevel as any)
@@ -121,6 +123,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
         : 'N5';
 
   const { language } = useLanguage();
+  const t = useSafeT();
   const [level, setLevel] = useState<'N5' | 'N4' | 'N3' | 'N2' | 'N1'>(initialLevel);
   const [step, setStep] = useState<'intro' | 'exam' | 'report'>('intro');
   const [showCertificate, setShowCertificate] = useState<boolean>(false);
@@ -178,9 +181,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
     const el = document.getElementById(`exam-q-${qId}`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('ring-2', 'ring-rose-500');
+      el.classList.add('ring-2', 'ring-primary');
       setTimeout(() => {
-        el.classList.remove('ring-2', 'ring-rose-500');
+        el.classList.remove('ring-2', 'ring-primary');
       }, 2000);
     }
   };
@@ -266,7 +269,6 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           });
 
           setAvailableExams(combinedList);
-          const urlExamId = searchParams.get('examId');
           if (urlExamId) {
             setSelectedExamId(urlExamId);
           } else if (combinedList.length > 0) {
@@ -291,7 +293,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
     return () => {
       isMounted = false;
     };
-  }, [level, searchParams]);
+  }, [level, urlExamId]);
 
   // Active Section State
   const [activeSection, setActiveSection] = useState<'knowledge' | 'reading' | 'listening'>(
@@ -986,7 +988,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           >
             <ArrowLeft size={20} />
           </button>
-          <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-3 py-1 text-xs font-extrabold text-rose-600 dark:text-rose-400">
+          <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary dark:text-primary">
             🎌{' '}
             {language === 'ja'
               ? 'JLPT こうしき もぎしけん'
@@ -1028,40 +1030,37 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       {step === 'intro' && (
         <div className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <div>
-            <h2 className="text-2xl font-semibold text-foreground">
-              {language === 'ja'
-                ? 'テストの設定'
-                : language === 'en'
-                  ? 'Set up your practice exam'
-                  : 'Sinovni tanlang'}
-            </h2>
+            <h2 className="ds-section-title">{t('exams.setupTitle')}</h2>
           </div>
 
           {/* Level Selector */}
-          <div className="grid grid-cols-5 gap-2">
-            {(['N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => (
-              <button
-                key={lvl}
-                aria-pressed={level === lvl}
-                onClick={() => {
-                  setLevel(lvl);
-                  const params = new URLSearchParams(searchParams);
-                  params.set('level', lvl);
-                  params.delete('examId');
-                  setSelectedExamId('');
-                  setLoadingExams(true);
-                  setSearchParams(params);
-                }}
-                className={`min-h-11 rounded-xl border py-3 text-sm font-semibold transition-colors ${
-                  level === lvl
-                    ? 'border-rose-500 bg-primary text-primary-foreground shadow-md shadow-rose-500/20'
-                    : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                {lvl}
-              </button>
-            ))}
-          </div>
+          <fieldset className="space-y-ds-2">
+            <legend className="ds-caption text-left font-medium">{t('exams.chooseLevel')}</legend>
+            <div className="grid grid-cols-5 gap-2">
+              {(['N5', 'N4', 'N3', 'N2', 'N1'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  aria-pressed={level === lvl}
+                  onClick={() => {
+                    setLevel(lvl);
+                    const params = new URLSearchParams(searchParams);
+                    params.set('level', lvl);
+                    params.delete('examId');
+                    setSelectedExamId('');
+                    setLoadingExams(true);
+                    setSearchParams(params);
+                  }}
+                  className={`min-h-11 rounded-md border px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    level === lvl
+                      ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                      : 'border-border bg-surface-elevated text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           {/* Available Mock Exams Selector */}
           <div className="space-y-3 text-left">
@@ -1074,9 +1073,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 </p>
               )}
             <label className="block space-y-2 text-sm font-medium">
-              <span>{language === 'ja' ? 'テスト' : language === 'en' ? 'Test' : 'Sinov'}</span>
+              <span>{t('exams.chooseExam')}</span>
               <select
-                aria-label={language === 'ja' ? 'テスト' : language === 'en' ? 'Test' : 'Sinov'}
+                aria-label={t('exams.chooseExam')}
                 value={selectedExamId}
                 disabled={loadingExams}
                 onChange={(event) => setSelectedExamId(event.target.value)}
@@ -1141,19 +1140,17 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           )}
 
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-sm font-medium">
-              {language === 'ja' ? 'モード' : language === 'en' ? 'Mode' : 'Rejim'}
-            </legend>
+            <legend className="mb-3 text-sm font-medium">{t('exams.chooseMode')}</legend>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
                   {
                     mode: 'official_timed',
-                    label: language === 'ja' ? '試験' : language === 'en' ? 'Exam' : 'Imtihon',
+                    label: t('exams.officialMode'),
                   },
                   {
                     mode: 'practice',
-                    label: language === 'ja' ? '練習' : language === 'en' ? 'Practice' : 'Mashq',
+                    label: t('exams.practiceMode'),
                   },
                 ] as const
               ).map((item) => (
@@ -1171,22 +1168,14 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {examMode === 'official_timed'
-                ? language === 'ja'
-                  ? '時間制限あり。終了したブロックには戻れません。'
-                  : language === 'en'
-                    ? 'Timed blocks. Completed blocks cannot be reopened.'
-                    : 'Vaqt cheklangan. Yakunlangan bo‘limga qaytib bo‘lmaydi.'
-                : language === 'ja'
-                  ? 'セクションを自由に切り替えられます。'
-                  : language === 'en'
-                    ? 'Move freely between sections.'
-                    : 'Bo‘limlar orasida erkin o‘tish mumkin.'}
+                ? t('exams.officialDescription')
+                : t('exams.practiceDescription')}
             </p>
             {examMode === 'official_timed' && (
               <label className="block space-y-2 text-sm font-medium">
-                <span>{language === 'ja' ? '時間' : language === 'en' ? 'Time' : 'Vaqt'}</span>
+                <span>{t('exams.time')}</span>
                 <select
-                  aria-label={language === 'ja' ? '時間' : language === 'en' ? 'Time' : 'Vaqt'}
+                  aria-label={t('exams.time')}
                   value={useFullOfficialTime ? 'full' : 'short'}
                   onChange={(event) => setUseFullOfficialTime(event.target.value === 'full')}
                   className="min-h-12 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base text-foreground sm:text-sm"
@@ -1217,23 +1206,14 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 : 'Natija mashq uchun. Bu rasmiy JLPT bahosi emas.'}
           </p>
 
-          <Button
+          <PrimaryAction
             disabled={isStartingExam || loadingExams}
+            loading={isStartingExam}
             onClick={handleStartExam}
-            className="w-full rounded-2xl bg-primary py-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-rose-500/20 hover:bg-primary/90 disabled:opacity-50"
+            className="sm:w-full"
           >
-            {isStartingExam ? (
-              <span className="flex items-center justify-center gap-2">
-                <Loader2 size={16} className="animate-spin" /> Imtihon tayyorlanmoqda...
-              </span>
-            ) : language === 'ja' ? (
-              '始める'
-            ) : language === 'en' ? (
-              'Start'
-            ) : (
-              'Boshlash'
-            )}
-          </Button>
+            {isStartingExam ? t('exams.preparing') : t('exams.start')}
+          </PrimaryAction>
         </div>
       )}
 
@@ -1243,11 +1223,11 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           {/* Top Stats */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase text-rose-500">
+              <span className="text-xs font-black uppercase text-primary">
                 JLPT {level} Full Simulation Exam
               </span>
               <span className="hidden h-4 w-px bg-border sm:inline-block" />
-              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/20 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10px] font-extrabold text-primary dark:text-primary">
                 {examMode === 'official_timed' ? '🏛️ Rasmiy Bo‘limli Rejim' : '⚡ Erkin Mashq'}
               </span>
             </div>
@@ -1256,10 +1236,10 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             <div
               className={`flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-sm font-extrabold transition-all ${
                 isCriticalTime
-                  ? 'animate-pulse border-red-500 bg-red-500/10 text-red-600 shadow-md shadow-red-500/20 dark:text-red-400'
+                  ? 'animate-pulse border-danger bg-danger/10 text-danger shadow-md shadow-danger/20 dark:text-danger'
                   : isWarningTime
-                    ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                    ? 'border-warning bg-warning/10 text-warning dark:text-warning'
+                    : 'border-primary/20 bg-primary/10 text-primary dark:text-primary'
               }`}
             >
               <Clock size={16} />
@@ -1278,7 +1258,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
               <div className="flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold text-primary dark:text-primary">
                       {`${currentSectionIndex + 1} / ${orderedSections.length}-BO‘LIM`}
                     </span>
                     <h3 className="text-sm font-black text-foreground">
@@ -1294,12 +1274,12 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                     {currentBlockQuestions.length}
                   </span>
                   {isCriticalTime && (
-                    <span className="inline-flex animate-pulse items-center gap-1 rounded-full border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[10px] font-black text-red-600 dark:text-red-400">
+                    <span className="inline-flex animate-pulse items-center gap-1 rounded-full border border-danger/30 bg-danger/15 px-2.5 py-1 text-[10px] font-black text-danger dark:text-danger">
                       <AlertTriangle size={11} /> 1 daqiqadan kam!
                     </span>
                   )}
                   {!isCriticalTime && isWarningTime && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-black text-amber-600 dark:text-amber-400">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/15 px-2.5 py-1 text-[10px] font-black text-warning dark:text-warning">
                       <Clock size={11} /> 5 daqiqadan kam!
                     </span>
                   )}
@@ -1319,17 +1299,17 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                       key={sec.block}
                       className={`flex flex-col justify-between gap-1 rounded-2xl border p-3 transition-all sm:flex-row sm:items-center ${
                         isActive
-                          ? 'border-rose-500 bg-rose-500/10 text-rose-600 shadow-sm ring-1 ring-rose-500/30 dark:text-rose-400'
+                          ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary/30 dark:text-primary'
                           : isSealed
-                            ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400'
+                            ? 'border-success/30 bg-success/5 text-success dark:text-success'
                             : 'border-border bg-muted/20 text-muted-foreground/60'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {isSealed ? (
-                          <CheckCircle2 size={15} className="shrink-0 text-emerald-500" />
+                          <CheckCircle2 size={15} className="shrink-0 text-success" />
                         ) : isActive ? (
-                          <Timer size={15} className="shrink-0 animate-pulse text-rose-500" />
+                          <Timer size={15} className="shrink-0 animate-pulse text-primary" />
                         ) : (
                           <Lock size={15} className="shrink-0 text-muted-foreground/60" />
                         )}
@@ -1352,10 +1332,10 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 <div
                   className={`h-full transition-all duration-300 ${
                     isCriticalTime
-                      ? 'animate-pulse bg-red-500'
+                      ? 'animate-pulse bg-danger'
                       : isWarningTime
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500'
+                        ? 'bg-warning'
+                        : 'bg-primary'
                   }`}
                   style={{
                     width: `${Math.max(0, Math.min(100, (sectionTimeLeft / (sectionTotalDuration || 1)) * 100))}%`,
@@ -1412,18 +1392,18 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                     }
                     setActiveSection(section);
                   }}
-                  className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 font-bold transition-all ${
+                  className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 border-b-2 px-1 font-bold transition-colors ${
                     isActive
-                      ? 'border-rose-500 text-rose-600 dark:text-rose-400'
+                      ? 'border-primary text-primary dark:text-primary'
                       : isSealed
-                        ? 'border-transparent text-emerald-600 dark:text-emerald-400'
+                        ? 'border-transparent text-success dark:text-success'
                         : isLocked
                           ? 'cursor-not-allowed border-transparent text-muted-foreground/40'
                           : 'border-transparent text-muted-foreground'
                   }`}
                 >
                   {isSealed ? (
-                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    <CheckCircle2 size={14} className="text-success" />
                   ) : isLocked ? (
                     <Lock size={14} />
                   ) : section === 'knowledge' ? (
@@ -1435,7 +1415,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                   )}
                   <span>{meta.titleJa}</span>
                   {isSealed && (
-                    <span className="text-[10px] font-normal text-emerald-500">(Muhrlandi)</span>
+                    <span className="text-[10px] font-normal text-success">(Muhrlandi)</span>
                   )}
                 </button>
               );
@@ -1446,18 +1426,18 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           <div className="rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
             <div className="flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-2">
-                <LayoutGrid size={16} className="text-rose-500" />
+                <LayoutGrid size={16} className="text-primary" />
                 <h4 className="text-xs font-black text-foreground">
                   Savollar ({answeredInSection} / {totalInSection} javob berildi)
                 </h4>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[10px] font-semibold">
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500"></span> Javob berilgan (
+                <span className="flex items-center gap-1 text-success dark:text-success">
+                  <span className="h-2 w-2 rounded-full bg-success"></span> Javob berilgan (
                   {answeredInSection})
                 </span>
-                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <span className="h-2 w-2 rounded-full bg-amber-500"></span> Belgilangan (
+                <span className="flex items-center gap-1 text-warning dark:text-warning">
+                  <span className="h-2 w-2 rounded-full bg-warning"></span> Belgilangan (
                   {
                     [...flaggedQuestions].filter((id) =>
                       activeSectionQuestions.some((q) => q.id === id),
@@ -1485,13 +1465,13 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                     onClick={() => scrollToQuestion(q.id)}
                     className={`relative flex h-11 w-11 items-center justify-center rounded-xl border text-sm font-semibold transition-colors ${
                       isAnswered
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600 shadow-xs dark:text-emerald-400'
+                        ? 'border-success/40 bg-success/15 text-success shadow-xs dark:text-success'
                         : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:bg-muted'
                     }`}
                   >
                     <span>{idx + 1}</span>
                     {isFlagged && (
-                      <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[8px] font-black text-slate-950 shadow-xs">
+                      <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-warning text-[8px] font-black text-warning-foreground shadow-xs">
                         ★
                       </span>
                     )}
@@ -1511,15 +1491,15 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                   className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-300"
                 >
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                    <span className="font-mono text-xs font-black text-rose-600 dark:text-rose-400">
+                    <span className="font-mono text-xs font-black text-primary dark:text-primary">
                       {`Q${idx + 1}`}
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleFlagQuestion(q.id)}
-                      className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                      className={`flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-bold transition-colors ${
                         flaggedQuestions.has(q.id)
-                          ? 'border border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          ? 'border border-warning/40 bg-warning/15 text-warning dark:text-warning'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                       }`}
                     >
@@ -1543,9 +1523,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                           key={optIdx}
                           disabled={isOptionDisabled}
                           onClick={() => handleOptionSelect(q, optIdx)}
-                          className={`rounded-xl border p-3 text-center text-xs font-bold transition-all ${
+                          className={`min-h-11 rounded-md border p-3 text-center text-xs font-bold transition-colors ${
                             isSelected
-                              ? 'border-rose-500 bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                              ? 'border-primary bg-primary/20 text-primary dark:text-primary'
                               : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted'
                           } ${isOptionDisabled ? 'cursor-not-allowed opacity-60' : ''}`}
                         >
@@ -1569,7 +1549,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                       <h4 className="text-xs font-extrabold text-foreground">
                         読解 (Reading Passage)
                       </h4>
-                      <span className="font-mono text-xs font-black text-rose-600 dark:text-rose-400">
+                      <span className="font-mono text-xs font-black text-primary dark:text-primary">
                         {`Q${idx + 1}`}
                       </span>
                     </div>
@@ -1583,9 +1563,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                       <button
                         type="button"
                         onClick={() => toggleFlagQuestion(q.id)}
-                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                        className={`flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-bold transition-colors ${
                           flaggedQuestions.has(q.id)
-                            ? 'border border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                            ? 'border border-warning/40 bg-warning/15 text-warning dark:text-warning'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                         }`}
                       >
@@ -1609,14 +1589,14 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                             key={optIdx}
                             disabled={isOptionDisabled}
                             onClick={() => handleOptionSelect(q, optIdx)}
-                            className={`flex w-full items-center justify-between rounded-xl border p-3 text-left text-xs font-bold transition-all ${
+                            className={`flex min-h-11 w-full items-center justify-between rounded-md border p-3 text-left text-xs font-bold transition-colors ${
                               isSelected
-                                ? 'border-rose-500 bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                                ? 'border-primary bg-primary/20 text-primary dark:text-primary'
                                 : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted'
                             } ${isOptionDisabled ? 'cursor-not-allowed opacity-60' : ''}`}
                           >
                             <span>{opt}</span>
-                            {isSelected && <CheckCircle2 size={15} className="text-rose-500" />}
+                            {isSelected && <CheckCircle2 size={15} className="text-primary" />}
                           </button>
                         );
                       })}
@@ -1634,7 +1614,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 >
                   <div className="flex items-center justify-between border-b border-border pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-black text-rose-600 dark:text-rose-400">
+                      <span className="font-mono text-xs font-black text-primary dark:text-primary">
                         {`Q${idx + 1}`}
                       </span>
                       <h4 className="text-xs font-black text-foreground">
@@ -1645,9 +1625,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                       <button
                         type="button"
                         onClick={() => toggleFlagQuestion(q.id)}
-                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                        className={`flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-bold transition-colors ${
                           flaggedQuestions.has(q.id)
-                            ? 'border border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                            ? 'border border-warning/40 bg-warning/15 text-warning dark:text-warning'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                         }`}
                       >
@@ -1661,11 +1641,13 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                         const isThisPlaying = isPlaying && playingAudioId === q.id;
                         return (
                           <button
+                            type="button"
+                            aria-label={isThisPlaying ? "Audioni to'xtatish" : 'Audioni eshitish'}
                             onClick={() => handlePlayAudio(q.id, q.audioUrl, q.script)}
-                            className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold text-white shadow transition-all ${
+                            className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-bold text-primary-foreground shadow-xs transition-colors ${
                               isThisPlaying
-                                ? 'animate-pulse bg-amber-600 hover:bg-amber-700'
-                                : 'bg-rose-500 hover:bg-rose-600'
+                                ? 'animate-pulse bg-warning hover:bg-warning/90'
+                                : 'bg-primary hover:bg-primary'
                             }`}
                           >
                             <Volume2 size={15} />{' '}
@@ -1690,9 +1672,9 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                             key={optIdx}
                             disabled={isOptionDisabled}
                             onClick={() => handleOptionSelect(q, optIdx)}
-                            className={`rounded-xl border p-3 text-center text-xs font-bold transition-all ${
+                            className={`min-h-11 rounded-md border p-3 text-center text-xs font-bold transition-colors ${
                               isSelected
-                                ? 'border-rose-500 bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                                ? 'border-primary bg-primary/20 text-primary dark:text-primary'
                                 : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted'
                             } ${isOptionDisabled ? 'cursor-not-allowed opacity-60' : ''}`}
                           >
@@ -1713,7 +1695,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 <div className="space-y-2">
                   <Button
                     onClick={handleAdvanceSectionClick}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 py-4 text-sm font-extrabold text-white shadow-lg shadow-amber-500/20 transition-all hover:bg-amber-700"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-warning py-4 text-sm font-extrabold text-white shadow-lg shadow-warning/20 transition-all hover:bg-warning/90"
                   >
                     <span>
                       {`${currentSectionIndex + 1}-blokni muhrlash va ${nextSectionSpec?.shortLabel}ga o‘tish ⏩`}
@@ -1727,7 +1709,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
               ) : (
                 <Button
                   onClick={handleSubmitExam}
-                  className="w-full rounded-2xl bg-rose-600 py-4 text-sm font-extrabold text-white shadow-lg shadow-rose-500/20 hover:bg-rose-700"
+                  className="w-full rounded-2xl bg-primary py-4 text-sm font-extrabold text-white shadow-lg shadow-primary/20 hover:bg-primary/90"
                 >
                   Imtihonni Yakunlash & Natijani Baholash 🎯
                 </Button>
@@ -1735,7 +1717,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             ) : (
               <Button
                 onClick={handleSubmitExam}
-                className="w-full rounded-2xl bg-rose-600 py-4 text-sm font-extrabold text-white shadow-lg hover:bg-rose-700"
+                className="w-full rounded-2xl bg-primary py-4 text-sm font-extrabold text-white shadow-lg hover:bg-primary/90"
               >
                 Imtihonni Yakunlash & Natijani Baholash 🎯
               </Button>
@@ -1768,7 +1750,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                         href={activeExam.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:underline dark:text-rose-400"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline dark:text-primary"
                       >
                         <ExternalLink size={11} /> Asl manba
                       </a>
@@ -1793,7 +1775,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       {step === 'report' &&
         (isAnalyzing ? (
           <div className="mx-auto max-w-xl space-y-4 rounded-3xl border border-border bg-card p-8 py-20 text-center shadow-xl">
-            <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-rose-500 border-t-transparent shadow-md" />
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent shadow-md" />
             <h3 className="text-base font-extrabold text-foreground">
               🤖 AI Coach imtihon natijangizni va xatolarni tahlil qilmoqda...
             </h3>
@@ -1823,11 +1805,17 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 {answerCounts.total} ta savol asosida. 180 ballik ko‘rsatkich — mashq uchun taxmin,
                 rasmiy JLPT natijasi emas.
               </p>
-              <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium text-primary">
-                <button onClick={() => navigate('/flashcards?tab=mistakes')}>
+              <div className="mt-4 flex flex-wrap gap-2 text-sm font-medium text-primary">
+                <button
+                  className="min-h-11 rounded-md px-3 hover:bg-primary/10"
+                  onClick={() => navigate('/flashcards?tab=mistakes')}
+                >
                   Xatolarni mashq qilish →
                 </button>
-                <button onClick={() => navigate('/progress?tab=history')}>
+                <button
+                  className="min-h-11 rounded-md px-3 hover:bg-primary/10"
+                  onClick={() => navigate('/progress?tab=history')}
+                >
                   Natijalar tarixi →
                 </button>
               </div>
@@ -1839,10 +1827,10 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 font-extrabold text-foreground">
-                    <Clock size={16} className="text-rose-500" />
+                    <Clock size={16} className="text-primary" />
                     Ishlatilgan vaqt modeli: {completedTimingModel.label}
                   </div>
-                  <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-rose-600 dark:text-rose-400">
+                  <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-primary dark:text-primary">
                     {completedTimingModel.format}
                   </span>
                 </div>
@@ -1892,7 +1880,7 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                           href={activeExam.sourceUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:underline dark:text-rose-400"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline dark:text-primary"
                         >
                           <ExternalLink size={11} /> Manba havolasi
                         </a>
@@ -1948,17 +1936,27 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       {/* Section Transition & Sealing Modal */}
       {showSectionTransitionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md animate-in fade-in">
-          <div className="relative w-full max-w-md space-y-5 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-2xl duration-200 animate-in zoom-in-95">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="section-transition-title"
+            className="relative w-full max-w-md space-y-5 overflow-hidden rounded-lg border border-border bg-card p-6 shadow-md duration-200 animate-in zoom-in-95"
+          >
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2 text-amber-500">
+              <div className="flex items-center gap-2 text-warning">
                 <ShieldAlert size={20} />
-                <h3 className="text-sm font-extrabold text-foreground">
+                <h3
+                  id="section-transition-title"
+                  className="text-sm font-extrabold text-foreground"
+                >
                   Blokni Muhrlash va Keyingisiga O'tish
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Oynani yopish"
                 onClick={() => setShowSectionTransitionModal(false)}
-                className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X size={16} />
               </button>
@@ -1969,30 +1967,30 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 Haqiqiy Japan Foundation / JLPT qoidalariga ko'ra,{' '}
                 <strong className="text-foreground">{currentSpec?.shortLabel}</strong> bo'limi
                 yakunlanadi va javoblaringiz qat'iy{' '}
-                <strong className="text-rose-500">muhrlanadi</strong>.
+                <strong className="text-primary">muhrlanadi</strong>.
               </p>
 
               <div className="space-y-1.5 rounded-2xl border border-border bg-muted/40 p-3">
                 <div className="flex justify-between font-bold text-foreground">
                   <span>Belgilangan savollar:</span>
-                  <span className={unansweredInBlock > 0 ? 'text-amber-500' : 'text-emerald-500'}>
+                  <span className={unansweredInBlock > 0 ? 'text-warning' : 'text-success'}>
                     {answeredInBlock} / {currentBlockQuestions.length} ta
                   </span>
                 </div>
                 {unansweredInBlock > 0 ? (
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-warning dark:text-warning">
                     <AlertTriangle size={13} />
                     <span>{unansweredInBlock} ta savolga javob belgilanmagan!</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-success dark:text-success">
                     <CheckCircle2 size={13} />
                     <span>Barcha savollar to'liq belgilandi!</span>
                   </div>
                 )}
               </div>
 
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-[11px] text-amber-700 dark:text-amber-300">
+              <div className="rounded-xl border border-warning/20 bg-warning/10 p-3 text-[11px] text-warning/90 dark:text-warning/40">
                 ⚠️ Keyingi bo'limga o'tgach, ushbu bo'limga qaytish va javoblarni o'zgartirish
                 imkoni bo'lmaydi.
               </div>
@@ -2000,14 +1998,16 @@ const JlptMockExamContent: React.FC<{ embedded?: boolean }> = ({ embedded = fals
 
             <div className="flex items-center gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowSectionTransitionModal(false)}
-                className="flex-1 rounded-xl border border-border py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted"
+                className="min-h-11 flex-1 rounded-md border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted"
               >
                 Davom etish (Ortga)
               </button>
               <button
+                type="button"
                 onClick={handleConfirmAdvanceSection}
-                className="flex-1 rounded-xl bg-amber-600 py-2.5 text-xs font-black text-white shadow transition-all hover:bg-amber-700"
+                className="min-h-11 flex-1 rounded-md bg-warning px-3 text-xs font-bold text-warning-foreground shadow-xs transition-colors hover:bg-warning/90"
               >
                 Ha, Muhrlab O'tish ⏩
               </button>

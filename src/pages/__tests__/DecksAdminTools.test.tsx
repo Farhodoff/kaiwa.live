@@ -23,9 +23,19 @@ vi.mock('../../context/StudyPlannerContext', () => ({
     addFlashcardsBatch: vi.fn(),
   }),
 }));
-vi.mock('../../context/LanguageContext', () => ({
-  useLanguage: () => ({ language: 'uz', t: (key: string) => key }),
-}));
+vi.mock('../../context/LanguageContext', async () => {
+  const actual = await vi.importActual<typeof import('../../context/LanguageContext')>(
+    '../../context/LanguageContext',
+  );
+  return {
+    ...actual,
+    useLanguage: () => ({
+      language: 'uz',
+      t: (key: string, vars?: Record<string, string | number>) =>
+        actual.translateKey(key, 'uz', vars),
+    }),
+  };
+});
 vi.mock('../../hooks/useSEO', () => ({ useSEO: vi.fn() }));
 vi.mock('../../hooks/useFlashcardImport', () => ({
   useFlashcardImport: () => ({
@@ -73,9 +83,9 @@ describe('Admin-only flashcard creation tools', () => {
       expect(screen.queryByText('Kartalarni boshqarish')).toBeNull();
       tools.forEach((tool) => expect(screen.queryByText(tool)).toBeNull());
       expect(screen.queryByTitle('AI bilan yaratish')).toBeNull();
-      expect(screen.queryByRole('link', { name: /flashcards.addManual/ })).toBeNull();
+      expect(screen.queryByRole('link', { name: /Qo'lda Qo'shish/ })).toBeNull();
       expect(document.querySelector('a[href^="/flashcards/new"]')).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: /flashcards.library/ }));
+      fireEvent.click(screen.getByRole('tab', { name: /Kutubxona/ }));
     },
   );
 
@@ -84,7 +94,7 @@ describe('Admin-only flashcard creation tools', () => {
     show();
     fireEvent.click(screen.getByText('Kartalarni boshqarish'));
     tools.forEach((tool) => expect(screen.getByText(tool)).toBeInTheDocument());
-    expect(screen.getByRole('link', { name: /flashcards.addManual/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Qo'lda Qo'shish/ })).toHaveAttribute(
       'href',
       '/flashcards/new',
     );

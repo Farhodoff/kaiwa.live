@@ -272,8 +272,8 @@ describe('JlptMockExamPage Component Tests', () => {
   it('renders level selectors and loads published exams from ExamService', async () => {
     renderPage('N5');
 
-    expect(screen.getByText('Sinovni tanlang')).toBeInTheDocument();
-    expect(screen.getByText('N5')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Sinovni sozlang' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'N5' })).toHaveClass('min-h-11');
     expect(screen.getByText('N1')).toBeInTheDocument();
 
     await waitFor(() => {
@@ -354,7 +354,10 @@ describe('JlptMockExamPage Component Tests', () => {
     expect(screen.getByText('N2 reading savoli')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/1-blokni muhrlash/i));
-    expect(screen.getByText(/Blokni Muhrlash va Keyingisiga O'tish/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: /Blokni Muhrlash va Keyingisiga O'tish/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Oynani yopish' })).toHaveClass('min-h-11');
     fireEvent.click(screen.getByText(/Ha, Muhrlab O'tish/i));
 
     await waitFor(() => {
