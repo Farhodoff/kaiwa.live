@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 import { useStudyData } from '../../context/StudyPlannerContext';
 import { useSafeT } from '../../hooks/useSafeT';
 import { LessonService } from '../../services/LessonService';
+import type { AdminLessonLevel } from '../../services/AdminLessonService';
 import { Lesson } from '../../types/lesson';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
@@ -78,6 +79,9 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
   const [selectedUnit, setSelectedUnit] = useState<string>(urlUnitRaw);
   const [statusFilter, setStatusFilter] = useState<LessonCatalogStatusFilter>(urlStatusRaw);
   const [searchQuery, setSearchQuery] = useState<string>(urlQueryRaw);
+  const [customLessons, setCustomLessons] = useState<Lesson[]>([]);
+  const [customLessonsLoading, setCustomLessonsLoading] = useState(false);
+  const [customLessonsError, setCustomLessonsError] = useState('');
 
   useEffect(() => {
     const nextLevel = resolveActiveLevel();
@@ -99,10 +103,33 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
     setSearchQuery(urlQueryRaw);
   }, [urlQueryRaw]);
 
-  const currentLessons: Lesson[] = useMemo(
-    () => getLessonsForJlptLevel(activeLevel),
-    [activeLevel],
-  );
+  const loadCustomLessons = useCallback(async () => {
+    setCustomLessonsLoading(true);
+    setCustomLessonsError('');
+    try {
+      setCustomLessons(
+        await LessonService.loadPublishedCustomLessons(
+          activeLevel.toUpperCase() as AdminLessonLevel,
+        ),
+      );
+    } catch (loadError) {
+      setCustomLessons([]);
+      setCustomLessonsError(
+        loadError instanceof Error ? loadError.message : 'Yangi darslar yuklanmadi.',
+      );
+    } finally {
+      setCustomLessonsLoading(false);
+    }
+  }, [activeLevel]);
+
+  useEffect(() => {
+    void loadCustomLessons();
+  }, [loadCustomLessons]);
+
+  const currentLessons: Lesson[] = useMemo(() => {
+    const merged = [...getLessonsForJlptLevel(activeLevel), ...customLessons];
+    return Array.from(new Map(merged.map((lesson) => [lesson.id, lesson])).values());
+  }, [activeLevel, customLessons]);
 
   const currentUnitTabs = UNIT_TABS_BY_LEVEL[activeLevel];
 
@@ -155,8 +182,9 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
   }, [currentLessons, selectedUnit, statusFilter, lessonProgressMap, searchQuery]);
 
   const cfg = LEVEL_CONFIGS[activeLevel];
+  const totalLessons = currentLessons.length;
   const progressRatio =
-    cfg.totalLessons > 0 ? Math.min(100, Math.round((completedCount / cfg.totalLessons) * 100)) : 0;
+    totalLessons > 0 ? Math.min(100, Math.round((completedCount / totalLessons) * 100)) : 0;
 
   const updateUrlParams = useCallback(
     (
@@ -259,6 +287,21 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
         <LoadingState variant="skeleton" lines={5} label={t('common.loading')} />
       ) : (
         <>
+          {customLessonsError && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground">
+              <span>{customLessonsError} Kanonik darslar ishlashda davom etadi.</span>
+              <button
+                type="button"
+                className="font-bold text-primary"
+                onClick={() => void loadCustomLessons()}
+              >
+                Qayta urinish
+              </button>
+            </div>
+          )}
+          {customLessonsLoading && (
+            <p className="text-xs text-muted-foreground">Admin darslari yuklanmoqda…</p>
+          )}
           {/* Course Progress Summary */}
           <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-ds-4 py-ds-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -272,7 +315,7 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
                 ·{' '}
                 {t('lessons.catalog.progressSummary', {
                   completed: completedCount,
-                  total: cfg.totalLessons,
+                  total: totalLessons,
                 })}
               </span>
             </div>

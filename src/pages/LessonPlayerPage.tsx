@@ -151,13 +151,6 @@ const LessonPlayerContent: React.FC = () => {
       return;
     }
 
-    const checkInitial = LessonService.getLessonById(lessonId);
-    if (!checkInitial) {
-      setLesson(null);
-      setLoading(false);
-      return;
-    }
-
     let isMounted = true;
 
     const setupLesson = (foundLesson: Lesson) => {

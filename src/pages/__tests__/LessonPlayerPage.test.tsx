@@ -159,7 +159,7 @@ describe('LessonPlayerPage', () => {
     expect(screen.getByText(/Mashqlar Tahlili va To'g'ri Javoblar/i)).toBeInTheDocument();
   });
 
-  it('displays error UI when invalid lessonId is provided', () => {
+  it('displays error UI when invalid lessonId is provided', async () => {
     render(
       <MemoryRouter initialEntries={['/lesson/invalid-id-xyz']}>
         <Routes>
@@ -168,7 +168,7 @@ describe('LessonPlayerPage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Dars Topilmadi/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Dars Topilmadi/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Darslarga qaytish/i })).toBeInTheDocument();
   });
 
