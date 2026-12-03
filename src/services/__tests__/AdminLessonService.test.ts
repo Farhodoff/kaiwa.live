@@ -13,6 +13,7 @@ vi.mock('../../lib/supabase', () => ({
 }));
 
 import { AdminLessonService } from '../AdminLessonService';
+import { ALL_JAPANESE_LESSONS } from '../../data/curriculum/curriculumLessons';
 
 const input = {
   level: 'N5' as const,
@@ -173,5 +174,80 @@ describe('AdminLessonService', () => {
         steps: record.steps,
       }),
     );
+  });
+
+  it('rejects the whole bulk import before touching Supabase when one lesson is invalid', async () => {
+    await expect(
+      AdminLessonService.bulkCreate([
+        {
+          level: 'N5',
+          book: '',
+          unitTitle: '',
+          lessonNumber: 0,
+          title: 'x',
+          description: '',
+          estimatedMinutes: 0,
+          steps: [],
+        },
+      ]),
+    ).rejects.toThrow('Import tekshiruvdan o‘tmadi');
+
+    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it('inserts every valid bulk lesson in one atomic request and forces draft status', async () => {
+    const source = ALL_JAPANESE_LESSONS.find((lesson) => lesson.level === 'N5');
+    expect(source).toBeDefined();
+    const bulkInput = {
+      level: 'N5' as const,
+      book: 'Minna no Nihongo 1',
+      unitTitle: source!.unitTitle,
+      lessonNumber: 101,
+      title: source!.title,
+      description: source!.description,
+      estimatedMinutes: source!.estimatedDurationMinutes,
+      steps: source!.steps,
+    };
+    const rows = [
+      { ...record, lesson_number: 101, steps: source!.steps },
+      { ...record, id: 'bulk-2', lesson_key: 'bulk-2', lesson_number: 102, steps: source!.steps },
+    ];
+    const select = vi.fn().mockResolvedValue({ data: rows, error: null });
+    const insert = vi.fn().mockReturnValue({ select });
+    mocks.from.mockReturnValue({ insert });
+
+    await expect(
+      AdminLessonService.bulkCreate([
+        bulkInput,
+        { ...bulkInput, lessonNumber: 102, title: `${bulkInput.title} 2` },
+      ]),
+    ).resolves.toEqual(rows);
+
+    expect(insert).toHaveBeenCalledTimes(1);
+    const payloads = insert.mock.calls[0][0];
+    expect(payloads).toHaveLength(2);
+    expect(payloads.every((payload: { status: string }) => payload.status === 'draft')).toBe(true);
+  });
+
+  it('reports that no lesson was saved when the atomic bulk insert fails', async () => {
+    const source = ALL_JAPANESE_LESSONS.find((lesson) => lesson.level === 'N5')!;
+    const select = vi.fn().mockResolvedValue({ data: null, error: { message: 'duplicate key' } });
+    mocks.from.mockReturnValue({ insert: vi.fn().mockReturnValue({ select }) });
+
+    await expect(
+      AdminLessonService.bulkCreate([
+        {
+          level: 'N5',
+          book: 'Minna no Nihongo 1',
+          unitTitle: source.unitTitle,
+          lessonNumber: 101,
+          title: source.title,
+          description: source.description,
+          estimatedMinutes: source.estimatedDurationMinutes,
+          steps: source.steps,
+        },
+      ]),
+    ).rejects.toThrow('hech bir dars saqlanmadi');
   });
 });

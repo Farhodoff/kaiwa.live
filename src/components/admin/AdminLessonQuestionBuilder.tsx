@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, Trash2, Upload } from 'lucide-react';
 import type { LessonStep, TestQuestion } from '../../types/lesson';
 import { CustomContentService } from '../../services/CustomContentService';
 import { toast } from '../../hooks/use-toast';
@@ -27,6 +27,18 @@ export const AdminLessonQuestionBuilder: React.FC<AdminLessonQuestionBuilderProp
   onChange,
 }) => {
   const [uploadingQuestionId, setUploadingQuestionId] = useState('');
+  const moveQuestion = (stepIndex: number, questionIndex: number, direction: -1 | 1) => {
+    const step = steps[stepIndex];
+    if (!step.testData) return;
+    const destination = questionIndex + direction;
+    if (destination < 0 || destination >= step.testData.questions.length) return;
+    const questions = [...step.testData.questions];
+    [questions[questionIndex], questions[destination]] = [
+      questions[destination],
+      questions[questionIndex],
+    ];
+    updateStep(stepIndex, { ...step, testData: { ...step.testData, questions } });
+  };
   const updateStep = (stepIndex: number, nextStep: LessonStep) => {
     onChange(steps.map((step, index) => (index === stepIndex ? nextStep : step)));
   };
@@ -150,18 +162,40 @@ export const AdminLessonQuestionBuilder: React.FC<AdminLessonQuestionBuilderProp
                     <span className="text-xs font-black text-foreground">
                       Savol {questionIndex + 1}
                     </span>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`${questionIndex + 1}-savolni o‘chirish`}
-                      className="h-8 px-2 text-destructive"
-                      onClick={() => {
-                        const questions = data.questions.filter((_, i) => i !== questionIndex);
-                        updateStep(stepIndex, { ...step, testData: { ...data, questions } });
-                      }}
-                    >
-                      <Trash2 size={13} />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`${questionIndex + 1}-savolni yuqoriga ko‘chirish`}
+                        disabled={questionIndex === 0}
+                        className="h-8 px-2"
+                        onClick={() => moveQuestion(stepIndex, questionIndex, -1)}
+                      >
+                        <ChevronUp size={13} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`${questionIndex + 1}-savolni pastga ko‘chirish`}
+                        disabled={questionIndex === data.questions.length - 1}
+                        className="h-8 px-2"
+                        onClick={() => moveQuestion(stepIndex, questionIndex, 1)}
+                      >
+                        <ChevronDown size={13} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`${questionIndex + 1}-savolni o‘chirish`}
+                        className="h-8 px-2 text-destructive"
+                        onClick={() => {
+                          const questions = data.questions.filter((_, i) => i !== questionIndex);
+                          updateStep(stepIndex, { ...step, testData: { ...data, questions } });
+                        }}
+                      >
+                        <Trash2 size={13} />
+                      </Button>
+                    </div>
                   </div>
 
                   <label className="mt-2 block text-xs font-bold text-foreground">

@@ -1,5 +1,14 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, FileJson, Save, Upload, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileJson,
+  Save,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   AdminLessonService,
   type AdminLessonRecord,
@@ -8,7 +17,8 @@ import {
 import type { LessonStep } from '../../types/lesson';
 import { Button } from '../ui/Button';
 import { toast } from '../../hooks/use-toast';
-import { AdminLessonQuestionBuilder } from './AdminLessonQuestionBuilder';
+import { AdminLessonVisualBuilder } from './AdminLessonVisualBuilder';
+import { AdminLessonPreviewModal } from './AdminLessonPreviewModal';
 
 interface AdminLessonEditorModalProps {
   lesson: AdminLessonRecord;
@@ -122,7 +132,8 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
   const [status, setStatus] = useState<AdminLessonStatus>(lesson.status);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.steps, null, 2));
   const [saving, setSaving] = useState(false);
-  const [editorMode, setEditorMode] = useState<'questions' | 'json'>('questions');
+  const [editorMode, setEditorMode] = useState<'visual' | 'json'>('visual');
+  const [showPreview, setShowPreview] = useState(false);
   const parsedContent = useMemo(() => {
     try {
       const parsed = JSON.parse(contentJson);
@@ -330,13 +341,11 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-black text-foreground">
-                  {editorMode === 'questions'
-                    ? 'Test savollari konstruktori'
-                    : 'Dars bosqichlari JSON'}
+                  {editorMode === 'visual' ? 'Vizual dars konstruktori' : 'Dars bosqichlari JSON'}
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  {editorMode === 'questions'
-                    ? 'Savol, variant, javob, izoh va tinglash audiosini formasiz JSON yozmasdan boshqaring.'
+                  {editorMode === 'visual'
+                    ? 'Lug‘at, grammatika, mashq, test va tinglash kontentini JSON yozmasdan boshqaring.'
                     : 'Learn, vocabulary, grammar, practice, test va audioScript shu yerda saqlanadi.'}
                 </p>
               </div>
@@ -344,10 +353,10 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setEditorMode(editorMode === 'questions' ? 'json' : 'questions')}
+                  onClick={() => setEditorMode(editorMode === 'visual' ? 'json' : 'visual')}
                   className="text-xs"
                 >
-                  {editorMode === 'questions' ? 'To‘liq JSON' : 'Test konstruktori'}
+                  {editorMode === 'visual' ? 'To‘liq JSON' : 'Vizual konstruktor'}
                 </Button>
                 <input
                   ref={fileInputRef}
@@ -385,8 +394,8 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
                 </Button>
               </div>
             </div>
-            {editorMode === 'questions' && parsedSteps ? (
-              <AdminLessonQuestionBuilder
+            {editorMode === 'visual' && parsedSteps ? (
+              <AdminLessonVisualBuilder
                 steps={parsedSteps}
                 onChange={(steps) => setContentJson(JSON.stringify(steps, null, 2))}
               />
@@ -407,6 +416,15 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
             {parsedSteps?.length || 0} bosqich • {duration || 0} daqiqa
           </span>
           <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowPreview(true)}
+              disabled={!parsedSteps || parsedSteps.length === 0}
+              className="gap-1.5"
+            >
+              <Eye size={14} /> Preview
+            </Button>
             <Button type="button" variant="secondary" onClick={onClose}>
               Bekor qilish
             </Button>
@@ -426,6 +444,21 @@ export const AdminLessonEditorModal: React.FC<AdminLessonEditorModalProps> = ({
           </div>
         </div>
       </div>
+      {showPreview && parsedSteps && (
+        <AdminLessonPreviewModal
+          lesson={AdminLessonService.toLesson({
+            ...lesson,
+            title: title.trim() || lesson.title,
+            description: description.trim(),
+            book: book.trim(),
+            unit_title: unitTitle.trim(),
+            estimated_minutes: duration || lesson.estimated_minutes,
+            status: 'draft',
+            steps: parsedSteps,
+          })}
+          onClose={() => setShowPreview(false)}
+        />
+      )}
     </div>
   );
 };

@@ -49,6 +49,23 @@ export interface DuplicateAdminLessonInput {
   lessonNumber: number;
 }
 
+export interface BulkAdminLessonInput {
+  level: AdminLessonLevel;
+  book: string;
+  unitTitle: string;
+  lessonNumber: number;
+  title: string;
+  description: string;
+  estimatedMinutes: number;
+  steps: LessonStep[];
+}
+
+export interface BulkLessonValidationIssue {
+  index: number;
+  title: string;
+  issues: Array<{ path: string; message: string }>;
+}
+
 const makeLessonKey = (): string => {
   const randomPart =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -134,6 +151,115 @@ export const AdminLessonService = {
     }
 
     return data as AdminLessonRecord;
+  },
+
+  validateBulk(inputs: BulkAdminLessonInput[]): BulkLessonValidationIssue[] {
+    return inputs.flatMap((input, index) => {
+      const issues: Array<{ path: string; message: string }> = [];
+      if (!['N5', 'N4', 'N3', 'N2', 'N1'].includes(input.level)) {
+        issues.push({ path: 'level', message: 'Daraja N5–N1 oralig‘ida bo‘lishi kerak.' });
+      }
+      if (input.title.trim().length < 3) {
+        issues.push({ path: 'title', message: 'Sarlavha kamida 3 ta belgidan iborat bo‘lsin.' });
+      }
+      if (!input.book.trim()) issues.push({ path: 'book', message: 'Kitob nomi kiritilmagan.' });
+      if (!input.unitTitle.trim()) {
+        issues.push({ path: 'unitTitle', message: 'Unit nomi kiritilmagan.' });
+      }
+      if (!Number.isInteger(input.lessonNumber) || input.lessonNumber < 1) {
+        issues.push({ path: 'lessonNumber', message: 'Dars raqami musbat butun son bo‘lsin.' });
+      }
+      if (
+        !Number.isFinite(input.estimatedMinutes) ||
+        input.estimatedMinutes < 5 ||
+        input.estimatedMinutes > 240
+      ) {
+        issues.push({
+          path: 'estimatedMinutes',
+          message: 'Davomiylik 5–240 daqiqa oralig‘ida bo‘lsin.',
+        });
+      }
+      if (!Array.isArray(input.steps) || input.steps.length === 0) {
+        issues.push({ path: 'steps', message: 'Kamida bitta dars bosqichi kerak.' });
+      } else if (['N5', 'N4', 'N3', 'N2', 'N1'].includes(input.level)) {
+        const now = new Date(0).toISOString();
+        const record: AdminLessonRecord = {
+          id: `bulk-${index}`,
+          lesson_key: `bulk-${index}`,
+          language: 'ja',
+          level: input.level,
+          book: input.book,
+          unit_title: input.unitTitle,
+          lesson_number: input.lessonNumber,
+          title: input.title,
+          description: input.description,
+          estimated_minutes: input.estimatedMinutes,
+          status: 'draft',
+          steps: input.steps,
+          created_by: 'preflight',
+          updated_by: 'preflight',
+          created_at: now,
+          updated_at: now,
+        };
+        issues.push(
+          ...this.validateForPublish(record, {
+            title: input.title,
+            description: input.description,
+            book: input.book,
+            unitTitle: input.unitTitle,
+            estimatedMinutes: input.estimatedMinutes,
+            status: 'draft',
+            steps: input.steps,
+          }),
+        );
+      }
+      return issues.length > 0
+        ? [{ index, title: input.title || `Dars ${index + 1}`, issues }]
+        : [];
+    });
+  },
+
+  async bulkCreate(inputs: BulkAdminLessonInput[]): Promise<AdminLessonRecord[]> {
+    if (inputs.length === 0) throw new Error('Import uchun dars topilmadi.');
+    if (inputs.length > 100)
+      throw new Error('Bir importda ko‘pi bilan 100 ta dars yuklash mumkin.');
+    const validation = this.validateBulk(inputs);
+    if (validation.length > 0) {
+      const first = validation[0];
+      throw new Error(
+        `Import tekshiruvdan o‘tmadi: ${first.title} — ${first.issues[0].path}: ${first.issues[0].message}`,
+      );
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
+
+    const now = new Date().toISOString();
+    const payloads = inputs.map((input) => ({
+      lesson_key: makeLessonKey(),
+      language: 'ja' as const,
+      level: input.level,
+      book: input.book.trim(),
+      unit_title: input.unitTitle.trim(),
+      lesson_number: input.lessonNumber,
+      title: input.title.trim(),
+      description: input.description.trim(),
+      estimated_minutes: input.estimatedMinutes,
+      status: 'draft' as const,
+      steps: input.steps,
+      created_by: authData.user.id,
+      updated_by: authData.user.id,
+      updated_at: now,
+    }));
+
+    // Bitta multi-row INSERT: PostgreSQL xato topsa butun statement rollback bo‘ladi.
+    const { data, error } = await supabase.from('custom_lessons').insert(payloads).select('*');
+    if (error)
+      throw new Error(`Bulk import bajarilmadi, hech bir dars saqlanmadi: ${error.message}`);
+    if (!data || data.length !== payloads.length) {
+      throw new Error('Bulk import natijasi to‘liq qaytmadi. Darslar ro‘yxatini yangilang.');
+    }
+    return data as AdminLessonRecord[];
   },
 
   async listPublished(level?: AdminLessonLevel): Promise<Lesson[]> {

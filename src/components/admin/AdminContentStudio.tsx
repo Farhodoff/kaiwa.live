@@ -48,6 +48,8 @@ import { toast } from '../../hooks/use-toast';
 import { ALL_JAPANESE_LESSONS } from '../../data/curriculum/curriculumLessons';
 import { AdminLessonService, type AdminLessonRecord } from '../../services/AdminLessonService';
 import { AdminLessonEditorModal } from './AdminLessonEditorModal';
+import { AdminLessonBulkImportModal } from './AdminLessonBulkImportModal';
+import type { AdminLessonLevel } from '../../services/AdminLessonService';
 
 type ContentTab =
   'kanji' | 'grammar' | 'dokkai' | 'quiz' | 'choukai' | 'flashcards' | 'scenarios' | 'lessons';
@@ -190,6 +192,7 @@ export const AdminContentStudio: React.FC = () => {
   >('ALL');
   const [showCurriculumQualityModal, setShowCurriculumQualityModal] = useState(false);
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
+  const [showBulkLessonImport, setShowBulkLessonImport] = useState(false);
   const [customLessons, setCustomLessons] = useState<AdminLessonRecord[]>([]);
   const [editingLesson, setEditingLesson] = useState<AdminLessonRecord | null>(null);
   const [lessonsLoading, setLessonsLoading] = useState(false);
@@ -219,6 +222,22 @@ export const AdminContentStudio: React.FC = () => {
       ),
     [customLessons, selectedBookLevel],
   );
+
+  const nextLessonNumberByLevel = useMemo(() => {
+    const levels: AdminLessonLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
+    return Object.fromEntries(
+      levels.map((level) => {
+        const canonicalMax = ALL_JAPANESE_LESSONS.filter((lesson) => lesson.level === level).reduce(
+          (max, lesson) => Math.max(max, lesson.lessonNumber),
+          0,
+        );
+        const customMax = customLessons
+          .filter((lesson) => lesson.level === level)
+          .reduce((max, lesson) => Math.max(max, lesson.lesson_number), 0);
+        return [level, Math.max(canonicalMax, customMax) + 1];
+      }),
+    ) as Record<AdminLessonLevel, number>;
+  }, [customLessons]);
 
   const loadCustomLessons = useCallback(async () => {
     setLessonsLoading(true);
@@ -1220,6 +1239,12 @@ export const AdminContentStudio: React.FC = () => {
               bo‘ladi.
             </div>
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowBulkLessonImport(true)}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
+              >
+                <Upload size={14} /> Bulk JSON / ZIP
+              </button>
               <button
                 onClick={() => setShowBulkKanjiModal(true)}
                 className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-500 transition-colors hover:bg-amber-500/20"
@@ -2997,6 +3022,13 @@ export const AdminContentStudio: React.FC = () => {
               current.map((item) => (item.id === saved.id ? saved : item)),
             )
           }
+        />
+      )}
+      {showBulkLessonImport && (
+        <AdminLessonBulkImportModal
+          nextLessonNumberByLevel={nextLessonNumberByLevel}
+          onClose={() => setShowBulkLessonImport(false)}
+          onImported={(imported) => setCustomLessons((current) => [...imported, ...current])}
         />
       )}
     </div>
