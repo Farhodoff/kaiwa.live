@@ -74,6 +74,13 @@ const makeLessonKey = (): string => {
   return `ja-custom-${randomPart}`;
 };
 
+const getAuthenticatedUserId = async (): Promise<string> => {
+  const { data, error } = await supabase.auth.getSession();
+  const userId = data.session?.user?.id;
+  if (error || !userId) throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
+  return userId;
+};
+
 export const AdminLessonService = {
   toLesson(record: AdminLessonRecord): Lesson {
     return {
@@ -117,10 +124,7 @@ export const AdminLessonService = {
       throw new Error('Dars raqami noto‘g‘ri.');
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) {
-      throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
-    }
+    const userId = await getAuthenticatedUserId();
 
     const now = new Date().toISOString();
     const payload = {
@@ -135,8 +139,8 @@ export const AdminLessonService = {
       estimated_minutes: input.estimatedMinutes,
       status: input.status,
       steps: [],
-      created_by: authData.user.id,
-      updated_by: authData.user.id,
+      created_by: userId,
+      updated_by: userId,
       updated_at: now,
     };
 
@@ -231,8 +235,7 @@ export const AdminLessonService = {
       );
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
+    const userId = await getAuthenticatedUserId();
 
     const now = new Date().toISOString();
     const payloads = inputs.map((input) => ({
@@ -247,8 +250,8 @@ export const AdminLessonService = {
       estimated_minutes: input.estimatedMinutes,
       status: 'draft' as const,
       steps: input.steps,
-      created_by: authData.user.id,
-      updated_by: authData.user.id,
+      created_by: userId,
+      updated_by: userId,
       updated_at: now,
     }));
 
@@ -319,8 +322,7 @@ export const AdminLessonService = {
       );
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
+    const userId = await getAuthenticatedUserId();
 
     const { data, error } = await supabase
       .from('custom_lessons')
@@ -332,7 +334,7 @@ export const AdminLessonService = {
         estimated_minutes: input.estimatedMinutes,
         status: input.status,
         steps: input.steps,
-        updated_by: authData.user.id,
+        updated_by: userId,
         updated_at: new Date().toISOString(),
       })
       .eq('id', record.id)
@@ -359,8 +361,7 @@ export const AdminLessonService = {
       throw new Error('Yangi dars raqami noto‘g‘ri.');
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) throw new Error('Admin sessiyasi topilmadi. Qayta kiring.');
+    const userId = await getAuthenticatedUserId();
 
     const now = new Date().toISOString();
     const { data, error } = await supabase
@@ -377,8 +378,8 @@ export const AdminLessonService = {
         estimated_minutes: record.estimated_minutes,
         status: 'draft' as const,
         steps: record.steps,
-        created_by: authData.user.id,
-        updated_by: authData.user.id,
+        created_by: userId,
+        updated_by: userId,
         updated_at: now,
       })
       .select('*')

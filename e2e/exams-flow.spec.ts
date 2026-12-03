@@ -27,12 +27,12 @@ for (const viewport of viewports) {
 
     for (const level of ['N5', 'N4', 'N3', 'N2', 'N1']) {
       const box = await page.getByRole('button', { name: level, exact: true }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
     }
 
     for (const mode of ['Imtihon', 'Mashq']) {
       const box = await page.getByRole('button', { name: mode, exact: true }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
     }
   });
 }

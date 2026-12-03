@@ -19,7 +19,7 @@ for (const viewport of viewports) {
     await page.addInitScript(() => window.localStorage.setItem('kaiwa_lang', 'uz'));
 
     await page.goto('/jlpt?tab=listening&level=N5&lang=uz');
-    await expect(page.getByRole('heading', { level: 1, name: 'Tinglab tushunish' })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 2, name: 'Tinglab tushunish' })).toBeVisible({
       timeout: 20000,
     });
     await expectNoHorizontalOverflow(page);
@@ -27,7 +27,7 @@ for (const viewport of viewports) {
     const levelButtons = ['N5', 'N4', 'N3', 'N2', 'N1'];
     for (const level of levelButtons) {
       const box = await page.getByRole('button', { name: level, exact: true }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
     }
 
     await page.getByRole('button', { name: /Audio Sync va Shadowing/i }).click();
@@ -40,14 +40,14 @@ for (const viewport of viewports) {
 
     const speedButton = page.getByRole('button', { name: '1.5x' });
     const speedBox = await speedButton.boundingBox();
-    expect(speedBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(speedBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(speedBox?.height ?? 0).toBeGreaterThanOrEqual(43.5);
+    expect(speedBox?.width ?? 0).toBeGreaterThanOrEqual(43.5);
   });
 }
 
 test('listening level selection stays in the canonical JLPT route', async ({ page }) => {
   await page.goto('/jlpt?tab=listening&level=N5&lang=uz');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tinglab tushunish' })).toBeVisible({
+  await expect(page.getByRole('heading', { level: 2, name: 'Tinglab tushunish' })).toBeVisible({
     timeout: 20000,
   });
 

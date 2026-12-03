@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  getUser: vi.fn(),
+  getSession: vi.fn(),
   from: vi.fn(),
 }));
 
 vi.mock('../../lib/supabase', () => ({
   supabase: {
-    auth: { getUser: mocks.getUser },
+    auth: { getSession: mocks.getSession },
     from: mocks.from,
   },
 }));
@@ -48,8 +48,8 @@ const record = {
 describe('AdminLessonService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUser.mockResolvedValue({
-      data: { user: { id: '11111111-1111-4111-8111-111111111111' } },
+    mocks.getSession.mockResolvedValue({
+      data: { session: { user: { id: '11111111-1111-4111-8111-111111111111' } } },
       error: null,
     });
   });
@@ -85,7 +85,7 @@ describe('AdminLessonService', () => {
   });
 
   it('requires a valid authenticated admin session before insert', async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: null }, error: { message: 'expired' } });
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: { message: 'expired' } });
 
     await expect(AdminLessonService.create(input)).rejects.toThrow('Admin sessiyasi topilmadi');
     expect(mocks.from).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe('AdminLessonService', () => {
       }),
     ).rejects.toThrow('publish talablariga javob bermadi');
 
-    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.getSession).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -192,7 +192,7 @@ describe('AdminLessonService', () => {
       ]),
     ).rejects.toThrow('Import tekshiruvdan o‘tmadi');
 
-    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.getSession).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
