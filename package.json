@@ -19,7 +19,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:seo": "node scripts/validate-seo.mjs",
     "audit:jlpt-content": "node scripts/audit-jlpt-content.mjs",
-    "sync:flashcards": "node scripts/sync_flashcard_overrides.mjs"
+    "sync:flashcards": "node scripts/sync_flashcard_overrides.mjs",
+    "split:vocab": "node scripts/split_vocab_chunks.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

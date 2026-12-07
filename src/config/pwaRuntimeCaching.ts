@@ -75,6 +75,20 @@ export const pwaGlobIgnores = [
 
 export const pwaRuntimeCaching: WorkboxRuntimeCachingRule[] = [
   {
+    urlPattern: /\/data\/vocab\/chunks\/.*\.json$/i,
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'vocabulary-pages-cache',
+      expiration: {
+        maxEntries: 80,
+        maxAgeSeconds: 30 * 24 * 60 * 60,
+      },
+      cacheableResponse: {
+        statuses: [0, 200],
+      },
+    },
+  },
+  {
     urlPattern:
       /assets\/(?:kanji-strokes|jlpt-vocab|jlpt-deck|curriculum-|jlpt_n[1-5]|jlpt-grammar-kanji-data|Admin|.*Modal|.*Page|analytics|framer-motion|JlptGrammarKanjiMaster|minna_shokyu|pdf|.*_500_mon|.*_thematic_.*|.*_collocations|.*_yojijukugo|listening_data|Exam|CustomContent|JlptMockExam|JlptListeningMock|kanji_master|n1AdvancedContent|japaneseDiagnosticBank).*\.(?:js|mjs)$/i,
     handler: 'StaleWhileRevalidate',
