@@ -122,6 +122,10 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
   const [grammarData, setGrammarData] = useState<JlptGrammarItem[]>([]);
   const [kanjiData, setKanjiData] = useState<JlptKanjiItem[]>([]);
   const [vocabData, setVocabData] = useState<JlptVocabItem[]>([]);
+  const [vocabPage, setVocabPage] = useState(0);
+  const [vocabTotal, setVocabTotal] = useState(0);
+  const [vocabHasMore, setVocabHasMore] = useState(false);
+  const [vocabLoadingMore, setVocabLoadingMore] = useState(false);
   const [grammarQuestions, setGrammarQuestions] = useState<JlptGrammarQuestion[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [tabLoading, setTabLoading] = useState(false);
@@ -172,9 +176,12 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
               ? 'N5'
               : resolvedDefaultLevel
             : selectedLevel;
-        const data = await vocabModule.loadVocabByLevel(targetToLoad);
+        const page = await vocabModule.loadVocabPage(targetToLoad, 0);
         if (isMounted) {
-          setVocabData(data);
+          setVocabData(page.items);
+          setVocabPage(0);
+          setVocabTotal(page.total);
+          setVocabHasMore(page.hasMore);
           setTabLoading(false);
         }
       } catch (err) {
@@ -187,6 +194,36 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
       isMounted = false;
     };
   }, [activeTab, selectedLevel, resolvedDefaultLevel]);
+
+  // Searching or filtering mastery must cover the complete level, so load the
+  // remaining small chunks only when the user explicitly needs a global result.
+  useEffect(() => {
+    if (activeTab !== 'goi' || (!searchQuery.trim() && statusFilter === 'ALL')) return;
+    let isMounted = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        setVocabLoadingMore(true);
+        const vocabModule = await import('../../data/jlptVocabData');
+        const targetToLoad = selectedLevel === 'ALL' ? resolvedDefaultLevel : selectedLevel;
+        const data = await vocabModule.loadVocabByLevel(
+          targetToLoad === 'ALL' ? 'N5' : targetToLoad,
+        );
+        if (isMounted) {
+          setVocabData(data);
+          setVocabTotal(data.length);
+          setVocabHasMore(false);
+        }
+      } catch (err) {
+        console.error('Failed to load complete vocabulary search index', err);
+      } finally {
+        if (isMounted) setVocabLoadingMore(false);
+      }
+    }, 250);
+    return () => {
+      isMounted = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab, searchQuery, statusFilter, selectedLevel, resolvedDefaultLevel]);
 
   // Stroke Modal State
   const [strokeModalKanji, setStrokeModalKanji] = useState<JlptKanjiItem | null>(null);
@@ -309,6 +346,28 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
     () => filteredKanji.slice(0, kanjiDisplayCount),
     [filteredKanji, kanjiDisplayCount],
   );
+
+  const loadNextVocabPage = async () => {
+    if (!vocabHasMore || vocabLoadingMore) return;
+    try {
+      setVocabLoadingMore(true);
+      const vocabModule = await import('../../data/jlptVocabData');
+      const targetToLoad = selectedLevel === 'ALL' ? resolvedDefaultLevel : selectedLevel;
+      const nextPage = vocabPage + 1;
+      const result = await vocabModule.loadVocabPage(
+        targetToLoad === 'ALL' ? 'N5' : targetToLoad,
+        nextPage,
+      );
+      setVocabData((current) => [...current, ...result.items]);
+      setVocabPage(nextPage);
+      setVocabTotal(result.total);
+      setVocabHasMore(result.hasMore);
+    } catch (err) {
+      console.error('Failed to load next vocabulary page', err);
+    } finally {
+      setVocabLoadingMore(false);
+    }
+  };
 
   if (isLoadingData) {
     return (
@@ -591,7 +650,9 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
             >
               <BookOpen className="h-4 w-4" />
               <span>
-                {language === 'ja' ? `語彙 (${vocabSource.length})` : `Goi (${vocabSource.length})`}
+                {language === 'ja'
+                  ? `語彙 (${vocabTotal || vocabSource.length})`
+                  : `Goi (${vocabTotal || vocabSource.length})`}
               </span>
             </button>
 
@@ -1244,20 +1305,31 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
             })}
           </div>
 
-          {visibleVocab.length < filteredVocab.length && (
+          {(visibleVocab.length < filteredVocab.length || vocabHasMore) && (
             <div className="mt-8 flex flex-col items-center justify-center gap-2">
               <button
-                onClick={() =>
-                  setVocabDisplayCount((prev) => Math.min(prev + 36, filteredVocab.length))
-                }
+                disabled={vocabLoadingMore}
+                onClick={async () => {
+                  const reachesLoadedEnd = visibleVocab.length + 36 >= filteredVocab.length;
+                  setVocabDisplayCount((prev) => prev + 36);
+                  if (reachesLoadedEnd && vocabHasMore) await loadNextVocabPage();
+                }}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-xs transition hover:border-primary/40 hover:bg-muted/50"
               >
-                <span>{language === 'ja' ? 'さらに読み込む (+36)' : "Ko'proq yuklash (+36)"}</span>
+                <span>
+                  {vocabLoadingMore
+                    ? language === 'ja'
+                      ? '読み込み中…'
+                      : 'Yuklanmoqda…'
+                    : language === 'ja'
+                      ? 'さらに読み込む (+36)'
+                      : "Ko'proq yuklash (+36)"}
+                </span>
               </button>
               <p className="text-xs text-muted-foreground">
                 {language === 'ja'
-                  ? `${visibleVocab.length} / ${filteredVocab.length} 件を表示中`
-                  : `${visibleVocab.length} / ${filteredVocab.length} ta so'z ko'rsatilmoqda`}
+                  ? `${visibleVocab.length} / ${searchQuery.trim() || statusFilter !== 'ALL' ? filteredVocab.length : vocabTotal} 件を表示中`
+                  : `${visibleVocab.length} / ${searchQuery.trim() || statusFilter !== 'ALL' ? filteredVocab.length : vocabTotal} ta so'z ko'rsatilmoqda`}
               </p>
             </div>
           )}

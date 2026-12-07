@@ -26,7 +26,10 @@ vi.mock('../../../services/CustomContentService', () => ({
 }));
 vi.mock('../../../data/jlptGrammarKanji', () => ({ JLPT_GRAMMAR_DATA: [] }));
 vi.mock('../../../data/jlptKanjiDatabase', () => ({ JLPT_KANJI_DATABASE: [] }));
-vi.mock('../../../data/jlptVocabData', () => ({ loadVocabByLevel: async () => [] }));
+vi.mock('../../../data/jlptVocabData', () => ({
+  loadVocabByLevel: async () => [],
+  loadVocabPage: async () => ({ items: [], total: 0, hasMore: false }),
+}));
 vi.mock('../../../data/jlpt/grammar_data', () => ({ JLPT_GRAMMAR_QUESTIONS: [] }));
 function Location() {
   return <span data-testid="query">{useLocation().search}</span>;
