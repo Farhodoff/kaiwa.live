@@ -5,6 +5,35 @@ import { setCorsHeaders } from './_cors.js';
 
 export const config = { maxDuration: 60 };
 
+const AZURE_FALLBACK_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+async function requestDeepSeekFallback(payload) {
+  const deepSeekKey = (process.env.DEEPSEEK_API_KEY || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '');
+  if (!deepSeekKey) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
+  try {
+    return await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${deepSeekKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ...payload, model: 'deepseek-chat' }),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    console.warn('[AzureCoach] DeepSeek fallback connection failed:', error?.message);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export default async function handler(req, res) {
   setCorsHeaders(req, res);
   res.setHeader('Cache-Control', 'no-store');
@@ -116,6 +145,21 @@ export default async function handler(req, res) {
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
+    }
+    if (!upstream.ok && AZURE_FALLBACK_STATUSES.has(upstream.status)) {
+      const azureStatus = upstream.status;
+      await upstream.body?.cancel().catch(() => {});
+      const fallback = await requestDeepSeekFallback(payload);
+      if (fallback?.ok) {
+        console.warn(`[AzureCoach] Azure HTTP ${azureStatus}; serving one DeepSeek fallback`);
+        upstream = fallback;
+        res.setHeader('X-AI-Provider', 'deepseek-fallback');
+      } else if (fallback) {
+        await fallback.body?.cancel().catch(() => {});
+        console.warn(
+          `[AzureCoach] DeepSeek fallback rejected after Azure HTTP ${azureStatus}: HTTP ${fallback.status}`,
+        );
+      }
     }
     if (!upstream.ok) {
       const errText = await upstream.text().catch(() => '');

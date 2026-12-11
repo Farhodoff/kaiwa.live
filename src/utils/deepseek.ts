@@ -1,4 +1,4 @@
-import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
+import { supabase, supabaseAnonKey } from '../lib/supabase';
 import { streamChatTokens } from './chatStream';
 import { resolveSafeApiBearerToken, shouldRetryWithAnonKey } from './authTokenSafety';
 
@@ -120,7 +120,6 @@ export const callDeepSeek = async (
     return `AI_ERROR: AI xizmatida xatolik yuz berdi (HTTP ${status}). Iltimos qayta urinib ko'ring.`;
   };
 
-  const directUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/deepseek`;
   const anonKey = supabaseAnonKey;
   let sessionToken: string | null | undefined;
   try {
@@ -131,84 +130,9 @@ export const callDeepSeek = async (
   }
   const { token: bearerToken, isUserToken } = resolveSafeApiBearerToken(sessionToken, anonKey);
 
-  // 1. Primary Direct Route: Supabase Edge Function (Low latency, authoritative)
-  try {
-    const response = await fetch(directUrl, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${bearerToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal:
-        typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
-          ? AbortSignal.timeout(45000)
-          : undefined,
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.error) {
-        const status =
-          (data as any)?.status || (data.error?.code === 'AI_NOT_CONFIGURED' ? 503 : 400);
-        throw new Error(formatDeepSeekError(status, data));
-      }
-      const text =
-        data.choices?.[0]?.message?.content ||
-        data.choices?.[0]?.message?.reasoning_content ||
-        data.choices?.[0]?.text ||
-        data.reply ||
-        '';
-      if (text && text.trim().length > 0) return text;
-      throw new Error("AI_EMPTY_RESPONSE: AI xizmati bo'sh javob qaytardi.");
-    } else {
-      const errData = await response.json().catch(() => ({}));
-      const errMsg = formatDeepSeekError(response.status, errData);
-      if (
-        response.status === 401 ||
-        response.status === 429 ||
-        response.status === 503 ||
-        response.status === 402
-      ) {
-        console.warn('[DeepSeek Edge Direct] Status:', response.status, errMsg);
-      }
-    }
-  } catch (directErr: any) {
-    console.warn(
-      '[DeepSeek Edge Direct] Notice, trying supabase.functions.invoke fallback:',
-      directErr?.message,
-    );
-  }
-
-  // 2. Secondary Route: Supabase SDK Function Invoke
-  try {
-    const { data, error } = await supabase.functions.invoke('deepseek', {
-      body: payload,
-    });
-
-    if (!error && data) {
-      if (data.error) {
-        const status =
-          (data as any)?.status || (data.error?.code === 'AI_NOT_CONFIGURED' ? 503 : 400);
-        throw new Error(formatDeepSeekError(status, data));
-      }
-      const text =
-        data.choices?.[0]?.message?.content ||
-        data.choices?.[0]?.message?.reasoning_content ||
-        data.choices?.[0]?.text ||
-        data.reply ||
-        '';
-      if (text && text.trim().length > 0) return text;
-      throw new Error("AI_EMPTY_RESPONSE: AI xizmati bo'sh javob qaytardi.");
-    } else if (error) {
-      console.warn('[DeepSeek Supabase SDK] Error:', error.message);
-    }
-  } catch (sdkErr: any) {
-    console.warn('[DeepSeek Supabase SDK] Exception:', sdkErr?.message);
-  }
-
-  // 3. Fallback Route: Vercel Serverless Gateway (/api/deepseek)
+  // The browser must only call the protected serverless gateway. The gateway
+  // owns authentication, distributed rate limiting, quota checks and the
+  // server-to-server Supabase Edge fallback.
   try {
     const postGateway = (bearer: string) =>
       fetch('/api/deepseek', {

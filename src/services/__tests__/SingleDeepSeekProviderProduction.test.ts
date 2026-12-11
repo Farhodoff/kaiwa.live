@@ -87,6 +87,13 @@ describe('Single DeepSeek Provider Production Architecture Test Suite', () => {
     expect(aiConfigSrc).not.toContain('study_planner_deepseek_api_key');
   });
 
+  it('5b. Browser DeepSeek client only uses the protected serverless gateway', () => {
+    const deepseekSrc = readProjectFile('src/utils/deepseek.ts');
+    expect(deepseekSrc).toContain("fetch('/api/deepseek'");
+    expect(deepseekSrc).not.toContain('/functions/v1/deepseek');
+    expect(deepseekSrc).not.toMatch(/functions\.invoke\(['"]deepseek['"]/);
+  });
+
   // 6. Gemini provider is unavailable
   it('6. Gemini provider is unavailable (getAIConfig returns single deepseek provider)', () => {
     const config = getAIConfig();

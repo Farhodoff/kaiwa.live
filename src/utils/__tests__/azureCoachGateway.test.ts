@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.stubEnv('AZURE_OPENAI_ENDPOINT', 'https://kaiwa-chat-live.openai.azure.com');
   vi.stubEnv('AZURE_OPENAI_API_KEY', 'azure-test-secret');
   vi.stubEnv('AZURE_OPENAI_DEPLOYMENT', 'kaiwa-coach');
+  vi.stubEnv('DEEPSEEK_API_KEY', 'deepseek-test-secret');
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,7 +77,7 @@ describe('Azure-only coach gateway', () => {
     expect(res.setHeader).toHaveBeenCalledWith('X-AI-Provider', 'azure-openai');
     expect(JSON.stringify(res.json.mock.calls)).not.toContain('azure-test-secret');
   });
-  it('does not fall back to DeepSeek when Azure is unavailable', async () => {
+  it('does not mask an Azure authentication failure with provider fallback', async () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(Response.json({ error: 'denied' }, { status: 401 }));
@@ -84,6 +85,25 @@ describe('Azure-only coach gateway', () => {
     await handler(req, res);
     expect(fetch).toHaveBeenCalledOnce();
     expect(res.status).toHaveBeenCalledWith(503);
+  });
+  it('falls back exactly once to DeepSeek when Azure is rate limited', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ error: 'rate limited' }, { status: 429 }))
+      .mockResolvedValueOnce(
+        Response.json({ choices: [{ message: { content: '続けましょう。' } }] }),
+      );
+    const res = response();
+    await handler(req, res);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1][0]).toBe('https://api.deepseek.com/chat/completions');
+    expect(fetch.mock.calls[1][1]).toEqual(
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer deepseek-test-secret' }),
+      }),
+    );
+    expect(res.setHeader).toHaveBeenCalledWith('X-AI-Provider', 'deepseek-fallback');
+    expect(res.status).toHaveBeenCalledWith(200);
   });
   it('returns a clear configuration error without sending any provider request', async () => {
     vi.stubEnv('AZURE_OPENAI_API_KEY', '');
