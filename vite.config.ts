@@ -243,9 +243,6 @@ export default defineConfig(({ mode }) => {
             if (id.includes('n5PresetDecks.json')) {
               return 'jlpt-deck-n5';
             }
-            if (id.includes('/data/jlptGrammarKanji')) {
-              return 'jlpt-grammar-kanji-data';
-            }
             if (id.includes('/data/jlptVocabData')) {
               return 'jlpt-vocab-core';
             }

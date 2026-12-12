@@ -117,7 +117,7 @@ describe('Production Observability & Telemetry System', () => {
     expect(buffer[0].message).not.toContain('AIzaSyD9876543210');
     expect(buffer[0].message).toContain('AIzaSy[REDACTED]');
     expect(buffer[0].metadata?.apiKey).toBe('[REDACTED]');
-    expect(buffer[0].metadata?.userEmail).toBe('test@example.com');
+    expect(buffer[0].metadata?.userEmail).toBe('[REDACTED]');
   });
 
   it('logs breadcrumbs with sanitized context', () => {

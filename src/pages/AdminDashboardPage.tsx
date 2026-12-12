@@ -524,26 +524,6 @@ export default function AdminDashboardPage() {
       let rawUsersData =
         !rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0 ? rpcRes.data : null;
 
-      // Direct fetch fallback with verified anon key if RPC client failed with 401 or invalid key
-      if (!rawUsersData) {
-        try {
-          const directUsersRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_admin_all_users`, {
-            method: 'POST',
-            headers: {
-              apikey: supabaseAnonKey,
-              Authorization: `Bearer ${supabaseAnonKey}`,
-              'Content-Type': 'application/json',
-            },
-          });
-          if (directUsersRes.ok) {
-            const directUsersJson = await directUsersRes.json();
-            if (Array.isArray(directUsersJson) && directUsersJson.length > 0) {
-              rawUsersData = directUsersJson;
-            }
-          }
-        } catch {}
-      }
-
       if (rawUsersData && rawUsersData.length > 0) {
         newStatus.rpcUsers = { ok: true, count: rawUsersData.length, error: null };
         loadedUsers = rawUsersData.map((u: any) => ({

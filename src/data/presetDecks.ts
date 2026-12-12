@@ -57,6 +57,14 @@ async function loadAndApplyOverrides(
   return deduped;
 }
 
+async function loadStaticJlptDeck(level: 'n1' | 'n2' | 'n3' | 'n4' | 'n5') {
+  const response = await fetch(`/data/decks/jlpt_${level}.json`);
+  if (!response.ok) {
+    throw new Error(`JLPT ${level.toUpperCase()} deck could not be loaded (${response.status}).`);
+  }
+  return loadAndApplyOverrides(Promise.resolve({ default: await response.json() }));
+}
+
 export const PRESET_DECKS: PresetDeck[] = [
   {
     id: 'deck_minna_shokyu1',
@@ -95,7 +103,7 @@ export const PRESET_DECKS: PresetDeck[] = [
     icon: '🌸',
     cardCount: 218,
     isPremiumOnly: false,
-    loadCards: () => loadAndApplyOverrides(import('./decks/jlpt_n5.json')),
+    loadCards: () => loadStaticJlptDeck('n5'),
   },
   {
     id: 'deck_n5_test_bank',
@@ -120,7 +128,7 @@ export const PRESET_DECKS: PresetDeck[] = [
     icon: '🎌',
     cardCount: 1108,
     isPremiumOnly: false,
-    loadCards: () => loadAndApplyOverrides(import('./decks/jlpt_n4.json')),
+    loadCards: () => loadStaticJlptDeck('n4'),
   },
   {
     id: 'deck_kanji_master_n4',
@@ -158,7 +166,7 @@ export const PRESET_DECKS: PresetDeck[] = [
     icon: '🏮',
     cardCount: 1738,
     isPremiumOnly: false,
-    loadCards: () => loadAndApplyOverrides(import('./decks/jlpt_n3.json')),
+    loadCards: () => loadStaticJlptDeck('n3'),
   },
   {
     id: 'deck_n3_confusing_grammar',
@@ -209,7 +217,7 @@ export const PRESET_DECKS: PresetDeck[] = [
     icon: '🗾',
     cardCount: 3715,
     isPremiumOnly: false,
-    loadCards: () => loadAndApplyOverrides(import('./decks/jlpt_n2.json')),
+    loadCards: () => loadStaticJlptDeck('n2'),
   },
   {
     id: 'deck_n2_collocations',
@@ -248,7 +256,7 @@ export const PRESET_DECKS: PresetDeck[] = [
     icon: '👑',
     cardCount: 2772,
     isPremiumOnly: false,
-    loadCards: () => loadAndApplyOverrides(import('./decks/jlpt_n1.json')),
+    loadCards: () => loadStaticJlptDeck('n1'),
   },
   {
     id: 'deck_n1_yojijukugo',
