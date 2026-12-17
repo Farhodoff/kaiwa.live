@@ -1,5 +1,32 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const nativeFetch = globalThis.fetch.bind(globalThis);
+
+// Vite serves public files from the site root. Reproduce that behavior in jsdom
+// so data loaders are exercised without requiring a running development server.
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const requestUrl =
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (requestUrl.startsWith('/data/')) {
+    const relativePath = requestUrl.slice(1).split(/[?#]/, 1)[0];
+    const filePath = path.resolve(process.cwd(), 'public', relativePath);
+    const publicRoot = `${path.resolve(process.cwd(), 'public')}${path.sep}`;
+    if (!filePath.startsWith(publicRoot)) return new Response(null, { status: 403 });
+
+    try {
+      return new Response(await readFile(filePath), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  }
+  return nativeFetch(input, init);
+};
 
 // Mock localStorage globally
 const localStorageMock = (function () {

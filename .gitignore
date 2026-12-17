@@ -8,6 +8,8 @@ dist/
 build/
 bundle-analysis.html
 *.tsbuildinfo
+public/data/decks/
+public/data/vocab/chunks/
 
 # macOS
 .DS_Store
