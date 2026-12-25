@@ -57,7 +57,20 @@ async function loadAndApplyOverrides(
   return deduped;
 }
 
+// In Vitest's Node runtime, fetch('/data/...') cannot resolve a relative URL.
+// Use source JSON only for tests; production still fetches public JSON on demand.
+const testDeckLoaders = {
+  n1: () => import('./decks/jlpt_n1.json'),
+  n2: () => import('./decks/jlpt_n2.json'),
+  n3: () => import('./decks/jlpt_n3.json'),
+  n4: () => import('./decks/jlpt_n4.json'),
+  n5: () => import('./decks/jlpt_n5.json'),
+};
+
 async function loadStaticJlptDeck(level: 'n1' | 'n2' | 'n3' | 'n4' | 'n5') {
+  if (import.meta.env.MODE === 'test') {
+    return loadAndApplyOverrides(testDeckLoaders[level]());
+  }
   const response = await fetch(`/data/decks/jlpt_${level}.json`);
   if (!response.ok) {
     throw new Error(`JLPT ${level.toUpperCase()} deck could not be loaded (${response.status}).`);
