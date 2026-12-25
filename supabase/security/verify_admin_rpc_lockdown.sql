@@ -58,4 +58,4 @@ FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public'
   AND p.proname IN ('set_user_admin_role', 'get_admin_all_users', 'get_admin_database_metrics', 'set_profile_role')
-ORDER BY routine::text;
+ORDER BY 1;
