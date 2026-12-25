@@ -121,6 +121,7 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
   // Lazy load data
   const [grammarData, setGrammarData] = useState<JlptGrammarItem[]>([]);
   const [kanjiData, setKanjiData] = useState<JlptKanjiItem[]>([]);
+  const [kanjiLoadedLevel, setKanjiLoadedLevel] = useState<string | null>(null);
   const [vocabData, setVocabData] = useState<JlptVocabItem[]>([]);
   const [vocabPage, setVocabPage] = useState(0);
   const [vocabTotal, setVocabTotal] = useState(0);
@@ -136,12 +137,16 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
     const loadTabDataset = async () => {
       try {
         if (activeTab === 'grammar' && grammarData.length === 0) {
-          const gkModule = await import('../../data/jlptGrammarKanji');
-          if (isMounted) setGrammarData(gkModule.JLPT_GRAMMAR_DATA);
-        } else if (activeTab === 'kanji' && kanjiData.length === 0) {
+          const grammarModule = await import('../../data/grammar/jlptGrammarDatabase.json');
+          if (isMounted) setGrammarData(grammarModule.default as JlptGrammarItem[]);
+        } else if (activeTab === 'kanji' && kanjiLoadedLevel !== selectedLevel) {
           setTabLoading(true);
-          const kanjiDbModule = await import('../../data/jlptKanjiDatabase');
-          if (isMounted) setKanjiData(kanjiDbModule.JLPT_KANJI_DATABASE);
+          const { loadKanjiLevel } = await import('../../data/kanjiLevelLoader');
+          const loaded = await loadKanjiLevel(selectedLevel);
+          if (isMounted) {
+            setKanjiData(loaded);
+            setKanjiLoadedLevel(selectedLevel);
+          }
         } else if (activeTab === 'quiz' && grammarQuestions.length === 0) {
           setTabLoading(true);
           const questionsModule = await import('../../data/jlpt/grammar_data');
@@ -160,7 +165,7 @@ export const JlptGrammarKanjiMaster: React.FC<JlptGrammarKanjiMasterProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [activeTab]);
+  }, [activeTab, selectedLevel, kanjiLoadedLevel]);
 
   // Fast progressive on-demand vocab loader when Goi tab or level changes
   useEffect(() => {
