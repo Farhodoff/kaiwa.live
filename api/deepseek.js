@@ -32,7 +32,7 @@ async function forwardStream(response, res, recordUsage) {
     // Headers are already sent; the client can retry without a second upstream generation.
   } finally {
     reader.releaseLock();
-    await recordUsage(usageTracker.getUsage());
+    await recordUsage(usageTracker.getUsage(), usageTracker.wasCompleted());
     res.end();
   }
 }
@@ -165,7 +165,7 @@ export default async function handler(req, res) {
 
   // Ask the provider for actual usage in the final SSE event.
   if (payload.stream === true) payload.stream_options = { include_usage: true };
-  const recordUsage = (usage) => recordAiUsage({ provider: 'deepseek', model: payload.model, route: '/api/deepseek', userId: authenticatedUserId, usage });
+  const recordUsage = (usage, streamComplete = null) => recordAiUsage({ provider: 'deepseek', model: payload.model, route: '/api/deepseek', userId: authenticatedUserId, usage, streamComplete });
 
   // 4. Direct upstream to DeepSeek API if server key is configured in Vercel
   if (rawServerKey && rawServerKey.trim().length > 10) {
