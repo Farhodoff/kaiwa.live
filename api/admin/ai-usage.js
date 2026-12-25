@@ -58,12 +58,13 @@ export default async function handler(req, res) {
       return {
         requests: metric('requests'),
         missingUsageRequests: metric('missing_usage_requests'),
+        incompleteStreamRequests: metric('incomplete_stream_requests'),
         inputTokens: metric('input_tokens'),
         outputTokens: metric('output_tokens'),
         cachedInputTokens: metric('cached_input_tokens'),
         knownCostUsd: metric('cost_micro_usd') / 1_000_000,
         // If pricing was not configured for some calls, knownCostUsd is incomplete.
-        costIsComplete: metric('missing_usage_requests') === 0 && metric('costed_requests') === metric('requests'),
+        costIsComplete: metric('missing_usage_requests') === 0 && metric('incomplete_stream_requests') === 0 && metric('costed_requests') === metric('requests'),
       };
     };
     const summary = { day: { date: day }, month: { date: month } };
