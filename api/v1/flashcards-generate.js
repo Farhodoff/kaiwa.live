@@ -3,6 +3,7 @@ import { checkRateLimit } from '../_rateLimit.js';
 import { checkDailyQuota } from '../_quota.js';
 import { validateFlashcardsResponse } from '../_validators.js';
 import { setCorsHeaders } from '../_cors.js';
+import { recordAiUsage } from '../_aiUsage.js';
 
 export const config = {
   runtime: 'edge',
@@ -162,6 +163,7 @@ Format strictly as raw JSON without markdown:
     }
 
     const aiData = await aiResponse.json();
+    await recordAiUsage({ provider: 'deepseek', model: 'deepseek-chat', route: '/api/v1/flashcards-generate', userId: authenticatedUserId, usage: aiData?.usage });
     const content = aiData.choices?.[0]?.message?.content;
     const rawParsed = safeParseJson(content, { flashcards: [] });
     const validatedCards = validateFlashcardsResponse(rawParsed);

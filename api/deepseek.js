@@ -2,19 +2,21 @@ import { verifyAuth } from './_auth.js';
 import { checkRateLimit } from './_rateLimit.js';
 import { checkDailyQuota } from './_quota.js';
 import { setCorsHeaders } from './_cors.js';
+import { createSseUsageTracker, recordAiUsage } from './_aiUsage.js';
 
 export const config = {
   maxDuration: 60,
 };
 
 // Forward SSE without collecting the entire answer before sending its first token.
-async function forwardStream(response, res) {
+async function forwardStream(response, res, recordUsage) {
   res.status(response.status);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
   const reader = response.body.getReader();
+  const usageTracker = createSseUsageTracker();
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -23,12 +25,14 @@ async function forwardStream(response, res) {
         await reader.cancel();
         break;
       }
+      usageTracker.consume(value);
       res.write(Buffer.from(value));
     }
   } catch {
     // Headers are already sent; the client can retry without a second upstream generation.
   } finally {
     reader.releaseLock();
+    await recordUsage(usageTracker.getUsage(), usageTracker.wasCompleted());
     res.end();
   }
 }
@@ -159,6 +163,10 @@ export default async function handler(req, res) {
     }
   }
 
+  // Ask the provider for actual usage in the final SSE event.
+  if (payload.stream === true) payload.stream_options = { include_usage: true };
+  const recordUsage = (usage, streamComplete = null) => recordAiUsage({ provider: 'deepseek', model: payload.model, route: '/api/deepseek', userId: authenticatedUserId, usage, streamComplete });
+
   // 4. Direct upstream to DeepSeek API if server key is configured in Vercel
   if (rawServerKey && rawServerKey.trim().length > 10) {
     try {
@@ -181,9 +189,10 @@ export default async function handler(req, res) {
           upstreamRes.body &&
           upstreamRes.headers.get('content-type')?.includes('text/event-stream')
         ) {
-          return await forwardStream(upstreamRes, res);
+          return await forwardStream(upstreamRes, res, recordUsage);
         }
         const upstreamData = await upstreamRes.json();
+        await recordUsage(upstreamData?.usage);
         return res.status(upstreamRes.status).json(upstreamData);
       }
       console.warn(
@@ -218,9 +227,10 @@ export default async function handler(req, res) {
       edgeRes.body &&
       edgeRes.headers.get('content-type')?.includes('text/event-stream')
     ) {
-      return await forwardStream(edgeRes, res);
+      return await forwardStream(edgeRes, res, recordUsage);
     }
     const edgeData = await edgeRes.json();
+    if (edgeRes.ok) await recordUsage(edgeData?.usage);
     return res.status(edgeRes.status).json(edgeData);
   } catch (edgeProxyErr) {
     console.error('Failed to proxy to Supabase Edge Function:', edgeProxyErr);
