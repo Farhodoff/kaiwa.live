@@ -27,12 +27,12 @@ A verified admin or superadmin (checked against Supabase `profiles.role` by the 
 
 `GET /api/admin/ai-usage` with an authorized user's Bearer JWT.
 
-The JSON result returns UTC day/month global and per-provider counters, missing-usage request counts, cached and other token counts, known USD cost, and whether all requests could be priced. User-specific counters exist in Redis but this endpoint does not expose individual users.
+The JSON result returns UTC day/month global and per-provider counters, missing-usage request counts, **incomplete-stream request counts**, cached and other token counts, known USD cost, and whether all requests could be priced. User-specific counters exist in Redis but this endpoint does not expose individual users.
 
 ## Important limitations
 
 - Metrics are based on provider-reported `usage` fields, **not estimates**; an upstream call that omits usage is logged as missing. Some proxies/stream implementations omit the final usage event even when `stream_options.include_usage` is requested.
-- Incomplete streams, provider-side failed responses, unknown prices and Redis outages can make totals incomplete. Redis writes are best-effort and do not block successful user requests; reconcile with Azure Cost Management and DeepSeek billing periodically.
+- Incomplete streams are counted separately as `incompleteStreamRequests` and invalidate `costIsComplete`. Provider-side failed responses, unknown prices and Redis outages can also make totals incomplete. Redis writes are best-effort and do not block successful user requests; reconcile with Azure Cost Management and DeepSeek billing periodically.
 - Usage records count actual completion tokens, which may include hidden reasoning tokens within completion usage. They do not read prompts or completion content.
 - Azure Speech-to-Text and Neural TTS are **not charged in chat tokens**; audio duration and synthesized-character billing require separate telemetry (tracked in issue #255). Issuing a Speech token is not the same as paid Speech usage.
 - Azure deployment-specific pricing is currently one configured rate pair; if multiple differently priced deployments are routed through the same gateway, split by deployment before using dollar summaries.
