@@ -243,6 +243,12 @@ export default defineConfig(({ mode }) => {
             if (id.includes('n5PresetDecks.json')) {
               return 'jlpt-deck-n5';
             }
+            // Stable filenames let Workbox avoid precaching optional Kanji data.
+            for (const level of ['n5', 'n4', 'n3', 'n2', 'n1']) {
+              if (id.includes(`/kanji/levels/${level}.json`)) {
+                return `jlpt-kanji-${level}`;
+              }
+            }
             if (id.includes('/data/jlptGrammarKanji')) {
               return 'jlpt-grammar-kanji-data';
             }
