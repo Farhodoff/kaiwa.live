@@ -70,3 +70,21 @@ test('Redis failure does not interrupt an already successful AI response', async
   assert.equal(result.recorded, false);
   assert.equal(result.costUsd, null);
 });
+
+
+test('missing provider usage is counted explicitly and does not appear fully priced', async () => {
+  let commands;
+  const result = await recordAiUsage({
+    provider: 'azure', model: 'deployment', route: '/api/coach',
+    userId: null, usage: undefined,
+    env: { UPSTASH_REDIS_REST_URL: 'https://redis.example', UPSTASH_REDIS_REST_TOKEN: 'secret' },
+    fetchImpl: async (_url, options) => {
+      commands = JSON.parse(options.body);
+      return { ok: true, json: async () => commands.map(() => ({ result: 1 })) };
+    },
+  });
+  assert.equal(result.recorded, true);
+  assert.equal(result.usage, null);
+  assert.ok(commands.some((cmd) => cmd[2] === 'missing_usage_requests' && cmd[3] === 1));
+  assert.ok(!commands.some((cmd) => cmd[2] === 'costed_requests'));
+});
