@@ -19,7 +19,7 @@ This feature records provider-reported chat token usage. It **does not enforce**
 | `AI_PRICE_DEEPSEEK_REASONER_OUTPUT_USD_PER_1M` | DeepSeek Reasoner output |
 | `AI_PRICE_DEEPSEEK_REASONER_CACHED_INPUT_USD_PER_1M` | DeepSeek Reasoner cached input |
 
-No cost is calculated when the required price variables are missing: `costIsComplete=false`. Token counts are still recorded. **Do not interpret `knownCostUsd` as your entire bill unless `costIsComplete=true`.**
+No cost is calculated when the required price variables are missing: `costIsComplete=false`. Token counts are still recorded when the provider supplies them. Responses without provider usage increment `missingUsageRequests` instead, and mark the summary incomplete. **Do not interpret `knownCostUsd` as your entire bill unless `costIsComplete=true`.**
 
 ## Admin reporting
 
@@ -27,7 +27,7 @@ A verified admin or superadmin (checked against Supabase `profiles.role` by the 
 
 `GET /api/admin/ai-usage` with an authorized user's Bearer JWT.
 
-The JSON result returns UTC day/month global and per-provider counters, cached and other token counts, known USD cost, and whether all requests could be priced. User-specific counters exist in Redis but this endpoint does not expose individual users.
+The JSON result returns UTC day/month global and per-provider counters, missing-usage request counts, cached and other token counts, known USD cost, and whether all requests could be priced. User-specific counters exist in Redis but this endpoint does not expose individual users.
 
 ## Important limitations
 
