@@ -210,7 +210,7 @@ export default async function handler(req, res) {
       } catch (streamReadErr) {
         console.warn('[AzureCoach] Stream reading interrupted:', streamReadErr);
       }
-      await trackUsage(usageTracker.getUsage());
+      await recordAiUsage({ provider: actualProvider, model: actualProvider === 'azure' ? deployment : 'deepseek-chat', route: '/api/coach', userId: user?.id || null, usage: usageTracker.getUsage(), streamComplete: usageTracker.wasCompleted() });
       return res.end();
     }
     const completed = await upstream.json();
