@@ -41,15 +41,35 @@ if (!import.meta.env.PROD) {
  * Dynamic level loaders for code-splitting curriculum by level (N5, N4, N3, N2, N1).
  * In production, each level is loaded on-demand when user enters that level or lesson.
  */
+async function fetchCurriculumLevel(level: string, file: string): Promise<Lesson[]> {
+  const response = await fetch(`/data/curriculum/levels/${level}/${file}`);
+  if (!response.ok) {
+    throw new Error(`Curriculum ${level.toUpperCase()} could not be loaded (${response.status}).`);
+  }
+  return (await response.json()) as Lesson[];
+}
+
 export const LEVEL_LOADERS: Record<string, () => Promise<Lesson[]>> = {
-  N5: () => import('./levels/n5/minnaLessons.json').then((m) => m.default as unknown as Lesson[]),
-  N4: () => import('./levels/n4/minnaLessons.json').then((m) => m.default as unknown as Lesson[]),
+  N5: () =>
+    import.meta.env.PROD
+      ? fetchCurriculumLevel('n5', 'minnaLessons.json')
+      : import('./levels/n5/minnaLessons.json').then((m) => m.default as unknown as Lesson[]),
+  N4: () =>
+    import.meta.env.PROD
+      ? fetchCurriculumLevel('n4', 'minnaLessons.json')
+      : import('./levels/n4/minnaLessons.json').then((m) => m.default as unknown as Lesson[]),
   N3: () =>
-    import('./levels/n3/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
+    import.meta.env.PROD
+      ? fetchCurriculumLevel('n3', 'japaneseLessons.json')
+      : import('./levels/n3/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
   N2: () =>
-    import('./levels/n2/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
+    import.meta.env.PROD
+      ? fetchCurriculumLevel('n2', 'japaneseLessons.json')
+      : import('./levels/n2/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
   N1: () =>
-    import('./levels/n1/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
+    import.meta.env.PROD
+      ? fetchCurriculumLevel('n1', 'japaneseLessons.json')
+      : import('./levels/n1/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
 };
 
 export async function loadCurriculumLevel(level: string): Promise<Lesson[]> {
