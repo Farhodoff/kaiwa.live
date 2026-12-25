@@ -88,3 +88,42 @@ test('missing provider usage is counted explicitly and does not appear fully pri
   assert.ok(commands.some((cmd) => cmd[2] === 'missing_usage_requests' && cmd[3] === 1));
   assert.ok(!commands.some((cmd) => cmd[2] === 'costed_requests'));
 });
+
+
+test('interrupted SSE is counted separately from missing provider usage', async () => {
+  const tracker = createSseUsageTracker();
+  tracker.consume(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"hello"}}]}\n\n'));
+  assert.equal(tracker.wasCompleted(), false);
+  assert.equal(tracker.getUsage(), null);
+  let commands;
+  const result = await recordAiUsage({
+    provider: 'deepseek', model: 'deepseek-chat', route: '/api/deepseek',
+    usage: tracker.getUsage(), streamComplete: tracker.wasCompleted(),
+    env: { UPSTASH_REDIS_REST_URL: 'https://redis.example', UPSTASH_REDIS_REST_TOKEN: 'secret' },
+    fetchImpl: async (_url, options) => {
+      commands = JSON.parse(options.body);
+      return { ok: true, json: async () => commands.map(() => ({ result: 1 })) };
+    },
+  });
+  assert.equal(result.recorded, true);
+  assert.ok(commands.some((cmd) => cmd[2] === 'incomplete_stream_requests' && cmd[3] === 1));
+  assert.ok(commands.some((cmd) => cmd[2] === 'missing_usage_requests' && cmd[3] === 1));
+  assert.ok(!commands.some((cmd) => cmd[2] === 'costed_requests'));
+});
+
+test('completed SSE with provider-reported usage is not flagged incomplete', async () => {
+  const tracker = createSseUsageTracker();
+  tracker.consume(new TextEncoder().encode('data: {"usage":{"prompt_tokens":5,"completion_tokens":7}}\n\ndata: [DONE]\n\n'));
+  assert.equal(tracker.wasCompleted(), true);
+  let commands;
+  await recordAiUsage({
+    provider: 'azure', model: 'deployment', route: '/api/coach',
+    usage: { prompt_tokens: 5, completion_tokens: 7 }, streamComplete: tracker.wasCompleted(),
+    env: { ...prices, UPSTASH_REDIS_REST_URL: 'https://redis.example', UPSTASH_REDIS_REST_TOKEN: 'secret' },
+    fetchImpl: async (_url, options) => {
+      commands = JSON.parse(options.body);
+      return { ok: true, json: async () => commands.map(() => ({ result: 1 })) };
+    },
+  });
+  assert.ok(!commands.some((cmd) => cmd[2] === 'incomplete_stream_requests'));
+});
