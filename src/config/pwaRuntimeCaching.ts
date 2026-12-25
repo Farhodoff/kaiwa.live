@@ -40,6 +40,7 @@ export const pwaGlobIgnores = [
   '**/og-image.png',
   '**/kanji-strokes-*.js',
   '**/jlpt-vocab-*.js',
+  '**/jlpt-kanji-n?-*.js',
   '**/jlpt-deck-*.js',
   '**/curriculum-*.js',
   '**/jlpt_n1-*.js',
