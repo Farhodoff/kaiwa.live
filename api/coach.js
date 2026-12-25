@@ -2,6 +2,7 @@ import { verifyAuth, getBearerToken, SUPABASE_ANON_KEY } from './_auth.js';
 import { checkRateLimit } from './_rateLimit.js';
 import { checkDailyQuota, MAX_REQUEST_SIZE_BYTES } from './_quota.js';
 import { setCorsHeaders } from './_cors.js';
+import { createSseUsageTracker, recordAiUsage } from './_aiUsage.js';
 
 export const config = { maxDuration: 60 };
 
@@ -123,12 +124,17 @@ export default async function handler(req, res) {
     stream: body.stream === true,
     max_tokens: Math.min(1024, Math.max(1, Number(body.max_tokens) || 1024)),
   };
+  if (payload.stream) payload.stream_options = { include_usage: true };
   if (body.response_format?.type === 'json_object')
     payload.response_format = { type: 'json_object' };
   const base = endpoint.endsWith('/openai/v1') ? endpoint : `${endpoint}/openai/v1`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   let reader;
+  let actualProvider = 'azure';
+  const trackUsage = async (usage) => {
+    await recordAiUsage({ provider: actualProvider, model: actualProvider === 'azure' ? deployment : 'deepseek-chat', route: '/api/coach', userId: user?.id || null, usage });
+  };
   try {
     let upstream = await fetch(`${base}/chat/completions`, {
       method: 'POST',
@@ -153,6 +159,7 @@ export default async function handler(req, res) {
       if (fallback?.ok) {
         console.warn(`[AzureCoach] Azure HTTP ${azureStatus}; serving one DeepSeek fallback`);
         upstream = fallback;
+        actualProvider = 'deepseek';
         res.setHeader('X-AI-Provider', 'deepseek-fallback');
       } else if (fallback) {
         await fallback.body?.cancel().catch(() => {});
@@ -184,6 +191,7 @@ export default async function handler(req, res) {
       res.setHeader('X-Accel-Buffering', 'no');
       res.flushHeaders?.();
       reader = upstream.body.getReader();
+      const usageTracker = createSseUsageTracker();
       let done = false;
       try {
         while (!done) {
@@ -194,6 +202,7 @@ export default async function handler(req, res) {
             break;
           }
           if (!done) {
+            usageTracker.consume(chunk.value);
             res.write(Buffer.from(chunk.value));
             if (typeof res.flush === 'function') res.flush();
           }
@@ -201,9 +210,12 @@ export default async function handler(req, res) {
       } catch (streamReadErr) {
         console.warn('[AzureCoach] Stream reading interrupted:', streamReadErr);
       }
+      await trackUsage(usageTracker.getUsage());
       return res.end();
     }
-    return res.status(200).json(await upstream.json());
+    const completed = await upstream.json();
+    await trackUsage(completed?.usage);
+    return res.status(200).json(completed);
   } catch {
     if (res.headersSent) return res.end();
     return res.status(controller.signal.aborted ? 504 : 502).json({
