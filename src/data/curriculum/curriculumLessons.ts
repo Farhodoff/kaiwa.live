@@ -52,10 +52,27 @@ export const LEVEL_LOADERS: Record<string, () => Promise<Lesson[]>> = {
     import('./levels/n1/japaneseLessons.json').then((m) => m.default as unknown as Lesson[]),
 };
 
-export async function loadCurriculumLevel(level: string): Promise<Lesson[]> {
+// Avoid fetching, re-filtering and sorting an already hydrated JLPT level every
+// time a learner returns to a lesson. Concurrent requests share one promise.
+// A failed load is evicted so that a retry can succeed.
+const hydratedLevelPromises = new Map<string, Promise<Lesson[]>>();
+
+export function loadCurriculumLevel(level: string): Promise<Lesson[]> {
   const norm = level.toUpperCase();
   const loader = LEVEL_LOADERS[norm];
-  if (!loader) return [];
+  if (!loader) return Promise.resolve([]);
+  const existing = hydratedLevelPromises.get(norm);
+  if (existing) return existing;
+
+  const pending = hydrateCurriculumLevel(loader);
+  hydratedLevelPromises.set(norm, pending);
+  void pending.catch(() => {
+    if (hydratedLevelPromises.get(norm) === pending) hydratedLevelPromises.delete(norm);
+  });
+  return pending;
+}
+
+async function hydrateCurriculumLevel(loader: () => Promise<Lesson[]>): Promise<Lesson[]> {
   // The production loaders must apply the same quarantine used by the level
   // modules. JSON is loaded directly here, so filtering only japaneseN*.ts
   // would leave invalid distractors visible to production learners.
