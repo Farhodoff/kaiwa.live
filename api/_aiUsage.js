@@ -66,13 +66,10 @@ export function createSseUsageTracker() {
 
 export async function recordAiUsage({ provider, model, route, userId, usage, env = process.env, fetchImpl = fetch, now = new Date() }) {
   const normalized = normalizeAiUsage(usage);
-  if (!normalized) {
-    console.warn('[ai-usage] Provider did not report valid token usage', { provider, route });
-    return { recorded: false, reason: 'missing_provider_usage' };
-  }
+  if (!normalized) console.warn('[ai-usage] Provider did not report valid token usage', { provider, route });
   const costUsd = calculateUsageCost(normalized, provider, model, env);
   // Do not log user IDs, prompts, answers, IP addresses or API keys.
-  console.info('[ai-usage]', JSON.stringify({ provider, model, route, ...normalized, costUsd, priceConfigured: costUsd !== null }));
+  console.info('[ai-usage]', JSON.stringify({ provider, model, route, ...(normalized ?? {}), missingUsage: !normalized, costUsd, priceConfigured: costUsd !== null }));
   const redisUrl = env.UPSTASH_REDIS_REST_URL;
   const redisToken = env.UPSTASH_REDIS_REST_TOKEN;
   if (!redisUrl || !redisToken) return { recorded: false, reason: 'redis_not_configured', usage: normalized, costUsd };
@@ -90,10 +87,13 @@ export async function recordAiUsage({ provider, model, route, userId, usage, env
     keys.push([`aiusage:v1:day:${day}:user:${userId}`, 3 * 86400]);
     keys.push([`aiusage:v1:month:${month}:user:${userId}`, 45 * 86400]);
   }
-  const increments = [
-    ['requests', 1], ['input_tokens', normalized.inputTokens],
-    ['output_tokens', normalized.outputTokens], ['cached_input_tokens', normalized.cachedInputTokens],
-  ];
+  const increments = normalized
+    ? [
+        ['requests', 1], ['input_tokens', normalized.inputTokens],
+        ['output_tokens', normalized.outputTokens],
+        ['cached_input_tokens', normalized.cachedInputTokens],
+      ]
+    : [['requests', 1], ['missing_usage_requests', 1]];
   if (costUsd !== null) {
     increments.push(['cost_micro_usd', Math.round(costUsd * 1_000_000)]);
     increments.push(['costed_requests', 1]);
