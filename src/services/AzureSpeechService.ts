@@ -290,6 +290,8 @@ export const AzureSpeechService = {
     const recognizer = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
     let active = false;
     let closed = false;
+    let startPromise: Promise<void> | null = null;
+    let stopPromise: Promise<void> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const clearRefreshTimer = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
@@ -349,51 +351,76 @@ export const AzureSpeechService = {
     };
 
     return {
-      start: async () => {
-        if (active || closed) return;
-        await refreshAuthorization();
-        if (closed) return;
-        return new Promise<void>((resolve, reject) => {
-          recognizer.startContinuousRecognitionAsync(
-            () => {
-              active = true;
-              scheduleRefresh();
-              resolve();
-            },
-            (err: any) => {
-              active = false;
-              reject(err);
-            },
-          );
+      start: () => {
+        if (closed || active) return Promise.resolve();
+        if (startPromise) return startPromise;
+        startPromise = (async () => {
+          await refreshAuthorization();
+          if (closed) return;
+          await new Promise<void>((resolve, reject) => {
+            recognizer.startContinuousRecognitionAsync(
+              () => {
+                if (!closed) {
+                  active = true;
+                  scheduleRefresh();
+                }
+                resolve();
+              },
+              (err: any) => {
+                active = false;
+                reject(err);
+              },
+            );
+          });
+        })().finally(() => {
+          startPromise = null;
         });
+        return startPromise;
       },
-      stop: async () => {
-        clearRefreshTimer();
-        if (!active) return;
-        return new Promise<void>((resolve, reject) => {
-          recognizer.stopContinuousRecognitionAsync(
-            () => {
-              active = false;
-              resolve();
-            },
-            (err: any) => {
-              reject(err);
-            },
-          );
+      stop: () => {
+        if (stopPromise) return stopPromise;
+        stopPromise = (async () => {
+          // Avoid racing a stop against the asynchronous SDK start callback.
+          if (startPromise) await startPromise.catch(() => {});
+          clearRefreshTimer();
+          if (!active || closed) return;
+          await new Promise<void>((resolve, reject) => {
+            recognizer.stopContinuousRecognitionAsync(
+              () => {
+                active = false;
+                resolve();
+              },
+              (err: any) => reject(err),
+            );
+          });
+        })().finally(() => {
+          stopPromise = null;
         });
+        return stopPromise;
       },
       close: () => {
+        if (closed) return;
         closed = true;
         clearRefreshTimer();
-        try {
-          if (active) {
-            recognizer.stopContinuousRecognitionAsync();
+        // The SDK's stop is asynchronous: closing immediately can race the
+        // microphone shutdown. Close exactly once after the stop callback.
+        const finalize = () => {
+          active = false;
+          try {
+            recognizer.close();
+          } catch {
+            // Ignore cleanup errors.
           }
-          recognizer.close();
-        } catch {
-          // Ignore close cleanup errors
+        };
+        if (!active) {
+          finalize();
+        } else {
+          try {
+            recognizer.stopContinuousRecognitionAsync(finalize, finalize);
+          } catch {
+            finalize();
+          }
         }
-        active = false;
       },
       isRecognizing: () => active,
     };
