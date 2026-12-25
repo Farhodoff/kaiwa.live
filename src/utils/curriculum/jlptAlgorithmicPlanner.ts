@@ -1,4 +1,4 @@
-import { JLPT_KANJI_DATABASE } from '../../data/jlptKanjiDatabase';
+import { loadKanjiLevel, type KanjiLevel } from '../../data/kanjiLevelLoader';
 import { JLPT_GRAMMAR_DATABASE } from '../../data/jlptGrammarDatabase';
 import { loadPresetDecksByLevel, JlptDeckLevel } from '../../data/jlptPresetDecks';
 import type { JlptStudyPlanDay } from '../ai/aiJlpt';
@@ -321,12 +321,12 @@ export const generateAlgorithmicJlptPlan = async (
   specialGoal: string = '',
 ): Promise<JlptStudyPlanDay[]> => {
   // 1. Get data pools for target level
-  const kanjiForLevel = JLPT_KANJI_DATABASE.filter((k) => {
-    if (targetLevel === 'N3') return ['N5', 'N4', 'N3'].includes(k.level);
-    if (targetLevel === 'N2') return ['N5', 'N4', 'N3', 'N2'].includes(k.level);
-    if (targetLevel === 'N1') return true;
-    return k.level === targetLevel;
-  });
+  const kanjiLevels: KanjiLevel[] =
+    targetLevel === 'N1' ? ['N5', 'N4', 'N3', 'N2', 'N1']
+    : targetLevel === 'N2' ? ['N5', 'N4', 'N3', 'N2']
+    : targetLevel === 'N3' ? ['N5', 'N4', 'N3']
+    : (targetLevel === 'N5' || targetLevel === 'N4') ? [targetLevel as KanjiLevel] : [];
+  const kanjiForLevel = (await Promise.all(kanjiLevels.map(loadKanjiLevel))).flat();
 
   const grammarForLevel = JLPT_GRAMMAR_DATABASE.filter((g) => {
     if (targetLevel === 'N3') return ['N5', 'N4', 'N3'].includes(g.level);

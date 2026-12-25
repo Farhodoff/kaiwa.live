@@ -40,6 +40,7 @@ export const pwaGlobIgnores = [
   '**/og-image.png',
   '**/kanji-strokes-*.js',
   '**/jlpt-vocab-*.js',
+  '**/jlpt-kanji-n?-*.js',
   '**/jlpt-deck-*.js',
   '**/curriculum-*.js',
   '**/jlpt_n1-*.js',
@@ -90,7 +91,7 @@ export const pwaRuntimeCaching: WorkboxRuntimeCachingRule[] = [
   },
   {
     urlPattern:
-      /assets\/(?:kanji-strokes|jlpt-vocab|jlpt-deck|curriculum-|jlpt_n[1-5]|jlpt-grammar-kanji-data|Admin|.*Modal|.*Page|analytics|framer-motion|JlptGrammarKanjiMaster|minna_shokyu|pdf|.*_500_mon|.*_thematic_.*|.*_collocations|.*_yojijukugo|listening_data|Exam|CustomContent|JlptMockExam|JlptListeningMock|kanji_master|n1AdvancedContent|japaneseDiagnosticBank).*\.(?:js|mjs)$/i,
+      /assets\/(?:kanji-strokes|jlpt-kanji-n[1-5]|jlpt-vocab|jlpt-deck|curriculum-|jlpt_n[1-5]|jlpt-grammar-kanji-data|Admin|.*Modal|.*Page|analytics|framer-motion|JlptGrammarKanjiMaster|minna_shokyu|pdf|.*_500_mon|.*_thematic_.*|.*_collocations|.*_yojijukugo|listening_data|Exam|CustomContent|JlptMockExam|JlptListeningMock|kanji_master|n1AdvancedContent|japaneseDiagnosticBank).*\.(?:js|mjs)$/i,
     handler: 'StaleWhileRevalidate',
     options: {
       cacheName: 'large-data-chunks-cache',
