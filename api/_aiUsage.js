@@ -64,12 +64,12 @@ export function createSseUsageTracker() {
   return { consume, getUsage: () => usage, wasCompleted: () => completed };
 }
 
-export async function recordAiUsage({ provider, model, route, userId, usage, env = process.env, fetchImpl = fetch, now = new Date() }) {
+export async function recordAiUsage({ provider, model, route, userId, usage, streamComplete = null, env = process.env, fetchImpl = fetch, now = new Date() }) {
   const normalized = normalizeAiUsage(usage);
   if (!normalized) console.warn('[ai-usage] Provider did not report valid token usage', { provider, route });
   const costUsd = calculateUsageCost(normalized, provider, model, env);
   // Do not log user IDs, prompts, answers, IP addresses or API keys.
-  console.info('[ai-usage]', JSON.stringify({ provider, model, route, ...(normalized ?? {}), missingUsage: !normalized, costUsd, priceConfigured: costUsd !== null }));
+  console.info('[ai-usage]', JSON.stringify({ provider, model, route, ...(normalized ?? {}), missingUsage: !normalized, incompleteStream: streamComplete === false, costUsd, priceConfigured: costUsd !== null }));
   const redisUrl = env.UPSTASH_REDIS_REST_URL;
   const redisToken = env.UPSTASH_REDIS_REST_TOKEN;
   if (!redisUrl || !redisToken) return { recorded: false, reason: 'redis_not_configured', usage: normalized, costUsd };
@@ -94,6 +94,7 @@ export async function recordAiUsage({ provider, model, route, userId, usage, env
         ['cached_input_tokens', normalized.cachedInputTokens],
       ]
     : [['requests', 1], ['missing_usage_requests', 1]];
+  if (streamComplete === false) increments.push(['incomplete_stream_requests', 1]);
   if (costUsd !== null) {
     increments.push(['cost_micro_usd', Math.round(costUsd * 1_000_000)]);
     increments.push(['costed_requests', 1]);
