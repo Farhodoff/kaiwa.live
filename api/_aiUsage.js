@@ -94,7 +94,10 @@ export async function recordAiUsage({ provider, model, route, userId, usage, env
     ['requests', 1], ['input_tokens', normalized.inputTokens],
     ['output_tokens', normalized.outputTokens], ['cached_input_tokens', normalized.cachedInputTokens],
   ];
-  if (costUsd !== null) increments.push(['cost_micro_usd', Math.round(costUsd * 1_000_000)]);
+  if (costUsd !== null) {
+    increments.push(['cost_micro_usd', Math.round(costUsd * 1_000_000)]);
+    increments.push(['costed_requests', 1]);
+  }
   const commands = [];
   for (const [key, ttl] of keys) {
     for (const [field, amount] of increments) commands.push(['HINCRBY', key, field, amount]);
