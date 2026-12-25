@@ -87,6 +87,9 @@ jobs:
       - name: Run Tests
         run: npm test -- --run
 
+      - name: Run AI usage accounting Node tests
+        run: node --test tests/ai-usage.node.mjs
+
   e2e:
     name: Playwright End-to-End Tests
     runs-on: ubuntu-latest
