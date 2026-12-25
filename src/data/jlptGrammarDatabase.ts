@@ -1,3 +1,5 @@
-import { JLPT_GRAMMAR_DATA, JlptGrammarItem } from './jlptGrammarKanji';
+import grammarData from './grammar/jlptGrammarDatabase.json';
+import type { JlptGrammarItem } from './jlptGrammarKanji';
 
-export const JLPT_GRAMMAR_DATABASE: JlptGrammarItem[] = JLPT_GRAMMAR_DATA;
+// The planner imports grammar without also resolving the full Kanji re-export.
+export const JLPT_GRAMMAR_DATABASE: JlptGrammarItem[] = grammarData as JlptGrammarItem[];
