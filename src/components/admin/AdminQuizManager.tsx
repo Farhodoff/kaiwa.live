@@ -19,6 +19,7 @@ import {
   ValidationReport,
 } from '../../services/ContentImportValidatorService';
 import { AdminImportValidatorModal } from './AdminImportValidatorModal';
+import { ContentImportHistoryService } from '../../services/ContentImportHistoryService';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminQuizManager: React.FC = () => {
@@ -218,6 +219,18 @@ export const AdminQuizManager: React.FC = () => {
     setIsExecutingImport(true);
     try {
       const result = await CustomContentService.bulkImportQuizQuestions(items, options);
+      await ContentImportHistoryService.record({
+        content_type: 'quiz',
+        file_name: null,
+        source_type: 'manual',
+        total_count: items.length,
+        added_count: result.added,
+        updated_count: result.updated,
+        failed_count: result.failed,
+        status: 'completed',
+        error_details: [],
+        completed_at: new Date().toISOString(),
+      });
       toast({
         title: '⚡ Ommaviy import yakunlandi',
         description: `Qo‘shildi: ${result.added}, Yangilandi: ${result.updated}, Xatolar: ${result.failed}`,

@@ -50,9 +50,21 @@ import { AdminLessonService, type AdminLessonRecord } from '../../services/Admin
 import { AdminLessonEditorModal } from './AdminLessonEditorModal';
 import { AdminLessonBulkImportModal } from './AdminLessonBulkImportModal';
 import type { AdminLessonLevel } from '../../services/AdminLessonService';
+import {
+  ContentImportHistoryService,
+  type ContentImportBatch,
+} from '../../services/ContentImportHistoryService';
 
 type ContentTab =
-  'kanji' | 'grammar' | 'dokkai' | 'quiz' | 'choukai' | 'flashcards' | 'scenarios' | 'lessons';
+  | 'kanji'
+  | 'grammar'
+  | 'dokkai'
+  | 'quiz'
+  | 'choukai'
+  | 'flashcards'
+  | 'scenarios'
+  | 'lessons'
+  | 'history';
 
 const CONTENT_TABS = new Set<ContentTab>([
   'kanji',
@@ -63,6 +75,7 @@ const CONTENT_TABS = new Set<ContentTab>([
   'flashcards',
   'scenarios',
   'lessons',
+  'history',
 ]);
 
 export const AdminContentStudio: React.FC = () => {
@@ -197,6 +210,8 @@ export const AdminContentStudio: React.FC = () => {
   const [editingLesson, setEditingLesson] = useState<AdminLessonRecord | null>(null);
   const [lessonsLoading, setLessonsLoading] = useState(false);
   const [isCreatingLesson, setIsCreatingLesson] = useState(false);
+  const [importHistory, setImportHistory] = useState<ContentImportBatch[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [lessonForm, setLessonForm] = useState({
     title: '',
     book: 'Minna no Nihongo 1',
@@ -257,6 +272,25 @@ export const AdminContentStudio: React.FC = () => {
   useEffect(() => {
     if (activeSubTab === 'lessons') void loadCustomLessons();
   }, [activeSubTab, loadCustomLessons]);
+
+  const loadImportHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      setImportHistory(await ContentImportHistoryService.list());
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Import tarixi yuklanmadi',
+        description: error instanceof Error ? error.message : 'Server xatosi.',
+      });
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeSubTab === 'history') void loadImportHistory();
+  }, [activeSubTab, loadImportHistory]);
 
   const handleCreateLesson = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -628,6 +662,18 @@ export const AdminContentStudio: React.FC = () => {
           subjectId: targetSubjectId,
         })),
       );
+      await ContentImportHistoryService.record({
+        content_type: 'flashcards',
+        file_name: file.name,
+        source_type: isJson ? 'json' : 'csv',
+        total_count: rows.length,
+        added_count: rows.length,
+        updated_count: 0,
+        failed_count: 0,
+        status: 'completed',
+        error_details: [],
+        completed_at: new Date().toISOString(),
+      });
 
       toast({
         title: '📥 Fayldan fleshkartalar yuklandi',
@@ -899,6 +945,18 @@ export const AdminContentStudio: React.FC = () => {
     try {
       if (activeImportKind === 'kanji') {
         const result = await CustomContentService.bulkImportKanji(items, options);
+        await ContentImportHistoryService.record({
+          content_type: 'kanji',
+          file_name: null,
+          source_type: 'manual',
+          total_count: items.length,
+          added_count: result.added,
+          updated_count: result.updated,
+          failed_count: result.failed,
+          status: 'completed',
+          error_details: [],
+          completed_at: new Date().toISOString(),
+        });
         toast({
           title: '⚡ Ommaviy Kanji yuklandi',
           description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
@@ -906,6 +964,18 @@ export const AdminContentStudio: React.FC = () => {
         setBulkKanjiText('');
       } else if (activeImportKind === 'grammar') {
         const result = await CustomContentService.bulkImportGrammar(items, options);
+        await ContentImportHistoryService.record({
+          content_type: 'grammar',
+          file_name: null,
+          source_type: 'manual',
+          total_count: items.length,
+          added_count: result.added,
+          updated_count: result.updated,
+          failed_count: result.failed,
+          status: 'completed',
+          error_details: [],
+          completed_at: new Date().toISOString(),
+        });
         toast({
           title: '⚡ Ommaviy Grammatika yuklandi',
           description: `Qo‘shildi: ${result.added} ta, Yangilandi: ${result.updated} ta, Xatolar: ${result.failed}`,
@@ -1085,6 +1155,18 @@ export const AdminContentStudio: React.FC = () => {
 
     try {
       await addFlashcardsBatch(cardsToInsert);
+      await ContentImportHistoryService.record({
+        content_type: 'flashcards',
+        file_name: null,
+        source_type: 'manual',
+        total_count: cardsToInsert.length,
+        added_count: cardsToInsert.length,
+        updated_count: 0,
+        failed_count: 0,
+        status: 'completed',
+        error_details: [],
+        completed_at: new Date().toISOString(),
+      });
       toast({
         title: '⚡ Ommaviy kartalar yuklandi',
         description: `${cardsToInsert.length} ta fleshkarta to‘plamga muvaffaqiyatli saqlandi.`,
@@ -1186,6 +1268,53 @@ export const AdminContentStudio: React.FC = () => {
         </div>
       </header>
 
+      <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-foreground">Kontentni tez yuklash</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Katta hajmdagi ma’lumot uchun tegishli bo‘limni tanlang, Bulk Import tugmasini bosing
+              va preview orqali tekshirib nashr qiling.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('lessons')}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/50"
+            >
+              Dars yuklash
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('kanji')}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/50"
+            >
+              Kanji import
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('grammar')}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/50"
+            >
+              Grammatika import
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('flashcards')}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/50"
+            >
+              Fleshkarta yuklash
+            </button>
+          </div>
+        </div>
+        <p className="mt-3 border-t border-primary/10 pt-3 text-[11px] text-muted-foreground">
+          Tavsiya: avval <span className="font-semibold text-foreground">Draft</span> sifatida
+          yuklang, keyin <span className="font-semibold text-foreground">Review</span> va
+          <span className="font-semibold text-foreground"> Published</span> holatiga o‘tkazing.
+        </p>
+      </section>
+
       {/* Sub-tabs Navigation */}
       <nav
         aria-label="Kontent turlari"
@@ -1201,6 +1330,7 @@ export const AdminContentStudio: React.FC = () => {
           { id: 'choukai', label: 'Tinglash', icon: Headphones },
           { id: 'flashcards', label: 'Fleshkartalar', icon: Layers },
           { id: 'scenarios', label: 'Ssenariylar', icon: MessageSquare },
+          { id: 'history', label: 'Import tarixi', icon: RefreshCw },
         ].map(({ id, label, count, icon: Icon }) => {
           const tabId = id as ContentTab;
           const isActive = activeSubTab === tabId;
@@ -1240,12 +1370,6 @@ export const AdminContentStudio: React.FC = () => {
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setShowBulkLessonImport(true)}
-                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
-              >
-                <Upload size={14} /> Bulk JSON / ZIP
-              </button>
-              <button
                 onClick={() => setShowBulkKanjiModal(true)}
                 className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-500 transition-colors hover:bg-amber-500/20"
               >
@@ -1260,6 +1384,11 @@ export const AdminContentStudio: React.FC = () => {
               <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <Plus size={16} className="text-primary" /> Bittalab Kanji Qo‘shish
               </h3>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Faqat <span className="font-semibold text-foreground">Kanji</span> va
+                <span className="font-semibold text-foreground"> ma’no</span> majburiy. Qolgan
+                maydonlar ixtiyoriy.
+              </p>
               <form onSubmit={handleSaveKanji} className="mt-4 space-y-3.5 text-xs">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-1">
@@ -1532,6 +1661,11 @@ export const AdminContentStudio: React.FC = () => {
               <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <Plus size={16} className="text-primary" /> Bittalab Grammatika Qo‘shish
               </h3>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Faqat <span className="font-semibold text-foreground">qolip nomi</span> va
+                <span className="font-semibold text-foreground"> o‘zbekcha ma’no</span> yetarli.
+                Formula va misolni keyin to‘ldirish mumkin.
+              </p>
               <form onSubmit={handleSaveGrammar} className="mt-4 space-y-3.5 text-xs">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
@@ -2351,6 +2485,61 @@ export const AdminContentStudio: React.FC = () => {
       {/* ==================== 6. SCENARIOS TAB ==================== */}
       {activeSubTab === 'scenarios' && <AdminScenarioManager />}
 
+      {activeSubTab === 'history' && (
+        <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-foreground">Import tarixi</h2>
+              <p className="text-xs text-muted-foreground">
+                Admin importlari bo‘yicha audit yozuvlari.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadImportHistory()}
+              disabled={historyLoading}
+            >
+              <RefreshCw size={14} className={historyLoading ? 'animate-spin' : ''} /> Yangilash
+            </Button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-xs">
+              <thead className="border-b border-border text-muted-foreground">
+                <tr>
+                  <th className="px-2 py-2">Kontent</th>
+                  <th className="px-2 py-2">Vaqt</th>
+                  <th className="px-2 py-2">Qo‘shildi</th>
+                  <th className="px-2 py-2">Yangilandi</th>
+                  <th className="px-2 py-2">Xato</th>
+                  <th className="px-2 py-2">Admin ID</th>
+                </tr>
+              </thead>
+              <tbody>
+                {importHistory.map((entry) => (
+                  <tr key={entry.id} className="border-b border-border/50">
+                    <td className="px-2 py-2 font-semibold">{entry.content_type}</td>
+                    <td className="px-2 py-2">{new Date(entry.created_at).toLocaleString()}</td>
+                    <td className="px-2 py-2 text-emerald-600">{entry.added_count}</td>
+                    <td className="px-2 py-2 text-blue-600">{entry.updated_count}</td>
+                    <td className="px-2 py-2 text-red-600">{entry.failed_count}</td>
+                    <td className="max-w-[220px] truncate px-2 py-2 font-mono">
+                      {entry.created_by}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!historyLoading && importHistory.length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Hali import yozuvlari yo‘q.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ==================== MODALS ==================== */}
 
       {/* 1. Edit Kanji Modal */}
@@ -3028,7 +3217,21 @@ export const AdminContentStudio: React.FC = () => {
         <AdminLessonBulkImportModal
           nextLessonNumberByLevel={nextLessonNumberByLevel}
           onClose={() => setShowBulkLessonImport(false)}
-          onImported={(imported) => setCustomLessons((current) => [...imported, ...current])}
+          onImported={async (imported) => {
+            setCustomLessons((current) => [...imported, ...current]);
+            await ContentImportHistoryService.record({
+              content_type: 'lesson',
+              file_name: null,
+              source_type: 'json',
+              total_count: imported.length,
+              added_count: imported.length,
+              updated_count: 0,
+              failed_count: 0,
+              status: 'completed',
+              error_details: [],
+              completed_at: new Date().toISOString(),
+            });
+          }}
         />
       )}
     </div>
