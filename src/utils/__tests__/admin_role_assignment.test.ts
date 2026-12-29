@@ -85,20 +85,19 @@ describe('Admin Role Assignment & Authorization Tests', () => {
   });
 
   describe('2. grantAdminRole logic with attribution and audit logs', () => {
-    it('attempts set_user_admin_role RPC first and saves audit trail on success', async () => {
+    it('uses the hardened set_profile_role RPC and saves audit trail on success', async () => {
       const { supabase } = await import('../../lib/supabase');
       (supabase.rpc as any).mockResolvedValueOnce({
-        data: { success: true, user_id: 'uuid-123', role: 'admin' },
+        data: { id: 'uuid-123', role: 'admin' },
         error: null,
       });
 
       const success = await grantAdminRole('target@domain.com', 'uuid-123', 'fsoyilov@gmail.com');
       expect(success).toBe(true);
-      expect(supabase.rpc).toHaveBeenCalledWith('set_user_admin_role', {
-        target_user_id: 'uuid-123',
-        target_email: 'target@domain.com',
-        make_admin: true,
-        assigned_by_email: 'fsoyilov@gmail.com',
+      expect(supabase.rpc).toHaveBeenCalledWith('set_profile_role', {
+        p_target_id: 'uuid-123',
+        p_role: 'admin',
+        p_reason: 'Admin role granted by fsoyilov@gmail.com',
       });
 
       const localLogs = getLocalAuditLogs();
@@ -108,30 +107,16 @@ describe('Admin Role Assignment & Authorization Tests', () => {
       expect(localLogs[0].performed_by_email).toBe('fsoyilov@gmail.com');
     });
 
-    it('falls back to direct profiles table update/upsert if RPC fails', async () => {
+    it('fails closed without direct profiles update when RPC fails', async () => {
       const { supabase } = await import('../../lib/supabase');
       (supabase.rpc as any).mockResolvedValueOnce({
         data: null,
-        error: { message: 'function set_user_admin_role does not exist' },
+        error: { message: 'permission denied' },
       });
-
-      const selectMock = vi.fn().mockResolvedValueOnce({
-        data: [{ id: 'uuid-456', role: 'admin' }],
-        error: null,
-      });
-      const eqMock = vi.fn().mockReturnValue({ select: selectMock });
-      const updateMock = vi.fn().mockReturnValue({ eq: eqMock });
-      (supabase.from as any).mockReturnValue({ update: updateMock });
 
       const success = await grantAdminRole('fallback@domain.com', 'uuid-456', 'super@admin.com');
-      expect(success).toBe(true);
-      expect(supabase.from).toHaveBeenCalledWith('profiles');
-      expect(updateMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          role: 'admin',
-          admin_assigned_by: 'super@admin.com',
-        }),
-      );
+      expect(success).toBe(false);
+      expect(supabase.from).not.toHaveBeenCalled();
     });
   });
 
@@ -146,7 +131,7 @@ describe('Admin Role Assignment & Authorization Tests', () => {
     it('successfully revokes admin role from appointed admin via RPC and records audit log', async () => {
       const { supabase } = await import('../../lib/supabase');
       (supabase.rpc as any).mockResolvedValueOnce({
-        data: { success: true, user_id: 'uuid-789', role: 'user' },
+        data: { id: 'uuid-789', role: 'user' },
         error: null,
       });
 
@@ -156,11 +141,10 @@ describe('Admin Role Assignment & Authorization Tests', () => {
         'fsoyilov@gmail.com',
       );
       expect(success).toBe(true);
-      expect(supabase.rpc).toHaveBeenCalledWith('set_user_admin_role', {
-        target_user_id: 'uuid-789',
-        target_email: 'appointed@domain.com',
-        make_admin: false,
-        assigned_by_email: 'fsoyilov@gmail.com',
+      expect(supabase.rpc).toHaveBeenCalledWith('set_profile_role', {
+        p_target_id: 'uuid-789',
+        p_role: 'user',
+        p_reason: 'Admin role revoked by fsoyilov@gmail.com',
       });
 
       const logs = getLocalAuditLogs();

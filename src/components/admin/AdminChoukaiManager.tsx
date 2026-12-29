@@ -27,6 +27,7 @@ import {
   ValidationReport,
 } from '../../services/ContentImportValidatorService';
 import { AdminImportValidatorModal } from './AdminImportValidatorModal';
+import { ContentImportHistoryService } from '../../services/ContentImportHistoryService';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminChoukaiManager: React.FC = () => {
@@ -457,6 +458,18 @@ export const AdminChoukaiManager: React.FC = () => {
     setIsExecutingImport(true);
     try {
       const res = await CustomContentService.bulkImportChoukaiQuestions(items, options);
+      await ContentImportHistoryService.record({
+        content_type: 'listening',
+        file_name: null,
+        source_type: 'manual',
+        total_count: items.length,
+        added_count: res.added,
+        updated_count: res.updated,
+        failed_count: res.failed,
+        status: 'completed',
+        error_details: [],
+        completed_at: new Date().toISOString(),
+      });
       toast({
         title: '⚡ Ommaviy tinglash savollari yuklandi',
         description: `Qo‘shildi: ${res.added} ta, Yangilandi: ${res.updated} ta, Xatolar: ${res.failed}`,

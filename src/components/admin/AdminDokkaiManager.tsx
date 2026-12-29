@@ -29,6 +29,7 @@ import {
   ValidationReport,
 } from '../../services/ContentImportValidatorService';
 import { AdminImportValidatorModal } from './AdminImportValidatorModal';
+import { ContentImportHistoryService } from '../../services/ContentImportHistoryService';
 import { toast } from '../../hooks/use-toast';
 
 export const AdminDokkaiManager: React.FC = () => {
@@ -356,6 +357,18 @@ export const AdminDokkaiManager: React.FC = () => {
     setIsExecutingImport(true);
     try {
       const res = await CustomContentService.bulkImportReadingPassages(items, options);
+      await ContentImportHistoryService.record({
+        content_type: 'reading',
+        file_name: null,
+        source_type: 'manual',
+        total_count: items.length,
+        added_count: res.added,
+        updated_count: res.updated,
+        failed_count: res.failed,
+        status: 'completed',
+        error_details: [],
+        completed_at: new Date().toISOString(),
+      });
       toast({
         title: '⚡ Ommaviy matnlar yuklandi',
         description: `Qo‘shildi: ${res.added} ta, Yangilandi: ${res.updated} ta, Xatolar: ${res.failed}`,

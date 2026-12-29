@@ -43,7 +43,7 @@ function SampleExercise({ level }: { level: LandingLevel }) {
         event.preventDefault();
         if (selected !== null) setRevealed(true);
       }}
-      className="rounded-3xl border border-border bg-card p-5 sm:p-8"
+      className="landing-surface rounded-2xl border border-border bg-card p-5 shadow-[0_20px_70px_-40px_hsl(var(--foreground)/.35)] sm:p-8"
     >
       <div className="flex items-center justify-between gap-3 border-b border-border pb-5">
         <span className="rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
@@ -137,8 +137,8 @@ function StudyPreview() {
   const c = landingCopy[language];
   const icons = [RotateCcw, BookOpen, Headphones];
   return (
-    <div className="relative mx-auto w-full max-w-lg lg:ml-auto lg:mr-0">
-      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+    <div className="relative mx-auto w-full max-w-xl lg:ml-auto lg:mr-0">
+      <div className="landing-surface rounded-2xl border border-border bg-card p-5 shadow-[0_24px_80px_-40px_hsl(var(--foreground)/.45)] sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-border pb-5">
           <div className="flex items-center gap-2 text-sm font-medium">
             <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
@@ -225,15 +225,15 @@ export default function LandingPage() {
   ];
   const featureIcons = [BookOpen, RotateCcw, ClipboardCheck, Target];
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="landing-page min-h-screen bg-background text-foreground">
       <a
         href="#landing-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-card focus:p-4"
       >
         {c.skip}
       </a>
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Link to="/" aria-label="Kaiwa Live" className="shrink-0">
             <AppLogo size="sm" />
           </Link>
@@ -242,7 +242,7 @@ export default function LandingPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 {item.label}
               </a>
@@ -301,9 +301,9 @@ export default function LandingPage() {
       </header>
 
       <main id="landing-main" tabIndex={-1}>
-        <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:py-20">
-          <div>
-            <p className="mb-7 flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <section className="landing-hero mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-20 sm:px-6 sm:pb-28 sm:pt-28 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-8 lg:py-32">
+          <div className="lg:pl-6">
+            <p className="mb-6 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 lang="ja"
                 className="font-japanese hidden shrink-0 whitespace-nowrap text-primary sm:inline"
@@ -313,7 +313,7 @@ export default function LandingPage() {
               <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
               <span>{c.eyebrow}</span>
             </p>
-            <h1 className="font-display text-4xl font-semibold leading-[1.12] tracking-tight min-[360px]:text-[2.65rem] sm:text-6xl xl:text-7xl">
+            <h1 className="max-w-xl text-4xl font-semibold leading-[1.04] tracking-[-0.045em] min-[360px]:text-[2.65rem] sm:text-6xl xl:text-[4.75rem]">
               {c.headline.map((line, index) => (
                 <span key={line} className={`block ${index === 1 ? 'text-primary' : ''}`}>
                   {line}
@@ -339,6 +339,13 @@ export default function LandingPage() {
                 {c.sampleLesson}
               </Link>
             </div>
+            <Link
+              to="/speaking-coach?lang=ja"
+              className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-primary hover:underline"
+            >
+              {c.heroSupport}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
             <p className="mt-4 text-sm text-muted-foreground">{c.noAccount}</p>
             <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-border pt-6">
               {c.heroFacts.map((fact) => (
@@ -355,18 +362,32 @@ export default function LandingPage() {
           <StudyPreview />
         </section>
 
+        <section className="border-y border-border bg-card/50 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium">{c.trustLabel}</p>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {c.trustItems.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section
           id="how-it-works"
-          className="scroll-mt-24 border-y border-border bg-card/50 px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
+          className="scroll-mt-24 border-y border-border bg-card/50 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
         >
           <div className="mx-auto max-w-6xl">
             <p className="mb-3 text-sm font-medium text-primary">{c.how}</p>
             <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               {c.howTitle}
             </h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            <ol className="mt-10 grid gap-0 border-l border-border md:grid-cols-3 md:border-l-0">
               {c.steps.map((step, index) => (
-                <li key={step.title} className="border-t border-border pt-5">
+                <li
+                  key={step.title}
+                  className="border-t border-border py-5 pl-5 first:border-t-0 md:border-l md:border-t-0 md:py-0 md:pl-6"
+                >
                   <span className="text-sm font-medium tabular-nums text-primary">
                     0{index + 1}
                   </span>
@@ -407,7 +428,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div
-            className="mt-4 grid gap-6 rounded-3xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[1fr_1fr] md:gap-12"
+            className="landing-surface mt-4 grid gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[1fr_1fr] md:gap-12"
             aria-live="polite"
           >
             <div>
@@ -422,6 +443,13 @@ export default function LandingPage() {
               >
                 {level} {c.openLessons}
                 <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/jlpt?tab=mock"
+                className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline"
+              >
+                {c.diagnostic}
+                <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             </div>
             <div>
@@ -493,7 +521,7 @@ export default function LandingPage() {
               return (
                 <article
                   key={feature.title}
-                  className="rounded-2xl border border-border bg-card p-6"
+                  className="border-t border-border py-6 first:border-t-0 sm:py-7 sm:first:border-t-0"
                 >
                   <Icon size={22} className="mb-5 text-primary" aria-hidden="true" />
                   <h3 className="text-lg font-semibold">{feature.title}</h3>

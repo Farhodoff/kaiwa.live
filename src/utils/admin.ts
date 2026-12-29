@@ -77,7 +77,7 @@ const isUuid = (val?: string | null): boolean => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val);
 };
 
-// Dynamic role grant — updates profiles.role, audit fields, and auth metadata via RPC or direct DB update
+// Role changes are server-authoritative. The browser never updates profiles.role directly.
 export const grantAdminRole = async (
   emailOrId: string,
   userId?: string,
@@ -85,101 +85,26 @@ export const grantAdminRole = async (
 ): Promise<boolean> => {
   if (!emailOrId && !userId) return false;
   const targetId = userId || (isUuid(emailOrId) ? emailOrId : null);
-  const targetEmail =
-    !isUuid(emailOrId) && emailOrId.includes('@') ? emailOrId.toLowerCase().trim() : null;
+  const targetEmail = !isUuid(emailOrId) && emailOrId.includes('@') ? emailOrId.trim() : null;
   const actorEmail = assignedByEmail || SUPER_ADMIN_EMAIL;
+  if (!targetId) return false;
 
   try {
     const { supabase } = await import('../lib/supabase');
-
-    // 1. Try secure set_user_admin_role RPC function first
-    try {
-      const { data: rpcData, error: rpcError } = await supabase.rpc('set_user_admin_role', {
-        target_user_id: targetId,
-        target_email: targetEmail,
-        make_admin: true,
-        assigned_by_email: actorEmail,
-      });
-
-      if (!rpcError && rpcData && (rpcData as any).success) {
-        console.info(`[Admin] Admin role granted to ${emailOrId} via RPC by ${actorEmail}`);
-        saveLocalAuditLog({
-          id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          action: 'GRANT_ADMIN',
-          target_user_id: targetId || undefined,
-          target_email: targetEmail || emailOrId,
-          performed_by_email: actorEmail,
-          created_at: new Date().toISOString(),
-        });
-        return true;
-      }
-      if (rpcError) {
-        console.warn(
-          '[Admin] set_user_admin_role RPC error, falling back to direct update:',
-          rpcError.message,
-        );
-      }
-    } catch (rpcEx: any) {
-      console.warn('[Admin] set_user_admin_role RPC exception:', rpcEx?.message);
-    }
-
-    // 2. Direct profiles update fallback
-    const nowIso = new Date().toISOString();
-    let updateQuery = supabase.from('profiles').update({
-      role: 'admin',
-      admin_assigned_by: actorEmail,
-      admin_assigned_at: nowIso,
-      updated_at: nowIso,
+    const { data, error } = await supabase.rpc('set_profile_role', {
+      p_target_id: targetId,
+      p_role: 'admin',
+      p_reason: `Admin role granted by ${actorEmail}`,
     });
-
-    if (targetId) {
-      updateQuery = updateQuery.eq('id', targetId);
-    } else if (targetEmail) {
-      updateQuery = updateQuery.ilike('email', targetEmail);
-    }
-
-    const { data: updatedRows, error: updateError } = await updateQuery.select('id, role');
-    if (!updateError && updatedRows && updatedRows.length > 0) {
-      console.info(`[Admin] Admin role granted to ${emailOrId} in DB profiles`);
-      saveLocalAuditLog({
-        id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        action: 'GRANT_ADMIN',
-        target_user_id: targetId || undefined,
-        target_email: targetEmail || emailOrId,
-        performed_by_email: actorEmail,
-        created_at: nowIso,
-      });
-      return true;
-    }
-
-    // 3. If profile row did not exist yet, upsert by targetId if known
-    if (targetId) {
-      const { error: upsertErr } = await supabase.from('profiles').upsert({
-        id: targetId,
-        email: targetEmail || undefined,
-        role: 'admin',
-        admin_assigned_by: actorEmail,
-        admin_assigned_at: nowIso,
-        updated_at: nowIso,
-      });
-      if (!upsertErr) {
-        console.info(`[Admin] Admin role upserted for ${emailOrId} in DB`);
-        saveLocalAuditLog({
-          id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          action: 'GRANT_ADMIN',
-          target_user_id: targetId,
-          target_email: targetEmail || emailOrId,
-          performed_by_email: actorEmail,
-          created_at: nowIso,
-        });
-        return true;
-      }
-    }
-
-    if (updateError) {
-      console.warn('[Admin] grantAdminRole DB error:', updateError.message);
-      return false;
-    }
+    if (error || !data) return false;
+    saveLocalAuditLog({
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      action: 'GRANT_ADMIN',
+      target_user_id: targetId,
+      target_email: targetEmail || emailOrId,
+      performed_by_email: actorEmail,
+      created_at: new Date().toISOString(),
+    });
     return true;
   } catch (e: any) {
     console.warn('[Admin] grantAdminRole exception:', e?.message);
@@ -203,74 +128,24 @@ export const revokeAdminRole = async (
     console.warn('[Admin] Cannot revoke superadmin role');
     return false;
   }
+  if (!targetId) return false;
 
   try {
     const { supabase } = await import('../lib/supabase');
-
-    // 1. Try secure set_user_admin_role RPC function first
-    try {
-      const { data: rpcData, error: rpcError } = await supabase.rpc('set_user_admin_role', {
-        target_user_id: targetId,
-        target_email: targetEmail,
-        make_admin: false,
-        assigned_by_email: actorEmail,
-      });
-
-      if (!rpcError && rpcData && (rpcData as any).success) {
-        console.info(`[Admin] Admin role revoked from ${emailOrId} via RPC by ${actorEmail}`);
-        saveLocalAuditLog({
-          id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          action: 'REVOKE_ADMIN',
-          target_user_id: targetId || undefined,
-          target_email: targetEmail || emailOrId,
-          performed_by_email: actorEmail,
-          created_at: new Date().toISOString(),
-        });
-        return true;
-      }
-      if (rpcError) {
-        console.warn(
-          '[Admin] set_user_admin_role RPC error, falling back to direct update:',
-          rpcError.message,
-        );
-      }
-    } catch (rpcEx: any) {
-      console.warn('[Admin] set_user_admin_role RPC exception:', rpcEx?.message);
-    }
-
-    // 2. Direct profiles update fallback
-    const nowIso = new Date().toISOString();
-    let updateQuery = supabase.from('profiles').update({
-      role: 'user',
-      admin_assigned_by: null,
-      admin_assigned_at: null,
-      updated_at: nowIso,
+    const { data, error } = await supabase.rpc('set_profile_role', {
+      p_target_id: targetId,
+      p_role: 'user',
+      p_reason: `Admin role revoked by ${actorEmail}`,
     });
-
-    if (targetId) {
-      updateQuery = updateQuery.eq('id', targetId);
-    } else if (targetEmail) {
-      updateQuery = updateQuery.ilike('email', targetEmail);
-    }
-
-    const { data: updatedRows, error: updateError } = await updateQuery.select('id, role');
-    if (!updateError && updatedRows && updatedRows.length > 0) {
-      console.info(`[Admin] Admin role revoked from ${emailOrId} in DB profiles`);
-      saveLocalAuditLog({
-        id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        action: 'REVOKE_ADMIN',
-        target_user_id: targetId || undefined,
-        target_email: targetEmail || emailOrId,
-        performed_by_email: actorEmail,
-        created_at: nowIso,
-      });
-      return true;
-    }
-
-    if (updateError) {
-      console.warn('[Admin] revokeAdminRole DB error:', updateError.message);
-      return false;
-    }
+    if (error || !data) return false;
+    saveLocalAuditLog({
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      action: 'REVOKE_ADMIN',
+      target_user_id: targetId,
+      target_email: targetEmail || emailOrId,
+      performed_by_email: actorEmail,
+      created_at: new Date().toISOString(),
+    });
     return true;
   } catch (e: any) {
     console.warn('[Admin] revokeAdminRole exception:', e?.message);

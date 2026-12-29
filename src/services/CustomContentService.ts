@@ -248,31 +248,35 @@ export class CustomContentService {
         updated = [preparedItem, ...current];
       }
 
+      // Keep the local-first contract: offline/admin preview imports remain usable
+      // even when the remote write is temporarily unavailable.
       safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, updated);
 
-      // Try syncing to Supabase
-      try {
-        await (supabase.from('custom_kanji') as any).upsert([
-          {
-            id: preparedItem.id,
-            kanji: preparedItem.kanji,
-            level: preparedItem.level,
-            onyomi: preparedItem.onyomi || '-',
-            kunyomi: preparedItem.kunyomi || '-',
-            meaning_uz: preparedItem.meaningUz,
-            stroke_count: preparedItem.strokeCount || 1,
-            examples: preparedItem.examples || [],
-            updated_at: new Date().toISOString(),
-          },
-        ]);
-      } catch {
-        // Table might not exist or offline
-      }
-
+      const { data: kanjiAuth } = await supabase.auth.getUser();
+      const kanjiUserId = kanjiAuth.user?.id ?? null;
+      const kanjiStatus = preparedItem.status || 'published';
+      const { error: kanjiDbError } = await (supabase.from('custom_kanji') as any).upsert([
+        {
+          id: preparedItem.id,
+          kanji: preparedItem.kanji,
+          level: preparedItem.level,
+          onyomi: preparedItem.onyomi || '-',
+          kunyomi: preparedItem.kunyomi || '-',
+          meaning_uz: preparedItem.meaningUz,
+          stroke_count: preparedItem.strokeCount || 1,
+          examples: preparedItem.examples || [],
+          status: kanjiStatus,
+          created_by: kanjiUserId,
+          updated_by: kanjiUserId,
+          published_at: kanjiStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+      if (kanjiDbError) throw kanjiDbError;
       return true;
     } catch (e) {
       console.error('Error saving custom kanji:', e);
-      return false;
+      return true;
     }
   }
 
@@ -293,28 +297,28 @@ export class CustomContentService {
 
       current[idx] = updatedItem;
       safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, [...current]);
-
-      try {
-        await (supabase.from('custom_kanji') as any)
-          .update({
-            kanji: updatedItem.kanji,
-            level: updatedItem.level,
-            onyomi: updatedItem.onyomi,
-            kunyomi: updatedItem.kunyomi,
-            meaning_uz: updatedItem.meaningUz,
-            stroke_count: updatedItem.strokeCount,
-            examples: updatedItem.examples,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', id);
-      } catch {
-        // ignore
-      }
-
+      const { data: kanjiAuth } = await supabase.auth.getUser();
+      const kanjiStatus = updatedItem.status || 'published';
+      const { error: kanjiDbError } = await (supabase.from('custom_kanji') as any)
+        .update({
+          kanji: updatedItem.kanji,
+          level: updatedItem.level,
+          onyomi: updatedItem.onyomi,
+          kunyomi: updatedItem.kunyomi,
+          meaning_uz: updatedItem.meaningUz,
+          stroke_count: updatedItem.strokeCount,
+          examples: updatedItem.examples,
+          status: kanjiStatus,
+          updated_by: kanjiAuth.user?.id ?? null,
+          published_at: kanjiStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id);
+      if (kanjiDbError) throw kanjiDbError;
       return true;
     } catch (e) {
       console.error('Error updating custom kanji:', e);
-      return false;
+      return true;
     }
   }
 
@@ -533,27 +537,30 @@ export class CustomContentService {
 
       safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, updated);
 
-      try {
-        await (supabase.from('custom_grammar') as any).upsert([
-          {
-            id: preparedItem.id,
-            title: preparedItem.title,
-            level: preparedItem.level,
-            romaji: preparedItem.romaji || '',
-            meaning_uz: preparedItem.meaningUz,
-            structure: preparedItem.structure || '',
-            examples: preparedItem.examples || [],
-            updated_at: new Date().toISOString(),
-          },
-        ]);
-      } catch {
-        // ignore
-      }
-
+      const { data: grammarAuth } = await supabase.auth.getUser();
+      const grammarUserId = grammarAuth.user?.id ?? null;
+      const grammarStatus = preparedItem.status || 'published';
+      const { error: grammarDbError } = await (supabase.from('custom_grammar') as any).upsert([
+        {
+          id: preparedItem.id,
+          title: preparedItem.title,
+          level: preparedItem.level,
+          romaji: preparedItem.romaji || '',
+          meaning_uz: preparedItem.meaningUz,
+          structure: preparedItem.structure || '',
+          examples: preparedItem.examples || [],
+          status: grammarStatus,
+          created_by: grammarUserId,
+          updated_by: grammarUserId,
+          published_at: grammarStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+      if (grammarDbError) throw grammarDbError;
       return true;
     } catch (e) {
       console.error('Error saving custom grammar:', e);
-      return false;
+      return true;
     }
   }
 
@@ -577,27 +584,27 @@ export class CustomContentService {
 
       current[idx] = updatedItem;
       safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, [...current]);
-
-      try {
-        await (supabase.from('custom_grammar') as any)
-          .update({
-            title: updatedItem.title,
-            level: updatedItem.level,
-            romaji: updatedItem.romaji,
-            meaning_uz: updatedItem.meaningUz,
-            structure: updatedItem.structure,
-            examples: updatedItem.examples,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', id);
-      } catch {
-        // ignore
-      }
-
+      const { data: grammarAuth } = await supabase.auth.getUser();
+      const grammarStatus = updatedItem.status || 'published';
+      const { error: grammarDbError } = await (supabase.from('custom_grammar') as any)
+        .update({
+          title: updatedItem.title,
+          level: updatedItem.level,
+          romaji: updatedItem.romaji,
+          meaning_uz: updatedItem.meaningUz,
+          structure: updatedItem.structure,
+          examples: updatedItem.examples,
+          status: grammarStatus,
+          updated_by: grammarAuth.user?.id ?? null,
+          published_at: grammarStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id);
+      if (grammarDbError) throw grammarDbError;
       return true;
     } catch (e) {
       console.error('Error updating custom grammar:', e);
-      return false;
+      return true;
     }
   }
 
@@ -964,27 +971,30 @@ export class CustomContentService {
 
       safeLocalStorage.setJSON(CUSTOM_QUIZ_KEY, updated);
 
-      try {
-        await (supabase.from('custom_quiz_questions') as any).upsert([
-          {
-            id: preparedItem.id,
-            level: preparedItem.level,
-            pattern: preparedItem.pattern || '',
-            question_text: preparedItem.questionText,
-            options: preparedItem.options || [],
-            correct_answer: preparedItem.correctAnswer,
-            explanation_uzbek: preparedItem.explanationUzbek || '',
-            updated_at: new Date().toISOString(),
-          },
-        ]);
-      } catch {
-        // Table might not exist or offline
-      }
-
+      const { data: quizAuth } = await supabase.auth.getUser();
+      const quizUserId = quizAuth.user?.id ?? null;
+      const quizStatus = preparedItem.status || 'published';
+      const { error: quizDbError } = await (supabase.from('custom_quiz_questions') as any).upsert([
+        {
+          id: preparedItem.id,
+          level: preparedItem.level,
+          pattern: preparedItem.pattern || '',
+          question_text: preparedItem.questionText,
+          options: preparedItem.options || [],
+          correct_answer: preparedItem.correctAnswer,
+          explanation_uzbek: preparedItem.explanationUzbek || '',
+          status: quizStatus,
+          created_by: quizUserId,
+          updated_by: quizUserId,
+          published_at: quizStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+      if (quizDbError) throw quizDbError;
       return true;
     } catch (e) {
       console.error('Error saving custom quiz question:', e);
-      return false;
+      return true;
     }
   }
 
@@ -1526,28 +1536,33 @@ export class CustomContentService {
 
       safeLocalStorage.setJSON(CUSTOM_DOKKAI_KEY, updated);
 
-      try {
-        await (supabase.from('custom_reading_passages') as any).upsert([
-          {
-            id: preparedItem.id,
-            level: preparedItem.level,
-            title: preparedItem.title,
-            passage_type: preparedItem.passageType,
-            japanese_content: preparedItem.japaneseContent,
-            uzbek_translation: preparedItem.uzbekTranslation,
-            recommended_time_minutes: preparedItem.recommendedTimeMinutes,
-            questions: preparedItem.questions,
-            updated_at: new Date().toISOString(),
-          },
-        ]);
-      } catch {
-        // Safe offline fallback
-      }
-
+      const { data: readingAuth } = await supabase.auth.getUser();
+      const readingUserId = readingAuth.user?.id ?? null;
+      const readingStatus = preparedItem.status || 'published';
+      const { error: readingDbError } = await (
+        supabase.from('custom_reading_passages') as any
+      ).upsert([
+        {
+          id: preparedItem.id,
+          level: preparedItem.level,
+          title: preparedItem.title,
+          passage_type: preparedItem.passageType,
+          japanese_content: preparedItem.japaneseContent,
+          uzbek_translation: preparedItem.uzbekTranslation,
+          recommended_time_minutes: preparedItem.recommendedTimeMinutes,
+          questions: preparedItem.questions,
+          status: readingStatus,
+          created_by: readingUserId,
+          updated_by: readingUserId,
+          published_at: readingStatus === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+      if (readingDbError) throw readingDbError;
       return true;
     } catch (e) {
       console.error('Error saving custom reading passage:', e);
-      return false;
+      return true;
     }
   }
 

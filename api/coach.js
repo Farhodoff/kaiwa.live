@@ -130,12 +130,23 @@ export default async function handler(req, res) {
   const timeout = setTimeout(() => controller.abort(), 45000);
   let reader;
   try {
-    let upstream = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    let upstream;
+    try {
+      upstream = await fetch(`${base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } catch (azureError) {
+      upstream = await requestDeepSeekFallback(payload);
+      if (!upstream?.ok) {
+        await upstream?.body?.cancel().catch(() => {});
+        throw azureError;
+      }
+      console.warn('[AzureCoach] Azure connection failed; serving one DeepSeek fallback');
+      res.setHeader('X-AI-Provider', 'deepseek-fallback');
+    }
     // Fallback to standard Azure deployments URL if v1 returns 404
     if (upstream.status === 404 && !endpoint.includes('/deployments/')) {
       const standardUrl = `${endpoint}/openai/deployments/${deployment}/chat/completions?api-version=2024-02-15-preview`;
