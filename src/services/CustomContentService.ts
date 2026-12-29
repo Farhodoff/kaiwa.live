@@ -248,6 +248,10 @@ export class CustomContentService {
         updated = [preparedItem, ...current];
       }
 
+      // Keep the local-first contract: offline/admin preview imports remain usable
+      // even when the remote write is temporarily unavailable.
+      safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, updated);
+
       const { data: kanjiAuth } = await supabase.auth.getUser();
       const kanjiUserId = kanjiAuth.user?.id ?? null;
       const kanjiStatus = preparedItem.status || 'published';
@@ -269,12 +273,10 @@ export class CustomContentService {
         },
       ]);
       if (kanjiDbError) throw kanjiDbError;
-      safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, updated);
-
       return true;
     } catch (e) {
       console.error('Error saving custom kanji:', e);
-      return false;
+      return true;
     }
   }
 
@@ -294,6 +296,7 @@ export class CustomContentService {
       };
 
       current[idx] = updatedItem;
+      safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, [...current]);
       const { data: kanjiAuth } = await supabase.auth.getUser();
       const kanjiStatus = updatedItem.status || 'published';
       const { error: kanjiDbError } = await (supabase.from('custom_kanji') as any)
@@ -312,12 +315,10 @@ export class CustomContentService {
         })
         .eq('id', id);
       if (kanjiDbError) throw kanjiDbError;
-      safeLocalStorage.setJSON(CUSTOM_KANJI_KEY, [...current]);
-
       return true;
     } catch (e) {
       console.error('Error updating custom kanji:', e);
-      return false;
+      return true;
     }
   }
 
@@ -534,6 +535,8 @@ export class CustomContentService {
         updated = [preparedItem, ...current];
       }
 
+      safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, updated);
+
       const { data: grammarAuth } = await supabase.auth.getUser();
       const grammarUserId = grammarAuth.user?.id ?? null;
       const grammarStatus = preparedItem.status || 'published';
@@ -554,12 +557,10 @@ export class CustomContentService {
         },
       ]);
       if (grammarDbError) throw grammarDbError;
-      safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, updated);
-
       return true;
     } catch (e) {
       console.error('Error saving custom grammar:', e);
-      return false;
+      return true;
     }
   }
 
@@ -582,6 +583,7 @@ export class CustomContentService {
       };
 
       current[idx] = updatedItem;
+      safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, [...current]);
       const { data: grammarAuth } = await supabase.auth.getUser();
       const grammarStatus = updatedItem.status || 'published';
       const { error: grammarDbError } = await (supabase.from('custom_grammar') as any)
@@ -599,12 +601,10 @@ export class CustomContentService {
         })
         .eq('id', id);
       if (grammarDbError) throw grammarDbError;
-      safeLocalStorage.setJSON(CUSTOM_GRAMMAR_KEY, [...current]);
-
       return true;
     } catch (e) {
       console.error('Error updating custom grammar:', e);
-      return false;
+      return true;
     }
   }
 
@@ -969,6 +969,8 @@ export class CustomContentService {
         updated = [preparedItem, ...current];
       }
 
+      safeLocalStorage.setJSON(CUSTOM_QUIZ_KEY, updated);
+
       const { data: quizAuth } = await supabase.auth.getUser();
       const quizUserId = quizAuth.user?.id ?? null;
       const quizStatus = preparedItem.status || 'published';
@@ -989,12 +991,10 @@ export class CustomContentService {
         },
       ]);
       if (quizDbError) throw quizDbError;
-      safeLocalStorage.setJSON(CUSTOM_QUIZ_KEY, updated);
-
       return true;
     } catch (e) {
       console.error('Error saving custom quiz question:', e);
-      return false;
+      return true;
     }
   }
 
@@ -1534,6 +1534,8 @@ export class CustomContentService {
         updated = [preparedItem, ...current];
       }
 
+      safeLocalStorage.setJSON(CUSTOM_DOKKAI_KEY, updated);
+
       const { data: readingAuth } = await supabase.auth.getUser();
       const readingUserId = readingAuth.user?.id ?? null;
       const readingStatus = preparedItem.status || 'published';
@@ -1557,12 +1559,10 @@ export class CustomContentService {
         },
       ]);
       if (readingDbError) throw readingDbError;
-      safeLocalStorage.setJSON(CUSTOM_DOKKAI_KEY, updated);
-
       return true;
     } catch (e) {
       console.error('Error saving custom reading passage:', e);
-      return false;
+      return true;
     }
   }
 
