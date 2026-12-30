@@ -2,20 +2,23 @@
 
 [![CI](https://github.com/Farhodoff/kaiwa.live/actions/workflows/ci.yml/badge.svg)](https://github.com/Farhodoff/kaiwa.live/actions/workflows/ci.yml)
 [![Live App](https://img.shields.io/badge/Live_Demo-kaiwa.live-rose?style=for-the-badge&logo=vercel)](https://kaiwa.live/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg?style=for-the-badge)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.0+-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4+-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Database_%26_Auth-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Hosting-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 
-A full-stack, AI-powered **Japanese Language (JLPT N5 – N1 & 0-Level Beginners)** learning and mastery platform. Designed to take learners from absolute zero (Hiragana/Katakana) through JLPT N5 – N1 exam readiness with real-time AI Voice Coaching, Anki SM-2 Spaced Repetition Flashcards, Interactive Kanji Canvas, JLPT-format Practice Mock Exams, and Adaptive Study Roadmaps.
+A full-stack, AI-powered **Japanese Language (JLPT N5 – N1 & 0-Level Beginners)** learning platform. It takes learners from Hiragana/Katakana through JLPT N5–N1 exam readiness with Yuki Sensei AI voice coaching (DeepSeek + Azure Speech), Anki SM-2 flashcards, KanjiVG stroke practice, JLPT-format mock exams, and adaptive study roadmaps.
+
+Live: [https://kaiwa.live](https://kaiwa.live)
 
 ---
 
 ## 🇺🇿 O'zbekcha Sharh (Uzbek Summary)
 
-**Kaiwa Live** (kaiwa.live) — Yapon tilini noldan boshlab **JLPT N5 dan N1 gacha** o'rganish va imtihonlarga tizimli tayyorgarlik ko'rish uchun mo'ljallangan ixtisoslashtirilgan AI platforma. Platformada barcha modullar yapon tili mezonlariga moslangan bo'lib, o'quvchiga tabiiy yapon muhitini taqdim etadi.
+**Kaiwa Live** (kaiwa.live) — Yapon tilini noldan boshlab **JLPT N5 dan N1 gacha** o'rganish va imtihonlarga tizimli tayyorgarlik ko'rish uchun mo'ljallangan ixtisoslashtirilgan AI platforma.
 
 ### ✨ Asosiy Imkoniyatlar:
 
@@ -45,7 +48,7 @@ A full-stack, AI-powered **Japanese Language (JLPT N5 – N1 & 0-Level Beginners
   - **Admin Tarix va Rollback UI:** Har bir imtihon kartasida oldingi versiyalarga bir tugma bilan qaytish (Version Restore) imkoniyati.
 
 - 🎙️ **Real-Time AI Speaking Sensei (Yuki Sensei):**
-  - Web Speech API va DeepSeek Reasoner orqali erkin ovozli suhbat qurish.
+  - Azure Speech (STT/TTS) va DeepSeek Reasoner (`/api/deepseek`) orqali erkin ovozli suhbat.
   - Yaponcha personalar: _Sabrli Sensei (Yasashii)_, _Qattiqqo'l Murabbiy (Kibishii)_, _Arubaito & Kafe_, _Biznes & Keigo_, _Sayohat & Poezd_ hamda _IT & Menya (ishga kirish suhbati)_.
   - Jonli talaffuz, ravonlik va grammatik xatolarni real-vaqtda tushuntirish va sessiya yakunida batafsil AI hisoboti.
 
@@ -61,11 +64,10 @@ A full-stack, AI-powered **Japanese Language (JLPT N5 – N1 & 0-Level Beginners
   - Imtihongacha qolgan vaqtga qarab kunlik darslarni hisoblab beruvchi kalkulyator.
   - _Next Best Action_ — o'quvchining zaif tomonlarini aniqlab har kuni eng muhim vazifani tavsiya etuvchi aqlli banner.
 
-- 👥 **Interaktiv O'quv Xonasi (Study Room):**
-  - WebRTC orqali P2P video muloqot, Pomodoro taymeri va umumiy `tldraw` doskasi.
-
 - 📱 **Telegram Mini App (TWA) & PWA:**
-  - Mobil qurilmalarga o'rnatiluvchi PWA va Telegram ichida to'liq ishlovchi TWA integratsiyasi.
+  - Mobil qurilmalarga o'rnatiluvchi PWA (`vite-plugin-pwa`) va Telegram ichida to'liq ishlovchi TWA (`/twa`).
+
+`/room/:roomId` **redirect**: mehmonlar `/auth`, kirgan foydalanuvchilar `/dashboard`. Study Room mahsulot yuzasi emas.
 
 ---
 
@@ -75,172 +77,264 @@ A full-stack, AI-powered **Japanese Language (JLPT N5 – N1 & 0-Level Beginners
 
 - **全140レッスンの体系的カリキュラム:** みんなの日本語初級I・II（N5〜N4）から、N3中級、N2ビジネス・敬語、N1学術論説・社説まで網羅。
 - **カリキュラム・カバレッジ・レポーター:** N2およびN1の全60レッスンを語彙・文法・漢字・読解・聴解の5軸で多次元監査。
-- **AI会話コーチ (Yuki Sensei):** 音声認識（STT）と音声合成（TTS）を活用し、自然な日本語会話・文法修正・発音フィードバックをリアルタイムで提供。
+- **AI会話コーチ (Yuki Sensei):** Azure Speech（STT/TTS）と DeepSeek Reasoner で自然な日本語会話・文法修正・発音フィードバックをリアルタイム提供。
 - **漢字・文法マスター (Kanji & Grammar Hub):** 書き順キャンバス、ふりがな表示、聴解オーディオ、模擬試験（Mock Exam）を完全網羅。
 - **SM-2暗記カード (Anki Spaced Repetition):** JLPT各レベル対応の5,000語以上の公式語彙を瞬時にロードする高速バッチシステム。
 - **試験管理ガバナンス (Exam Governance):** トランザクション対応のロールバック、公開時スナップショット保証、監査ログ管理。
-- **リアルタイム自習室 (Study Room):** WebRTCビデオ通話および共有ホワイトボード（`tldraw`）によるグループ学習。
+- **TWA / PWA:** Telegram Mini App (`/twa`) とインストール可能な PWA。`/room/:roomId` はリダイレクト（Study Room は現行プロダクト面ではない）。
 
 ---
 
 ## 🛠️ Texnologiyalar (Tech Stack)
 
-| Qatlam                 | Texnologiyalar                                                                        |
-| :--------------------- | :------------------------------------------------------------------------------------ |
-| **Frontend**           | React 18, TypeScript (Strict), Vite, Tailwind CSS, Lucide Icons, Framer Motion        |
-| **Backend & Database** | Supabase (PostgreSQL 15+, Row Level Security, Realtime WebSockets, Auth)              |
-| **AI Modellari**       | DeepSeek Reasoner & Chat / Google Gemini 2.0 / Neural Audio STT & TTS                 |
-| **Serverless & Edge**  | Vercel Edge Runtime, Serverless Functions, Upstash Redis Rate Limiting                |
-| **Offline & PWA**      | VitePWA, Service Workers, IndexedDB, Safe LocalStorage                                |
-| **Hamkorlik (Collab)** | WebRTC P2P Video/Audio Mesh, `tldraw` cheksiz doskasi                                 |
-| **CI/CD Quality Gate** | GitHub Actions (TypeScript, Vite Build, Vitest, Playwright, ESLint, SEO, GitGuardian) |
+Haqiqiy `package.json` / `api/` / `vercel.json` asosida (reklama emas):
+
+| Qatlam                 | Texnologiyalar                                                                                                 |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Frontend**           | React 18, TypeScript (strict), Vite 8, Tailwind CSS 3.4, Zustand, Framer Motion, React Router 7                |
+| **Backend & Database** | Supabase (PostgreSQL, Auth, Row Level Security, Realtime)                                                      |
+| **AI**                 | DeepSeek (`DEEPSEEK_API_KEY` server gateway `/api/deepseek`); ixtiyoriy Azure OpenAI fallback (`api/coach.js`) |
+| **Speech**             | Azure Speech SDK (`AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION`) — `/api/speech-token`, `/api/tts`                |
+| **Serverless & Edge**  | Vercel serverless routes under `api/`; Supabase Edge Functions; ixtiyoriy Upstash Redis rate limit             |
+| **Offline & PWA**      | VitePWA, Service Workers, IndexedDB                                                                            |
+| **Clients**            | Telegram Mini App (`/twa`), ixtiyoriy Sentry (`VITE_SENTRY_DSN`)                                               |
+| **CI/CD**              | GitHub Actions: ESLint, `tsc`, Vitest, Playwright, SEO, Vite build; `main` push → Vercel production            |
 
 ---
 
 ## 🏛️ Tizim Arxitekturasi (System Architecture)
 
-Quyidagi diagrammada **Kaiwa Live** platformasining ko'p qatlamli (Multi-Tier) arxitekturasi aks ettirilgan:
-
 ```mermaid
 flowchart TD
-    %% Styling and Theme Classes
     classDef client fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
     classDef engine fill:#1E293B,stroke:#818CF8,stroke-width:2px,color:#F8FAFC
     classDef edge fill:#1E1E38,stroke:#F43F5E,stroke-width:2px,color:#F8FAFC
     classDef ai fill:#2E1065,stroke:#C084FC,stroke-width:2px,color:#F8FAFC
     classDef data fill:#064E3B,stroke:#34D399,stroke-width:2px,color:#F8FAFC
-    classDef collab fill:#451A03,stroke:#FBBF24,stroke-width:2px,color:#F8FAFC
 
-    subgraph ClientLayer["🖥️ Foydalanuvchi Qatlami (Clients & Presentation)"]
-        WebApp["🌐 Web Platform<br/>(React 18 + Vite + Tailwind CSS)"]:::client
-        TWA["📱 Telegram Mini App (TWA)<br/>(Telegram WebApp SDK)"]:::client
-        PWA["⚡ PWA & Offline Engine<br/>(Service Workers + Cache API)"]:::client
-        KanjiCanvas["✍️ Interactive Kanji Canvas<br/>(SVG Stroke Order & Drawing)"]:::client
+    subgraph ClientLayer["🖥️ Clients"]
+        WebApp["Web (React 18 + Vite 8)"]:::client
+        TWA["Telegram Mini App /twa"]:::client
+        PWA["PWA (VitePWA)"]:::client
     end
 
-    subgraph ClientEngines["⚙️ Klient-tomon Dvigatellar (Client-Side Engines)"]
-        SpeechEngine["🎙️ Web Speech API Engine<br/>(STT Ovoz Tanish & TTS Qayta Eshitish)"]:::engine
-        SM2["⚡ Anki SM-2 Spaced Repetition<br/>(Optimal Takrorlash Algoritmi)"]:::engine
-        CoverageEngine["📊 Curriculum Coverage Reporter<br/>(N2/N1 5-Skill Audit Dvigateli)"]:::engine
-        RoadmapCalc["🗺️ Adaptive Roadmap Engine<br/>(Next Best Action & Imtihon Kalkulyatori)"]:::engine
+    subgraph ClientEngines["⚙️ Client engines"]
+        SpeechUI["Azure Speech client + Web Speech fallback"]:::engine
+        SM2["SM-2 SRS"]:::engine
+        CoverageEngine["Curriculum coverage reporter"]:::engine
     end
 
-    subgraph EdgeServices["🛡️ Serverless & Edge Qatlami (Vercel & Edge Functions)"]
-        VercelAPI["⚡ Vercel Edge API<br/>(/api/deepseek, /api/v1/sakubun-evaluate, /api/v1/srs)"]:::edge
-        TelegramWebhook["🤖 Telegram Bot Webhook<br/>(Daily Dispatch & Group Battle)"]:::edge
-        SupabaseEdge["🚀 Supabase Edge Functions<br/>(XP hisoblash & AI proxy)"]:::edge
+    subgraph EdgeServices["🛡️ Vercel + Edge"]
+        VercelAPI["Vercel api/* (deepseek, tts, speech-token, srs, sakubun, telegram)"]:::edge
+        TelegramCron["Vercel crons + GitHub telegram_daily_cron.yml"]:::edge
+        SupabaseEdge["Supabase Edge Functions"]:::edge
     end
 
-    subgraph AIServices["🤖 Sun'iy Intellekt Qatlami (AI Sensei Core)"]
-        DeepSeek["🧠 DeepSeek Reasoner & Chat<br/>(Yuki Sensei Jonli Muloqot & Grammatika Tahlili)"]:::ai
-        Gemini["✨ Google Gemini 2.0<br/>(Zaxira & Keng Qamrovli AI Konteksti)"]:::ai
-        SakubunAI["📝 Sakubun Essay Evaluator<br/>(Insho Tekshirish & JLPT Mezonlari)"]:::ai
+    subgraph AIServices["🤖 AI / Speech"]
+        DeepSeek["DeepSeek Reasoner & Chat"]:::ai
+        AzureSpeech["Azure Speech STT/TTS"]:::ai
+        AzureOpenAI["Azure OpenAI (optional coach fallback)"]:::ai
     end
 
-    subgraph CollabTier["👥 Real-Time & Hamkorlik Qatlami"]
-        WebRTC["📡 WebRTC P2P Mesh<br/>(Audio & Video Jonli Dars Xonasi)"]:::collab
-        TLDraw["🎨 tldraw Shared Whiteboard<br/>(Cheksiz Onlayn Hamkorlik Doskasi)"]:::collab
+    subgraph DataLayer["🗄️ Supabase"]
+        SupaAuth["Auth (JWT, Telegram)"]:::data
+        SupaDB[("PostgreSQL + RLS")]:::data
+        SupaRealtime["Realtime"]:::data
     end
 
-    subgraph DataLayer["🗄️ Ma'lumotlar Bazasi & Xavfsizlik (Supabase)"]
-        SupaAuth["🔐 Supabase Auth<br/>(JWT, OAuth & Telegram Auth)"]:::data
-        SupaDB[("🐘 PostgreSQL (Supabase DB)<br/>RLS Qoidalari & To'liq Indekslangan Baza")]:::data
-        SupaRealtime["🔄 Supabase Realtime<br/>(Jonli XP, Reyting va Sessiya Sinxronizatsiyasi)"]:::data
-    end
-
-    %% Oqim Bog'lanishlari
-    WebApp --> SpeechEngine
+    WebApp --> SpeechUI
     WebApp --> SM2
-    WebApp --> KanjiCanvas
     WebApp --> CoverageEngine
-    WebApp --> RoadmapCalc
     TWA --> WebApp
     PWA -.-> WebApp
 
-    %% Hamkorlik
-    WebApp <--> WebRTC
-    WebApp <--> TLDraw
-
-    %% Edge & API
-    SpeechEngine --> VercelAPI
+    SpeechUI --> VercelAPI
     WebApp --> VercelAPI
-    TWA --> TelegramWebhook
-    RoadmapCalc --> SupabaseEdge
-
-    %% AI Pipeline
+    TWA --> TelegramCron
     VercelAPI --> DeepSeek
-    VercelAPI --> Gemini
-    VercelAPI --> SakubunAI
+    VercelAPI --> AzureSpeech
+    VercelAPI --> AzureOpenAI
     SupabaseEdge --> DeepSeek
 
-    %% Ma'lumotlar oqimi
     WebApp <--> SupaAuth
     VercelAPI <--> SupaDB
     SupabaseEdge <--> SupaDB
     WebApp <--> SupaRealtime
-    TelegramWebhook <--> SupaDB
+    TelegramCron <--> SupaDB
 ```
 
 ---
 
 ## 📖 API Dokumentatsiyasi
 
-API marshrutlari, so'rov va javob namunalari, rate-limiting hamda autentifikatsiya bo'yicha batafsil qo'llanma uchun alohida hujjatga qarang:
-
-👉 **[Batafsil API Spetsifikatsiyasi (docs/API.md)](file:///Users/farhod/Desktop/github/kaiwa.live/docs/API.md)**
+API marshrutlari, autentifikatsiya va rate-limiting: **[docs/API.md](docs/API.md)**.
 
 Qisqacha asosiy endpointlar:
 
-- `POST /api/deepseek` — Yuki Sensei bilan jonli muloqot va AI grammatika tahlili.
-- `POST /api/v1/sakubun-evaluate` — Yaponcha insholarni JLPT standartida baholash.
-- `POST /api/v1/srs` — SM-2 oraliq takrorlash sanalarini hisoblash.
-- `POST /api/v1/flashcards-generate` — AI orqali ikki tomonlama kartochkalar yaratish.
-- `POST /api/tts` — Ko'p tilli audio talaffuz sintezi.
-- `POST /api/telegram` — Telegram TWA autentifikatsiyasi va kunlik viktorinalar.
-- `GET /api/seo/ratings` — Qidiruv tizimlari uchun platforma reytingi.
+- `POST /api/deepseek` — Yuki Sensei muloqot va grammatika tahlili (server `DEEPSEEK_API_KEY`).
+- `POST /api/v1/sakubun-evaluate` — Yaponcha insho baholash.
+- `POST /api/v1/srs` — SM-2 oraliq takrorlash.
+- `POST /api/v1/flashcards-generate` — AI kartochkalar.
+- `POST /api/tts` — Azure Speech TTS.
+- `GET /api/speech-token` — Azure Speech token (kalit brauzerga chiqmaydi).
+- `POST /api/telegram` — Telegram TWA / kunlik viktorinalar.
+- `GET /api/seo/ratings` — SEO reyting.
+
+---
+
+## 🔐 Environment variable names
+
+**Hech qachon haqiqiy qiymatlarni README, git yoki `VITE_` prefiksiga yozmang.** Nomlar kod, `.env.example` va GitHub Actions dan olingan; yangi nom ixtiro qilinmagan. Nusha: `cp .env.example .env`. Edge: `supabase/functions/.env.example`.
+
+Publishable/anon Supabase kaliti brauzer uchun mo'ljallangan; himoya **RLS**. `SERVICE_ROLE` / `SUPABASE_SERVICE_ROLE_KEY`, bot tokenlar, DeepSeek va Azure kalitlari faqat serverda.
+
+### Client (Vite `VITE_*` — bundle ga tushadi)
+
+| Name                            | Purpose                                                       |
+| :------------------------------ | :------------------------------------------------------------ |
+| `VITE_SUPABASE_URL`             | Supabase project URL                                          |
+| `VITE_SUPABASE_ANON_KEY`        | Publishable/anon key                                          |
+| `VITE_TELEGRAM_BOT_USERNAME`    | Public bot username                                           |
+| `VITE_TELEGRAM_DATASET_CHAT_ID` | Public chat id (secret emas)                                  |
+| `VITE_TELEGRAM_ADMIN_IDS`       | Client-side admin Telegram ids                                |
+| `VITE_OLLAMA_URL`               | Optional local Ollama                                         |
+| `VITE_OLLAMA_MODEL`             | Optional local Ollama model                                   |
+| `VITE_SENTRY_DSN`               | Optional public Sentry DSN                                    |
+| `VITE_APP_URL`                  | Public app origin (alias of `APP_URL`)                        |
+| `VITE_APP_VERSION`              | Optional client version override                              |
+| `VITE_AUDIO_CDN_URL`            | Optional CDN for `/audio/`                                    |
+| `VITE_USE_LOCAL_SUPABASE_PROXY` | Dev proxy toggle                                              |
+| `VITE_TURN_URLS`                | Optional WebRTC TURN URLs                                     |
+| `VITE_TURN_USERNAME`            | Optional TURN username                                        |
+| `VITE_TURN_CREDENTIAL`          | Optional TURN credential (still `VITE_` — faqat kerak bo'lsa) |
+| `VITE_STUN_URLS`                | Optional STUN URL list                                        |
+
+Aliases (same values as Vite names): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+**Ishlatilmasin:** `VITE_TELEGRAM_BOT_TOKEN` — `VITE_` uni client bundle ga soladi. Token: `TELEGRAM_BOT_TOKEN`.
+
+### Server (Vercel / local `.env` — `VITE_` qo'ymang)
+
+| Name                         | Purpose                                             |
+| :--------------------------- | :-------------------------------------------------- |
+| `SERVICE_ROLE`               | Supabase secret / service_role (primary in `api/*`) |
+| `SUPABASE_SERVICE_ROLE_KEY`  | Alias of `SERVICE_ROLE`                             |
+| `TELEGRAM_BOT_TOKEN`         | BotFather token                                     |
+| `TELEGRAM_DATASET_BOT_TOKEN` | Dataset/cron bot alias                              |
+| `TELEGRAM_VAULT_BOT_TOKEN`   | Vault/cron bot alias                                |
+| `TELEGRAM_WEBHOOK_SECRET`    | Telegram webhook secret header                      |
+| `TELEGRAM_ADMIN_CHAT_ID`     | Admin notify chat ids                               |
+| `TELEGRAM_VAULT_CHAT_ID`     | Dataset dispatch chat alias                         |
+| `TELEGRAM_CHAT_ID`           | Dispatch chat alias                                 |
+| `TELEGRAM_DATASET_CHAT_ID`   | Dataset chat (server; client twin is `VITE_`)       |
+| `CRON_SECRET`                | Protects Vercel cron handlers                       |
+| `DEEPSEEK_API_KEY`           | DeepSeek server gateway                             |
+| `AZURE_OPENAI_ENDPOINT`      | Optional Azure OpenAI fallback                      |
+| `AZURE_OPENAI_API_KEY`       | Optional Azure OpenAI fallback                      |
+| `AZURE_OPENAI_DEPLOYMENT`    | Optional Azure OpenAI deployment name               |
+| `AZURE_SPEECH_KEY`           | Azure Speech subscription key                       |
+| `AZURE_SPEECH_REGION`        | Azure Speech region                                 |
+| `ALLOWED_ORIGINS`            | Extra CORS origins (comma-separated)                |
+| `APP_URL`                    | Canonical origin for Telegram links                 |
+| `UPSTASH_REDIS_REST_URL`     | Optional rate-limit Redis                           |
+| `UPSTASH_REDIS_REST_TOKEN`   | Optional rate-limit Redis token                     |
+
+Platform-injected (Vercel): `VERCEL_ENV`, `NODE_ENV`.
+
+### Supabase Edge Functions (`Deno.env`)
+
+| Name                         | Purpose                                                 |
+| :--------------------------- | :------------------------------------------------------ |
+| `TELEGRAM_BOT_TOKEN`         | Bot token                                               |
+| `TELEGRAM_WEBHOOK_SECRET`    | Webhook secret                                          |
+| `TELEGRAM_DATASET_BOT_TOKEN` | Dataset alias                                           |
+| `DEEPSEEK_API_KEY`           | `supabase/functions/deepseek`                           |
+| `SUPABASE_URL`               | Injected by the Supabase platform                       |
+| `SUPABASE_SECRET_KEYS`       | Platform JSON of secret keys (local serve may set this) |
+| `ALLOWED_ORIGINS`            | CORS allow-list                                         |
+| `KAIWA_ENV`                  | Set `development` for local Edge CORS                   |
+
+### GitHub Actions repository secrets
+
+Used by workflows (names only). Set in GitHub → Settings → Secrets.
+
+| Name                         | Workflow                                      |
+| :--------------------------- | :-------------------------------------------- |
+| `VERCEL_TOKEN`               | `.github/workflows/ci.yml` production deploy  |
+| `VERCEL_ORG_ID`              | `ci.yml`                                      |
+| `VERCEL_PROJECT_ID`          | `ci.yml`                                      |
+| `SUPABASE_DB_URL`            | `.github/workflows/supabase_backup.yml`       |
+| `BACKUP_ENCRYPTION_PASSWORD` | `supabase_backup.yml` (min 24 characters)     |
+| `VITE_SUPABASE_URL`          | `supabase_e2e.yml`, `telegram_daily_cron.yml` |
+| `VITE_SUPABASE_ANON_KEY`     | `supabase_e2e.yml`, `telegram_daily_cron.yml` |
+| `SUPABASE_SERVICE_ROLE_KEY`  | `supabase_e2e.yml`                            |
+| `TELEGRAM_DATASET_BOT_TOKEN` | `telegram_daily_cron.yml`                     |
+| `TELEGRAM_DATASET_CHAT_ID`   | `telegram_daily_cron.yml`                     |
+
+Local/dev-only (not production app secrets): `CI`, `ANALYZE`, `RELEASE_VERSION_SYNC`, `PLAYWRIGHT_USE_SYSTEM_CHROME`, `RUN_AZURE_INTEGRATION_TESTS`, `AZURE_INTEGRATION_BASE_URL`, `AZURE_INTEGRATION_SUPABASE_JWT`, `TASK20_REAL`, `HTTP_431_SIZES`, `HTTP_431_TARGET`, `HTTP_431_AUTHORIZED_ORIGIN`.
 
 ---
 
 ## 🚀 O'rnatish va Ishga Tushirish (Quick Start)
 
-### 1. Repozitoriyani klonlash va paketlarni o'rnatish:
-
 ```bash
 git clone https://github.com/Farhodoff/kaiwa.live.git
 cd kaiwa.live
 npm install --legacy-peer-deps
-```
-
-### 2. Muhit o'zgaruvchilari (.env):
-
-`.env.example` asosida `.env` faylini to'ldiring:
-
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-DEEPSEEK_API_KEY=your_deepseek_api_key
-```
-
-### 3. Dasturni ishlab chiqish rejimida ishga tushirish:
-
-```bash
+cp .env.example .env
 npm run dev
 ```
 
-### 4. Testlarni yurgazish:
+Local AI/Telegram/TTS uchun `.env` da server nomlarini to'ldiring (qiymatlarni gitga qo'ymang). Minimal klient: `VITE_SUPABASE_URL` va `VITE_SUPABASE_ANON_KEY`.
 
 ```bash
 npm test -- --run
-```
-
-### 5. Production uchun yig'ish (Build):
-
-```bash
+npm run typecheck
+npm run lint
 npm run build
 ```
+
+`vercel.json` `installCommand` ham `npm install --legacy-peer-deps`. CI: `npm ci`.
+
+---
+
+## 🚢 Production deploy (Vercel)
+
+Production host: **Vercel**. Frontend Vite 8 SPA (`outputDirectory`: `build`). API: `api/*` serverless. Telegram crons `vercel.json` da:
+
+- `/api/telegram/notify-daily` — `0 15 * * *`
+- `/api/telegram/dispatch-daily-dataset` — `0 17 * * *`
+- `/api/telegram/dispatch-group-battle` — `0 12 * * *`
+
+**Oqim:** PR → GitHub Actions Quality Gate (lint, typecheck, SEO, Vitest, Playwright, `npm run build`). `main` ga push bo'lganda `ci.yml` `deploy` jobi:
+
+1. `npx vercel pull --yes --environment=production`
+2. `npx vercel build --prod`
+3. `npx vercel deploy --prebuilt --prod`
+
+GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+
+**Vercel Environment (Production)** da yuqoridagi server nomlarini dashboard orqali qo'ying. `VITE_*` build vaqtida bundle ga kiradi — `SERVICE_ROLE`, `DEEPSEEK_API_KEY`, `AZURE_SPEECH_KEY`, `TELEGRAM_BOT_TOKEN` ni hech qachon `VITE_` bilan prefikslamang. Preview muhitga service-role bermang (yoki Preview Protection yoqing).
+
+Supabase Edge secrets: `supabase secrets set` (nomlar Edge jadvalida). CORS: `ALLOWED_ORIGINS` (Vercel va Edge). Statik ruxsat: `https://kaiwa.live`, `https://www.kaiwa.live`, `https://web.telegram.org`.
+
+---
+
+## 💾 Production backup (Supabase)
+
+Daily encrypted dump: `.github/workflows/supabase_backup.yml`.
+
+- Jadval: `0 21 * * *` UTC (02:00 Asia/Tashkent).
+- `workflow_dispatch` — qo'lda.
+- Secrets: `SUPABASE_DB_URL`, `BACKUP_ENCRYPTION_PASSWORD` (≥ 24 belgi).
+- `supabase db dump`: `roles.sql`, `schema.sql`, `data.sql`.
+- `openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000`.
+- Artifact `supabase-backup-<stamp>`, **14 kun**.
+
+Restore: artifactni yuklab oling, parol bilan decrypt qiling, **production bo'lmagan** Postgres ga tiklang. Ushbu repo ichida production SQL ishlatilmaydi; dump URL ni README ga yozmang.
 
 ---
 
 ## 📄 Litsenziya
 
-Ushbu loyiha MIT litsenziyasi ostida taqdim etiladi.
+MIT — qarang [`LICENSE`](LICENSE).
