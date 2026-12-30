@@ -43,7 +43,24 @@ export function telegramApiPlugin() {
       if (env.DEEPSEEK_API_KEY) {
         process.env.DEEPSEEK_API_KEY = env.DEEPSEEK_API_KEY;
       }
-      for (const name of ['AZURE_OPENAI_API_KEY','AZURE_OPENAI_ENDPOINT','AZURE_OPENAI_DEPLOYMENT','AZURE_SPEECH_KEY','AZURE_SPEECH_REGION','VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','ALLOWED_ORIGINS']) {
+      for (const name of [
+        'SERVICE_ROLE',
+        'SUPABASE_SERVICE_ROLE_KEY',
+        'TELEGRAM_BOT_TOKEN',
+        'TELEGRAM_DATASET_BOT_TOKEN',
+        'TELEGRAM_VAULT_BOT_TOKEN',
+        'TELEGRAM_WEBHOOK_SECRET',
+        'TELEGRAM_ADMIN_CHAT_ID',
+        'CRON_SECRET',
+        'AZURE_OPENAI_API_KEY',
+        'AZURE_OPENAI_ENDPOINT',
+        'AZURE_OPENAI_DEPLOYMENT',
+        'AZURE_SPEECH_KEY',
+        'AZURE_SPEECH_REGION',
+        'VITE_SUPABASE_URL',
+        'VITE_SUPABASE_ANON_KEY',
+        'ALLOWED_ORIGINS',
+      ]) {
         if (env[name]) process.env[name] = env[name];
       }
       console.log('Local API routes loaded');
