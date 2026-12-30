@@ -3,6 +3,7 @@ import { checkRateLimit } from '../_rateLimit.js';
 import { checkDailyQuota } from '../_quota.js';
 import { validateIeltsResponse } from '../_validators.js';
 import { setCorsHeaders } from '../_cors.js';
+import { recordAiUsage } from '../_aiUsage.js';
 
 export const config = {
   runtime: 'edge',
@@ -170,6 +171,7 @@ Provide your assessment strictly in the following JSON format without markdown f
     }
 
     const aiData = await aiResponse.json();
+    await recordAiUsage({ provider: 'deepseek', model: 'deepseek-chat', route: '/api/v1/ielts-evaluate', userId: authenticatedUserId, usage: aiData?.usage });
     const content = aiData.choices?.[0]?.message?.content;
     const rawParsed = safeParseJson(content, {});
     const validatedData = validateIeltsResponse(rawParsed, essay);

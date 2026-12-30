@@ -2,6 +2,7 @@ import { verifyAuth } from '../_auth.js';
 import { checkRateLimit } from '../_rateLimit.js';
 import { checkDailyQuota } from '../_quota.js';
 import { setCorsHeaders } from '../_cors.js';
+import { recordAiUsage } from '../_aiUsage.js';
 
 export const config = {
   runtime: 'edge',
@@ -153,6 +154,7 @@ Output ONLY a JSON response in Uzbek:
     }
 
     const dsData = await deepSeekRes.json();
+    await recordAiUsage({ provider: 'deepseek', model: 'deepseek-chat', route: '/api/v1/sakubun-evaluate', userId: authenticatedUserId, usage: dsData?.usage });
     const content = dsData.choices?.[0]?.message?.content || '{}';
     const parsed = safeParseJson(content, {
       score: 80,
