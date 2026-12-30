@@ -19,17 +19,21 @@ describe('admin RPC security regression', () => {
     );
   });
 
-  it('requires an authenticated admin for user lists and metrics', () => {
+  it('requires an authenticated admin for user lists, metrics and sessions', () => {
     const migration = read(
       'supabase/migrations/20261212000000_close_legacy_admin_rpc_escalation.sql',
     );
-    expect(migration.match(/auth\.uid\(\) IS NULL OR NOT public\.is_admin\(\)/g)).toHaveLength(2);
+    expect(migration.match(/auth\.uid\(\) IS NULL OR NOT public\.is_admin\(\)/g)).toHaveLength(3);
     expect(migration).toContain(
       'REVOKE ALL ON FUNCTION public.get_admin_all_users() FROM PUBLIC, anon',
     );
     expect(migration).toContain(
       'REVOKE ALL ON FUNCTION public.get_admin_database_metrics() FROM PUBLIC, anon',
     );
+    expect(migration).toContain(
+      'REVOKE ALL ON FUNCTION public.get_admin_all_sessions() FROM PUBLIC, anon',
+    );
+    expect(migration).toContain('Users view own profile or admins view all');
   });
 
   it('never mutates profiles.role directly from the browser', () => {
@@ -39,8 +43,11 @@ describe('admin RPC security regression', () => {
     expect(adminClient).not.toMatch(/from\('profiles'\)\.update\(\{\s*role:/);
   });
 
-  it('does not call the admin user-list RPC with an anonymous key', () => {
+  it('does not call privileged admin RPCs with an anonymous key', () => {
     const dashboard = read('src/pages/AdminDashboardPage.tsx');
     expect(dashboard).not.toContain('/rest/v1/rpc/get_admin_all_users');
+    expect(dashboard).not.toContain('/rest/v1/rpc/get_admin_database_metrics');
+    expect(dashboard).not.toContain('/rest/v1/rpc/get_admin_all_sessions');
+    expect(dashboard).not.toContain('supabaseAnonKey');
   });
 });

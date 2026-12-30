@@ -3,9 +3,23 @@
 
 BEGIN;
 
--- The legacy function treated auth.uid() IS NULL as privileged and was granted
--- to anon. It is intentionally removed; set_profile_role() is the only role
+-- Drop every overload of the legacy function. It treated auth.uid() IS NULL as
+-- privileged and was granted to anon. set_profile_role() is the only role
 -- mutation RPC.
+DO $$
+DECLARE
+  fn text;
+BEGIN
+  FOR fn IN
+    SELECT p.oid::regprocedure::text
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'set_user_admin_role'
+  LOOP
+    EXECUTE 'DROP FUNCTION IF EXISTS ' || fn;
+  END LOOP;
+END $$;
+
 DROP FUNCTION IF EXISTS public.set_user_admin_role(uuid, text, boolean, text);
 
 -- Rebuild the user aggregation RPC with a mandatory server-side admin check.
@@ -105,8 +119,53 @@ $$;
 REVOKE ALL ON FUNCTION public.get_admin_database_metrics() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_admin_database_metrics() TO authenticated, service_role;
 
+-- Session dump RPC previously had no admin check and was executable by anon.
+CREATE OR REPLACE FUNCTION public.get_admin_all_sessions()
+RETURNS JSON
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  _result JSON;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Admin permission required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT json_build_object(
+    'study_sessions', COALESCE((SELECT json_agg(s) FROM (SELECT * FROM public.study_sessions ORDER BY created_at DESC LIMIT 500) s), '[]'::json),
+    'speaking_sessions', COALESCE((SELECT json_agg(s) FROM (SELECT * FROM public.speaking_sessions ORDER BY created_at DESC LIMIT 500) s), '[]'::json),
+    'speaking_coach_sessions', COALESCE((SELECT json_agg(s) FROM (SELECT * FROM public.speaking_coach_sessions ORDER BY created_at DESC LIMIT 500) s), '[]'::json),
+    'ai_coach_sessions', COALESCE((SELECT json_agg(s) FROM (SELECT * FROM public.ai_coach_sessions ORDER BY created_at DESC LIMIT 500) s), '[]'::json)
+  ) INTO _result;
+
+  RETURN _result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_admin_all_sessions() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_all_sessions() TO authenticated, service_role;
+
 -- Reassert the only supported role mutation RPC permissions.
 REVOKE ALL ON FUNCTION public.set_profile_role(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_profile_role(uuid, text, text) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_admin_audit_logs() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_audit_logs() TO authenticated, service_role;
+
+-- Close world-readable profile enumeration left by earlier dashboard policies.
+DROP POLICY IF EXISTS "Users and admins view profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Authenticated read basic profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users view own profile or admins view all" ON public.profiles;
+CREATE POLICY "Users view own profile or admins view all"
+ON public.profiles FOR SELECT
+TO authenticated
+USING (auth.uid() = id OR public.is_admin());
+
+REVOKE SELECT ON public.profiles FROM anon;
+GRANT SELECT ON public.profiles TO authenticated, service_role;
 
 COMMIT;

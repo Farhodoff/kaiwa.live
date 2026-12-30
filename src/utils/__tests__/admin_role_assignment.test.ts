@@ -24,6 +24,16 @@ vi.mock('../../lib/supabase', () => {
   };
 });
 
+const mockProfileLookup = (id: string | null) => {
+  const maybeSingle = vi.fn().mockResolvedValue({
+    data: id ? { id } : null,
+    error: null,
+  });
+  const ilike = vi.fn().mockReturnValue({ maybeSingle });
+  const select = vi.fn().mockReturnValue({ ilike });
+  return { select, ilike, maybeSingle };
+};
+
 describe('Admin Role Assignment & Authorization Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -117,6 +127,28 @@ describe('Admin Role Assignment & Authorization Tests', () => {
       const success = await grantAdminRole('fallback@domain.com', 'uuid-456', 'super@admin.com');
       expect(success).toBe(false);
       expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it('resolves a missing user id from profiles before calling set_profile_role', async () => {
+      const { supabase } = await import('../../lib/supabase');
+      const resolvedId = '57b9ec2c-ce64-4d9f-938a-f38466e4d254';
+      const lookup = mockProfileLookup(resolvedId);
+      (supabase.from as any).mockReturnValue({ select: lookup.select });
+      (supabase.rpc as any).mockResolvedValueOnce({
+        data: { id: resolvedId, role: 'admin' },
+        error: null,
+      });
+
+      const success = await grantAdminRole('lookup@domain.com', undefined, 'fsoyilov@gmail.com');
+      expect(success).toBe(true);
+      expect(supabase.from).toHaveBeenCalledWith('profiles');
+      expect(lookup.select).toHaveBeenCalledWith('id');
+      expect(lookup.ilike).toHaveBeenCalledWith('email', 'lookup@domain.com');
+      expect(supabase.rpc).toHaveBeenCalledWith('set_profile_role', {
+        p_target_id: resolvedId,
+        p_role: 'admin',
+        p_reason: 'Admin role granted by fsoyilov@gmail.com',
+      });
     });
   });
 

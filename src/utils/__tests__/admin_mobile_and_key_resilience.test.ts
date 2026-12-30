@@ -74,8 +74,8 @@ describe('Admin Mobile Responsiveness & Supabase Key Resilience Suite', () => {
 
       expect(adminContent).toContain('overflow-x-auto');
       expect(adminContent).toContain('min-w-[640px]');
-      expect(adminContent).toContain('supabaseUrl');
-      expect(adminContent).toContain('supabaseAnonKey');
+      expect(adminContent).toContain("rpc('get_admin_all_users')");
+      expect(adminContent).not.toContain('supabaseAnonKey');
     });
 
     it('verifies JLPT study pages include safe-area-inset-bottom padding for mobile/TWA', () => {

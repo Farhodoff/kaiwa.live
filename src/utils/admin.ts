@@ -77,6 +77,22 @@ const isUuid = (val?: string | null): boolean => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val);
 };
 
+const resolveProfileId = async (emailOrId: string, userId?: string): Promise<string | null> => {
+  if (userId?.trim()) return userId.trim();
+  if (isUuid(emailOrId)) return emailOrId;
+  const email = emailOrId.includes('@') ? emailOrId.trim() : '';
+  if (!email) return null;
+
+  const { supabase } = await import('../lib/supabase');
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .ilike('email', email)
+    .maybeSingle();
+  if (error || !data?.id || !isUuid(data.id)) return null;
+  return data.id;
+};
+
 // Role changes are server-authoritative. The browser never updates profiles.role directly.
 export const grantAdminRole = async (
   emailOrId: string,
@@ -84,13 +100,13 @@ export const grantAdminRole = async (
   assignedByEmail?: string,
 ): Promise<boolean> => {
   if (!emailOrId && !userId) return false;
-  const targetId = userId || (isUuid(emailOrId) ? emailOrId : null);
   const targetEmail = !isUuid(emailOrId) && emailOrId.includes('@') ? emailOrId.trim() : null;
   const actorEmail = assignedByEmail || SUPER_ADMIN_EMAIL;
-  if (!targetId) return false;
 
   try {
     const { supabase } = await import('../lib/supabase');
+    const targetId = await resolveProfileId(emailOrId, userId);
+    if (!targetId) return false;
     const { data, error } = await supabase.rpc('set_profile_role', {
       p_target_id: targetId,
       p_role: 'admin',
@@ -118,7 +134,6 @@ export const revokeAdminRole = async (
   revokedByEmail?: string,
 ): Promise<boolean> => {
   if (!emailOrId && !userId) return false;
-  const targetId = userId || (isUuid(emailOrId) ? emailOrId : null);
   const targetEmail =
     !isUuid(emailOrId) && emailOrId.includes('@') ? emailOrId.toLowerCase().trim() : null;
   const actorEmail = revokedByEmail || SUPER_ADMIN_EMAIL;
@@ -128,10 +143,11 @@ export const revokeAdminRole = async (
     console.warn('[Admin] Cannot revoke superadmin role');
     return false;
   }
-  if (!targetId) return false;
 
   try {
     const { supabase } = await import('../lib/supabase');
+    const targetId = await resolveProfileId(emailOrId, userId);
+    if (!targetId) return false;
     const { data, error } = await supabase.rpc('set_profile_role', {
       p_target_id: targetId,
       p_role: 'user',
