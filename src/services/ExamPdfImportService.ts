@@ -387,28 +387,34 @@ export function reconstructLinesFromItems(items: TextItemLike[]): string[] {
 }
 
 export async function extractPdfText(data: ArrayBuffer): Promise<PdfExtractionResult> {
+  // Both pdf.js and its minified worker are loaded only when a PDF is imported.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const workerUrl = (await import('pdfjs-dist/legacy/build/pdf.worker.mjs?url')).default;
-
-  // Point pdf.js at the bundled worker (Vite emits it as a static asset).
+  const workerUrl = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-  const doc = await pdfjs.getDocument({
+  const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(data),
     useWorkerFetch: false,
     isEvalSupported: false,
-  }).promise;
+  });
 
-  const pageCount = doc.numPages;
-  const pages: string[] = [];
-  for (let i = 1; i <= pageCount; i++) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
-    const lines = reconstructLinesFromItems(content.items as unknown as TextItemLike[]);
-    pages.push(lines.join('\n'));
-    page.cleanup();
+  try {
+    const doc = await loadingTask.promise;
+    const pageCount = doc.numPages;
+    const pages: string[] = [];
+    for (let i = 1; i <= pageCount; i++) {
+      const page = await doc.getPage(i);
+      try {
+        const content = await page.getTextContent();
+        const lines = reconstructLinesFromItems(content.items as unknown as TextItemLike[]);
+        pages.push(lines.join('\n'));
+      } finally {
+        page.cleanup();
+      }
+    }
+    return { text: pages.join('\n\n'), pageCount };
+  } finally {
+    // Also terminate the worker if a page fails midway (not just on success).
+    await loadingTask.destroy();
   }
-  await doc.destroy();
-
-  return { text: pages.join('\n\n'), pageCount };
 }

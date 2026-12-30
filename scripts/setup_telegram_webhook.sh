@@ -6,16 +6,23 @@
 echo "🤖 Telegram Bot Webhook xavfsizligini o'rnatish"
 echo "------------------------------------------------"
 
-# Check if .env.local exists to extract bot token
-if [ ! -f .env.local ]; then
-    echo "⚠️ .env.local fayli topilmadi."
-    read -p "Iltimos Telegram Bot Tokenni kiriting (masalan: 12345:ABCDE): " BOT_TOKEN
-else
-    # Extract token from .env.local if exists
-    BOT_TOKEN=$(grep VITE_TELEGRAM_BOT_TOKEN .env.local | cut -d '=' -f2)
+# Read TELEGRAM_BOT_TOKEN from local env files (never VITE_ — that would leak to the client).
+extract_env_value() {
+    local key="$1"
+    local file="$2"
+    [ -f "$file" ] || return 1
+    grep -E "^${key}=" "$file" | tail -n1 | cut -d '=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r'
+}
+
+BOT_TOKEN=""
+for envfile in .env.local .env supabase/functions/.env; do
     if [ -z "$BOT_TOKEN" ]; then
-        read -p "Iltimos Telegram Bot Tokenni kiriting (masalan: 12345:ABCDE): " BOT_TOKEN
+        BOT_TOKEN=$(extract_env_value TELEGRAM_BOT_TOKEN "$envfile")
     fi
+done
+if [ -z "$BOT_TOKEN" ]; then
+    echo "⚠️ TELEGRAM_BOT_TOKEN .env / .env.local da topilmadi."
+    read -p "Iltimos Telegram Bot Tokenni kiriting (BotFather token): " BOT_TOKEN
 fi
 
 read -p "Supabase loyiha kodingizni kiriting (masalan: unizkxxxxx...): " PROJECT_REF

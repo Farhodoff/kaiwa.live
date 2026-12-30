@@ -249,9 +249,6 @@ export default defineConfig(({ mode }) => {
                 return `jlpt-kanji-${level}`;
               }
             }
-            if (id.includes('/data/jlptGrammarKanji')) {
-              return 'jlpt-grammar-kanji-data';
-            }
             if (id.includes('/data/jlptVocabData')) {
               return 'jlpt-vocab-core';
             }

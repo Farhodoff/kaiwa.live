@@ -5,6 +5,9 @@ import { ApiLoggingService } from '../services/ApiLoggingService';
 
 const SENTRY_DSN = import.meta?.env?.VITE_SENTRY_DSN || '';
 const ENV = import.meta?.env?.MODE || 'development';
+const SENTRY_TRACE_SAMPLE_RATE = 0.1;
+const SENTRY_SESSION_REPLAY_SAMPLE_RATE = 0.01;
+const SENTRY_ERROR_REPLAY_SAMPLE_RATE = 0.2;
 
 export interface TelemetryEvent {
   id: string;
@@ -42,7 +45,7 @@ export function sanitizeContext(data: any): any {
   if (typeof data === 'object') {
     const sanitized: Record<string, any> = {};
     const sensitiveKeys =
-      /api_?key|password|token|bearer|auth|secret|credential|cookie|private_?key/i;
+      /api_?key|password|token|bearer|auth|secret|credential|cookie|private_?key|email|phone/i;
 
     for (const [k, v] of Object.entries(data)) {
       if (sensitiveKeys.test(k)) {
@@ -135,11 +138,27 @@ export const initErrorTracking = () => {
     Sentry.init({
       dsn: SENTRY_DSN,
       environment: ENV,
-      integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
-      tracesSampleRate: 1.0,
+      sendDefaultPii: false,
+      integrations: [
+        Sentry.browserTracingIntegration(),
+        Sentry.replayIntegration({
+          maskAllText: true,
+          blockAllMedia: true,
+        }),
+      ],
+      tracesSampleRate: SENTRY_TRACE_SAMPLE_RATE,
       tracePropagationTargets: ['localhost', /^\//],
-      replaysSessionSampleRate: 0.1,
-      replaysOnErrorSampleRate: 1.0,
+      replaysSessionSampleRate: SENTRY_SESSION_REPLAY_SAMPLE_RATE,
+      replaysOnErrorSampleRate: SENTRY_ERROR_REPLAY_SAMPLE_RATE,
+      beforeBreadcrumb(breadcrumb) {
+        if (breadcrumb.message) {
+          breadcrumb.message = sanitizeErrorMessage(breadcrumb.message);
+        }
+        if (breadcrumb.data) {
+          breadcrumb.data = sanitizeContext(breadcrumb.data);
+        }
+        return breadcrumb;
+      },
       beforeSend(event) {
         // Drop benign network drops (e.g. mobile Safari screen lock / offline / Load failed)
         const isBenignNetworkNoise = event.exception?.values?.some((v) => {
@@ -169,6 +188,13 @@ export const initErrorTracking = () => {
           event.exception.values.forEach((v) => {
             if (v.value) v.value = sanitizeErrorMessage(v.value);
           });
+        }
+        if (event.message) event.message = sanitizeErrorMessage(event.message);
+        if (event.extra) event.extra = sanitizeContext(event.extra);
+        if (event.contexts) event.contexts = sanitizeContext(event.contexts);
+        if (event.request?.data) event.request.data = sanitizeContext(event.request.data);
+        if (event.user) {
+          event.user = event.user.id ? { id: String(event.user.id) } : undefined;
         }
         return event;
       },
