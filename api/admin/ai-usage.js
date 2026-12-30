@@ -1,5 +1,6 @@
 import { verifyAuth, hasDatabaseRole } from '../_auth.js';
 import { setCorsHeaders } from '../_cors.js';
+import { summarizeUsageCounters, SPEECH_USAGE_PROVIDERS } from '../_aiUsage.js';
 
 export default async function handler(req, res) {
   setCorsHeaders(req, res);
@@ -22,7 +23,14 @@ export default async function handler(req, res) {
   const date = new Date();
   const day = date.toISOString().slice(0, 10);
   const month = day.slice(0, 7);
-  const providers = ['azure', 'deepseek'];
+  const providers = [
+    'azure',
+    'deepseek',
+    SPEECH_USAGE_PROVIDERS.tts,
+    SPEECH_USAGE_PROVIDERS.stt,
+    SPEECH_USAGE_PROVIDERS.token,
+    SPEECH_USAGE_PROVIDERS.ttsFallback,
+  ];
   const keys = [
     ['day', 'all', `aiusage:v1:day:${day}:all`],
     ['month', 'all', `aiusage:v1:month:${month}:all`],
@@ -46,31 +54,10 @@ export default async function handler(req, res) {
     if (!Array.isArray(results) || results.length !== keys.length || results.some((result) => result?.error)) {
       throw new Error('Invalid usage counters');
     }
-    const normalize = (raw) => {
-      // Upstash REST HGETALL yields a flat list [field, value, ...].
-      const values = Array.isArray(raw)
-        ? Object.fromEntries(Array.from({ length: Math.floor(raw.length / 2) }, (_, i) => [raw[i * 2], raw[i * 2 + 1]]))
-        : raw && typeof raw === 'object' ? raw : {};
-      const metric = (name) => {
-        const n = Number(values[name] ?? 0);
-        return Number.isFinite(n) && n >= 0 ? n : 0;
-      };
-      return {
-        requests: metric('requests'),
-        missingUsageRequests: metric('missing_usage_requests'),
-        incompleteStreamRequests: metric('incomplete_stream_requests'),
-        inputTokens: metric('input_tokens'),
-        outputTokens: metric('output_tokens'),
-        cachedInputTokens: metric('cached_input_tokens'),
-        knownCostUsd: metric('cost_micro_usd') / 1_000_000,
-        // If pricing was not configured for some calls, knownCostUsd is incomplete.
-        costIsComplete: metric('missing_usage_requests') === 0 && metric('incomplete_stream_requests') === 0 && metric('costed_requests') === metric('requests'),
-      };
-    };
     const summary = { day: { date: day }, month: { date: month } };
     for (let i = 0; i < keys.length; i++) {
       const [period, provider] = keys[i];
-      const counters = normalize(results[i].result);
+      const counters = summarizeUsageCounters(results[i].result);
       if (provider === 'all') Object.assign(summary[period], counters);
       else (summary[period].providers ??= {})[provider] = counters;
     }
