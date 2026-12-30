@@ -54,6 +54,21 @@ describe('telegramAuth utility', () => {
     expect(user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
   });
 
+  it('3b. does not grant superadmin identity to excluded student Telegram id 6839776532', () => {
+    const tgStudent = {
+      id: 6839776532,
+      first_name: 'Test',
+      last_name: 'Student',
+      username: 'test_student',
+    };
+
+    const user = createTelegramUser(tgStudent);
+    expect(user.email).toBe('tg_6839776532@kaiwa.live');
+    expect(user.email).not.toBe('fsoyilov@gmail.com');
+    expect(user.app_metadata.role).toBe('student');
+    expect(user.user_metadata.role).toBe('student');
+  });
+
   it('4. creates regular student user with deterministic UUID and tg_ email', () => {
     const tgStudent = {
       id: 99887766,

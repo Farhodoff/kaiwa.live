@@ -45,20 +45,28 @@ export const JlptProgressAnalytics: React.FC<JlptProgressAnalyticsProps> = ({ us
     loadHistory();
   }, []);
 
-  // Stored target plan
-  const savedTarget = localStorage.getItem('study_planner_jlpt_user_target');
-  const targetPlan = savedTarget ? JSON.parse(savedTarget) : null;
+  // Stored target plan — never throw during render on corrupt localStorage
+  let targetPlan: { currentLevel?: string; targetLevel?: string } | null = null;
+  try {
+    const savedTarget = localStorage.getItem('study_planner_jlpt_user_target');
+    if (savedTarget) {
+      const parsed = JSON.parse(savedTarget);
+      if (parsed && typeof parsed === 'object') targetPlan = parsed;
+    }
+  } catch {
+    targetPlan = null;
+  }
+
+  const toJlptScore = (item: MockExamItem) =>
+    item.totalQuestions > 0 ? Math.round((item.score / item.totalQuestions) * 180) : 0;
 
   const chartData = [...jlptExams].reverse().map((item) => ({
     date: new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }),
-    score: Math.round((item.score / item.totalQuestions) * 180),
+    score: toJlptScore(item),
     level: item.level || 'JLPT',
   }));
 
-  const highestScore =
-    jlptExams.length > 0
-      ? Math.max(...jlptExams.map((e) => Math.round((e.score / e.totalQuestions) * 180)))
-      : 0;
+  const highestScore = jlptExams.length > 0 ? Math.max(...jlptExams.map((e) => toJlptScore(e))) : 0;
 
   const avgFluency =
     jlptSpeaking.length > 0

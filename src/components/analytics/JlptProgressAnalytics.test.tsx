@@ -128,6 +128,40 @@ describe('JlptProgressAnalytics Component', () => {
     });
   });
 
+  it('does not crash when jlpt target localStorage JSON is corrupt', async () => {
+    vi.mocked(HistoryService.getMockExamsHistory).mockResolvedValue([]);
+    vi.mocked(HistoryService.getSpeakingHistory).mockResolvedValue([]);
+    localStorage.setItem('study_planner_jlpt_user_target', '{not-json');
+
+    render(<JlptProgressAnalytics />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/JLPT & Kaiwa Japanese Progress/i)).toBeInTheDocument();
+    });
+  });
+
+  it('treats exams with zero questions as score 0 instead of Infinity', async () => {
+    vi.mocked(HistoryService.getMockExamsHistory).mockResolvedValue([
+      {
+        id: 'empty',
+        examType: 'jlpt',
+        level: 'N5',
+        score: 0,
+        totalQuestions: 0,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    vi.mocked(HistoryService.getSpeakingHistory).mockResolvedValue([]);
+
+    render(<JlptProgressAnalytics />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/JLPT & Kaiwa Japanese Progress/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Infinity')).not.toBeInTheDocument();
+    expect(screen.queryByText('NaN')).not.toBeInTheDocument();
+  });
+
   it('handles service errors gracefully without crashing', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(HistoryService.getMockExamsHistory).mockRejectedValue(new Error('Network error'));
