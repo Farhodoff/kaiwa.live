@@ -13,8 +13,27 @@ const MAX_REQUESTS_PER_WINDOW = 15; // Max 15 requests per minute
 // Fallback in-memory store for local testing
 const localIpStore = new Map();
 const localUserStore = new Map();
+let localChecks = 0;
+
+// Periodically discard expired windows so long-running instances do not grow forever.
+function pruneExpiredWindows() {
+  if (++localChecks % 128 !== 0) return;
+  const cutoff = Date.now() - WINDOW_SECONDS * 1000;
+  for (const store of [localIpStore, localUserStore]) {
+    for (const [key, timestamps] of store) {
+      const active = timestamps.filter((time) => time > cutoff);
+      if (active.length) store.set(key, active);
+      else store.delete(key);
+    }
+  }
+}
+
+function unavailableLimiter() {
+  return { allowed: false, remaining: 0, retryAfter: WINDOW_SECONDS, isDistributed: false, reason: 'RATE_LIMIT_UNAVAILABLE' };
+}
 
 function checkLocalFallback(store, key, maxLimit) {
+  pruneExpiredWindows();
   const now = Date.now();
   const windowMs = WINDOW_SECONDS * 1000;
   const timestamps = (store.get(key) || []).filter((t) => now - t < windowMs);
@@ -67,6 +86,12 @@ export async function checkRateLimit(req, userId = null, customMaxLimit = null) 
         ? MAX_REQUESTS_PER_WINDOW
         : Math.floor(MAX_REQUESTS_PER_WINDOW / 2);
 
+  // Explicit local test requests can still use the in-memory limiter.
+  // Production must not silently fall back: serverless instances have independent memory.
+  if (req?.[LOCAL_QUOTA_REQUEST] !== true && process.env.NODE_ENV === 'production' && (!redisUrl || !redisToken)) {
+    return unavailableLimiter();
+  }
+
   if (req?.[LOCAL_QUOTA_REQUEST] === true || !redisUrl || !redisToken) {
     const store = userId ? localUserStore : localIpStore;
     const key = `local:${route}:${userId || clientIp}`;
@@ -91,14 +116,17 @@ export async function checkRateLimit(req, userId = null, customMaxLimit = null) 
 
       if (response.ok) {
         const results = await response.json();
-        const count = results[0]?.result || 1;
-        const ttl = results[2]?.result || WINDOW_SECONDS;
+        const count = Number(results[0]?.result);
+        const ttl = Number(results[2]?.result);
+        if (!Number.isFinite(count) || count < 1 || results.some((entry) => entry?.error)) {
+          throw new Error('Redis rate-limit pipeline returned invalid results');
+        }
 
         if (count > maxLimit) {
           return {
             allowed: false,
             remaining: 0,
-            retryAfter: Math.max(1, ttl),
+            retryAfter: Number.isFinite(ttl) && ttl > 0 ? ttl : WINDOW_SECONDS,
             isDistributed: true,
           };
         }
@@ -112,13 +140,18 @@ export async function checkRateLimit(req, userId = null, customMaxLimit = null) 
       }
     } catch (err) {
       console.warn(
-        '[RateLimit] Upstash Redis call failed, failing open with local fallback:',
+        '[RateLimit] Upstash Redis call failed:',
         err?.message,
       );
     }
   }
 
-  // 2. Fallback to local memory limiter if Redis is not configured or fails
+  // Never treat instance-local memory as a distributed production safety control.
+  if (process.env.NODE_ENV === 'production' && req?.[LOCAL_QUOTA_REQUEST] !== true) {
+    return unavailableLimiter();
+  }
+
+  // Local development fallback only.
   const fallbackStore = userId ? localUserStore : localIpStore;
   const targetKey = userId || clientIp;
   const fallbackResult = checkLocalFallback(fallbackStore, targetKey, maxLimit);

@@ -2,6 +2,7 @@ import { verifyAuth, getBearerToken, SUPABASE_ANON_KEY } from './_auth.js';
 import { checkRateLimit } from './_rateLimit.js';
 import { checkDailyQuota } from './_quota.js';
 import { setCorsHeaders } from './_cors.js';
+import { recordSpeechUsage, SPEECH_USAGE_PROVIDERS } from './_aiUsage.js';
 
 export const config = {
   runtime: 'edge',
@@ -363,6 +364,27 @@ export default async function handler(req) {
     }
 
     clearTimeout(timeoutId);
+
+    const ttsCharacters = Array.from(cleanText).length;
+    if (activeProvider === 'azure-neural') {
+      await recordSpeechUsage({
+        kind: 'tts',
+        provider: SPEECH_USAGE_PROVIDERS.tts,
+        route: '/api/tts',
+        userId: authenticatedUserId,
+        characters: ttsCharacters,
+        outcome: 'completed',
+      });
+    } else {
+      await recordSpeechUsage({
+        kind: 'tts_fallback',
+        provider: SPEECH_USAGE_PROVIDERS.ttsFallback,
+        route: '/api/tts',
+        userId: authenticatedUserId,
+        characters: ttsCharacters,
+        outcome: 'fallback',
+      });
+    }
 
     const headers = {
       'Content-Type': 'audio/mpeg',

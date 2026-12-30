@@ -2,6 +2,7 @@ import { verifyAuth, getBearerToken, SUPABASE_ANON_KEY } from './_auth.js';
 import { checkRateLimit } from './_rateLimit.js';
 import { checkDailyQuota } from './_quota.js';
 import { setCorsHeaders } from './_cors.js';
+import { recordSpeechUsage, SPEECH_USAGE_PROVIDERS } from './_aiUsage.js';
 
 export const config = {
   runtime: 'edge',
@@ -150,6 +151,15 @@ export default async function handler(req) {
     if (!speechToken || speechToken.trim().length === 0) {
       throw new Error('Azure STS returned empty token');
     }
+
+    // Issuing an STS token is not billed Speech usage. Record it as non-billable only.
+    await recordSpeechUsage({
+      kind: 'speech_token',
+      provider: SPEECH_USAGE_PROVIDERS.token,
+      route: '/api/speech-token',
+      userId: authenticatedUserId,
+      outcome: 'completed',
+    });
 
     return jsonResponse(
       req,
