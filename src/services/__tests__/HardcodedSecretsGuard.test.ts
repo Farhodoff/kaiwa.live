@@ -54,6 +54,8 @@ describe('hardcoded secrets guard', () => {
     ...collectFiles('src'),
     ...collectFiles('.github'),
     '.env.example',
+    'README.md',
+    'LICENSE',
   ];
 
   it('documents server secrets as placeholders in .env.example', () => {
