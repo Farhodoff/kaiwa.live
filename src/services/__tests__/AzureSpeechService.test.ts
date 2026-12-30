@@ -151,3 +151,57 @@ describe('Azure continuous session lifecycle', () => {
     }
   });
 });
+
+describe('Azure continuous recognizer concurrency guards', () => {
+  it('shares concurrent starts and closes only after the SDK finishes stopping', async () => {
+    let completeStart: (() => void) | null = null;
+    let completeStop: (() => void) | null = null;
+    class DeferredRecognizer {
+      static current: DeferredRecognizer;
+      authorizationToken = '';
+      startContinuousRecognitionAsync = vi.fn((done: () => void) => {
+        completeStart = done;
+      });
+      stopContinuousRecognitionAsync = vi.fn((done: () => void) => {
+        completeStop = done;
+      });
+      close = vi.fn();
+      constructor() {
+        DeferredRecognizer.current = this;
+      }
+    }
+
+    vi.spyOn(AzureSpeechService, 'getSDK').mockResolvedValue({
+      SpeechConfig: { fromAuthorizationToken: () => ({ setProfanity: vi.fn() }) },
+      ProfanityOption: { Raw: 0 },
+      AudioConfig: { fromDefaultMicrophoneInput: vi.fn(() => ({})) },
+      SpeechRecognizer: DeferredRecognizer,
+    } as any);
+    vi.spyOn(AzureSpeechService, 'getSpeechToken').mockResolvedValue({
+      token: 'test-token',
+      region: 'swedencentral',
+      expiresAt: Date.now() + 600000,
+    });
+
+    const controller = await AzureSpeechService.createContinuousRecognizer();
+    expect(controller).not.toBeNull();
+
+    const start1 = controller!.start();
+    const start2 = controller!.start();
+    expect(start1).toBe(start2);
+    await vi.waitFor(() =>
+      expect(DeferredRecognizer.current.startContinuousRecognitionAsync).toHaveBeenCalledTimes(1),
+    );
+    completeStart!();
+    await Promise.all([start1, start2]);
+    expect(controller!.isRecognizing()).toBe(true);
+
+    controller!.close();
+    expect(DeferredRecognizer.current.stopContinuousRecognitionAsync).toHaveBeenCalledOnce();
+    expect(DeferredRecognizer.current.close).not.toHaveBeenCalled();
+    completeStop!();
+    expect(DeferredRecognizer.current.close).toHaveBeenCalledOnce();
+    controller!.close();
+    expect(DeferredRecognizer.current.close).toHaveBeenCalledOnce();
+  });
+});
