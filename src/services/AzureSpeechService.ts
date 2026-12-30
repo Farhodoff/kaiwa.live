@@ -42,6 +42,37 @@ let lastConnectionError: string | null = null;
 let cachedSpeechToken: AzureSpeechToken | null = null;
 let tokenFetchPromise: Promise<AzureSpeechToken | null> | null = null;
 
+export type SpeechSessionOutcome = 'completed' | 'shutdown' | 'retry' | 'error';
+
+export const speechUsageTelemetry = {
+  report(payload: { audioMs: number; outcome: SpeechSessionOutcome; sessionId: string }): void {
+    try {
+      const token = cachedAuthorization || supabaseAnonKey;
+      void fetch('/api/speech-usage', {
+        method: 'POST',
+        credentials: 'omit',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ kind: 'stt', ...payload }),
+      }).catch(() => {
+        /* observability only */
+      });
+    } catch {
+      /* recognition must continue if telemetry cannot send */
+    }
+  },
+};
+
+function newSpeechSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+  return `stt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export type SpeechAuthState =
   'authenticated' | 'refreshing' | 'session_expired' | 'anonymous' | 'error';
 
@@ -293,6 +324,20 @@ export const AzureSpeechService = {
     let startPromise: Promise<void> | null = null;
     let stopPromise: Promise<void> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    let speechSessionId: string | null = null;
+    let speechSessionStartedAt = 0;
+    let speechSessionReported = false;
+    const reportSpeechSession = (outcome: SpeechSessionOutcome) => {
+      if (speechSessionReported || !speechSessionId) return;
+      speechSessionReported = true;
+      const audioMs = speechSessionStartedAt ? Math.max(0, Date.now() - speechSessionStartedAt) : 0;
+      speechUsageTelemetry.report({
+        audioMs,
+        outcome,
+        sessionId: speechSessionId,
+      });
+      speechSessionStartedAt = 0;
+    };
     const clearRefreshTimer = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = null;
@@ -334,6 +379,7 @@ export const AzureSpeechService = {
     recognizer.sessionStopped = () => {
       active = false;
       clearRefreshTimer();
+      reportSpeechSession('shutdown');
       if (!closed) options.onSessionStopped?.();
     };
 
@@ -346,7 +392,10 @@ export const AzureSpeechService = {
         (Boolean(event?.errorCode) && event.errorCode !== SpeechSDK.CancellationErrorCode?.NoError);
       if (isCancellationError && event?.errorDetails) {
         console.warn('[AzureSpeechService] Recognizer error details:', event.errorDetails);
+        reportSpeechSession('error');
         options.onError?.(event.errorDetails);
+      } else {
+        reportSpeechSession('shutdown');
       }
     };
 
@@ -362,12 +411,21 @@ export const AzureSpeechService = {
               () => {
                 if (!closed) {
                   active = true;
+                  speechSessionId = newSpeechSessionId();
+                  speechSessionStartedAt = Date.now();
+                  speechSessionReported = false;
                   scheduleRefresh();
+                } else {
+                  reportSpeechSession('shutdown');
                 }
                 resolve();
               },
               (err: any) => {
                 active = false;
+                speechSessionId = newSpeechSessionId();
+                speechSessionStartedAt = 0;
+                speechSessionReported = false;
+                reportSpeechSession('retry');
                 reject(err);
               },
             );
@@ -388,6 +446,7 @@ export const AzureSpeechService = {
             recognizer.stopContinuousRecognitionAsync(
               () => {
                 active = false;
+                reportSpeechSession('completed');
                 resolve();
               },
               (err: any) => reject(err),
@@ -402,6 +461,7 @@ export const AzureSpeechService = {
         if (closed) return;
         closed = true;
         clearRefreshTimer();
+        reportSpeechSession('shutdown');
         // The SDK's stop is asynchronous: closing immediately can race the
         // microphone shutdown. Close exactly once after the stop callback.
         const finalize = () => {

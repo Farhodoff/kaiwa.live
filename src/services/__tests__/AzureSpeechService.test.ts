@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AzureSpeechService } from '../AzureSpeechService';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { AzureSpeechService, speechUsageTelemetry } from '../AzureSpeechService';
 
 describe('AzureSpeechService Test Suite', () => {
   beforeEach(() => {
@@ -203,5 +203,83 @@ describe('Azure continuous recognizer concurrency guards', () => {
     expect(DeferredRecognizer.current.close).toHaveBeenCalledOnce();
     controller!.close();
     expect(DeferredRecognizer.current.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Azure STT billing telemetry', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reports completed duration on stop and does not double-count close', async () => {
+    class FakeRecognizer {
+      startContinuousRecognitionAsync = vi.fn((done: () => void) => done());
+      stopContinuousRecognitionAsync = vi.fn((done: () => void) => done?.());
+      close = vi.fn();
+    }
+    vi.spyOn(AzureSpeechService, 'getSDK').mockResolvedValue({
+      SpeechConfig: { fromAuthorizationToken: () => ({ setProfanity: vi.fn() }) },
+      ProfanityOption: { Raw: 0 },
+      AudioConfig: { fromDefaultMicrophoneInput: vi.fn(() => ({})) },
+      SpeechRecognizer: FakeRecognizer,
+    } as any);
+    vi.spyOn(AzureSpeechService, 'getSpeechToken').mockResolvedValue({
+      token: 'test-token',
+      region: 'swedencentral',
+      expiresAt: Date.now() + 600000,
+    });
+    const report = vi.spyOn(speechUsageTelemetry, 'report');
+
+    const controller = await AzureSpeechService.createContinuousRecognizer();
+    await controller!.start();
+    await controller!.stop();
+    controller!.close();
+
+    expect(report).toHaveBeenCalledOnce();
+    expect(report.mock.calls[0][0].outcome).toBe('completed');
+    expect(report.mock.calls[0][0].audioMs).toBeGreaterThanOrEqual(0);
+    expect(report.mock.calls[0][0].sessionId).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
+  });
+
+  it('reports shutdown on close and retry when start fails', async () => {
+    class FailThenOkRecognizer {
+      startContinuousRecognitionAsync = vi.fn((_done: () => void, err: (e: Error) => void) => {
+        err(new Error('start failed'));
+      });
+      stopContinuousRecognitionAsync = vi.fn((done: () => void) => done?.());
+      close = vi.fn();
+    }
+    vi.spyOn(AzureSpeechService, 'getSDK').mockResolvedValue({
+      SpeechConfig: { fromAuthorizationToken: () => ({ setProfanity: vi.fn() }) },
+      ProfanityOption: { Raw: 0 },
+      AudioConfig: { fromDefaultMicrophoneInput: vi.fn(() => ({})) },
+      SpeechRecognizer: FailThenOkRecognizer,
+    } as any);
+    vi.spyOn(AzureSpeechService, 'getSpeechToken').mockResolvedValue({
+      token: 'test-token',
+      region: 'swedencentral',
+      expiresAt: Date.now() + 600000,
+    });
+    const report = vi.spyOn(speechUsageTelemetry, 'report');
+    const controller = await AzureSpeechService.createContinuousRecognizer();
+    await expect(controller!.start()).rejects.toThrow('start failed');
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'retry', audioMs: 0 }));
+
+    class CloseRecognizer {
+      startContinuousRecognitionAsync = vi.fn((done: () => void) => done());
+      stopContinuousRecognitionAsync = vi.fn((done: () => void) => done?.());
+      close = vi.fn();
+    }
+    vi.spyOn(AzureSpeechService, 'getSDK').mockResolvedValue({
+      SpeechConfig: { fromAuthorizationToken: () => ({ setProfanity: vi.fn() }) },
+      ProfanityOption: { Raw: 0 },
+      AudioConfig: { fromDefaultMicrophoneInput: vi.fn(() => ({})) },
+      SpeechRecognizer: CloseRecognizer,
+    } as any);
+    report.mockClear();
+    const running = await AzureSpeechService.createContinuousRecognizer();
+    await running!.start();
+    running!.close();
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'shutdown' }));
   });
 });
