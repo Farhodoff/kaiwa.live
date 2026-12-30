@@ -76,7 +76,9 @@ export default async function handler(req, res) {
   const { user } = await verifyAuth(req);
   if (user && user.id) {
     authenticatedUserId = user.id;
-    userRole = user.role || user.app_metadata?.role || 'user';
+    // Supabase Auth sets user.role to "authenticated" (Postgres role), not the app role.
+    const jwtRole = user.role && user.role !== 'authenticated' ? user.role : undefined;
+    userRole = jwtRole || user.app_metadata?.role || 'user';
 
     const isAdmin = userRole === 'admin' || userRole === 'superadmin';
     const rateCheck = isAdmin
