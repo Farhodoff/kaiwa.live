@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "NODE_OPTIONS=--max-http-header-size=65536 vite",
-    "build": "tsc && vite build",
+    "build": "npm run sync:static-decks && tsc && vite build",
     "analyze": "ANALYZE=true npm run build",
     "preview": "vite preview",
     "test": "vitest",
@@ -20,7 +20,8 @@
     "test:seo": "node scripts/validate-seo.mjs",
     "audit:jlpt-content": "node scripts/audit-jlpt-content.mjs",
     "sync:flashcards": "node scripts/sync_flashcard_overrides.mjs",
-    "split:vocab": "node scripts/split_vocab_chunks.mjs"
+    "split:vocab": "node scripts/split_vocab_chunks.mjs",
+    "sync:static-decks": "node scripts/sync_static_decks.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

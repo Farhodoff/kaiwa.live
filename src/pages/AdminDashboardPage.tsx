@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useStudyData } from '../context/StudyPlannerContext';
 import { useLanguage } from '../context/LanguageContext';
-import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import {
   Users,
   Loader2,
@@ -370,21 +370,6 @@ export default function AdminDashboardPage() {
       let mObj: any = null;
       if (!rpcMetRes.error && rpcMetRes.data) {
         mObj = typeof rpcMetRes.data === 'string' ? JSON.parse(rpcMetRes.data) : rpcMetRes.data;
-      } else {
-        // Direct fallback with verified publishable key if RPC client auth failed
-        try {
-          const directMet = await fetch(`${supabaseUrl}/rest/v1/rpc/get_admin_database_metrics`, {
-            method: 'POST',
-            headers: {
-              apikey: supabaseAnonKey,
-              Authorization: `Bearer ${supabaseAnonKey}`,
-              'Content-Type': 'application/json',
-            },
-          });
-          if (directMet.ok) {
-            mObj = await directMet.json();
-          }
-        } catch {}
       }
       if (mObj) {
         if (typeof mObj.flashcards_count === 'number') metrics.flashcards = mObj.flashcards_count;
@@ -524,26 +509,6 @@ export default function AdminDashboardPage() {
       let rawUsersData =
         !rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0 ? rpcRes.data : null;
 
-      // Direct fetch fallback with verified anon key if RPC client failed with 401 or invalid key
-      if (!rawUsersData) {
-        try {
-          const directUsersRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_admin_all_users`, {
-            method: 'POST',
-            headers: {
-              apikey: supabaseAnonKey,
-              Authorization: `Bearer ${supabaseAnonKey}`,
-              'Content-Type': 'application/json',
-            },
-          });
-          if (directUsersRes.ok) {
-            const directUsersJson = await directUsersRes.json();
-            if (Array.isArray(directUsersJson) && directUsersJson.length > 0) {
-              rawUsersData = directUsersJson;
-            }
-          }
-        } catch {}
-      }
-
       if (rawUsersData && rawUsersData.length > 0) {
         newStatus.rpcUsers = { ok: true, count: rawUsersData.length, error: null };
         loadedUsers = rawUsersData.map((u: any) => ({
@@ -666,25 +631,6 @@ export default function AdminDashboardPage() {
             ? JSON.parse(rpcSessions.data)
             : rpcSessions.data
           : null;
-
-      if (!sObj) {
-        try {
-          const directSessionsRes = await fetch(
-            `${supabaseUrl}/rest/v1/rpc/get_admin_all_sessions`,
-            {
-              method: 'POST',
-              headers: {
-                apikey: supabaseAnonKey,
-                Authorization: `Bearer ${supabaseAnonKey}`,
-                'Content-Type': 'application/json',
-              },
-            },
-          );
-          if (directSessionsRes.ok) {
-            sObj = await directSessionsRes.json();
-          }
-        } catch {}
-      }
 
       if (sObj) {
         if (Array.isArray(sObj.speaking_sessions)) {

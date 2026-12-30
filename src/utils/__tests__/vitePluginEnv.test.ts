@@ -30,6 +30,7 @@ function configure(mode = 'development', overrides: Record<string, string> = {})
           middlewareCount,
           url: process.env.VITE_SUPABASE_URL,
           speechKey: process.env.AZURE_SPEECH_KEY,
+          telegramToken: process.env.TELEGRAM_BOT_TOKEN,
         }));
       `,
       mode,
@@ -49,6 +50,7 @@ function configure(mode = 'development', overrides: Record<string, string> = {})
       middlewareCount: number;
       url?: string;
       speechKey?: string;
+      telegramToken?: string;
     },
     output,
   };
@@ -70,13 +72,14 @@ describe('Telegram Vite plugin environment loading', () => {
     );
     writeFileSync(
       join(envDir, '.env.local'),
-      'VITE_SUPABASE_URL="https://local.example.com"\nSERVICE_ROLE=\'local-test-key\'\nAZURE_SPEECH_KEY="speech-test-key"\n',
+      'VITE_SUPABASE_URL="https://local.example.com"\nSERVICE_ROLE=\'local-test-key\'\nAZURE_SPEECH_KEY="speech-test-key"\nTELEGRAM_BOT_TOKEN=\'local-bot-token\'\n',
     );
 
     const { result, output } = configure();
 
     expect(result.url).toBe('https://local.example.com');
     expect(result.speechKey).toBe('speech-test-key');
+    expect(result.telegramToken).toBe('local-bot-token');
     expect(result.middlewareCount).toBe(1);
     expect(output).not.toContain('local-test-key');
   });

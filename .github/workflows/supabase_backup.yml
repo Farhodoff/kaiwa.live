@@ -1,0 +1,120 @@
+name: Supabase Encrypted Daily Backup
+
+on:
+  schedule:
+    # 02:00 Asia/Tashkent (21:00 UTC on the previous day)
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-production-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Dump, validate and encrypt database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_ENCRYPTION_PASSWORD: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
+
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL repository secret is not configured."
+            exit 1
+          fi
+          if [ ${#BACKUP_ENCRYPTION_PASSWORD} -lt 24 ]; then
+            echo "::error::BACKUP_ENCRYPTION_PASSWORD must contain at least 24 characters."
+            exit 1
+          fi
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Create schema, roles and data dumps
+        id: dump
+        shell: bash
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +'%Y-%m-%dT%H-%M-%SZ')"
+          backup_dir="$RUNNER_TEMP/kaiwa-supabase-$stamp"
+          mkdir -p "$backup_dir"
+
+          supabase db dump --db-url "$SUPABASE_DB_URL" --file "$backup_dir/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" --file "$backup_dir/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" --file "$backup_dir/data.sql" --data-only --use-copy
+
+          printf '{"created_at":"%s","repository":"%s","commit":"%s"}\n' \
+            "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+            "$GITHUB_REPOSITORY" \
+            "$GITHUB_SHA" > "$backup_dir/metadata.json"
+
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+          echo "backup_dir=$backup_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Validate dump files
+        shell: bash
+        env:
+          BACKUP_DIR: ${{ steps.dump.outputs.backup_dir }}
+        run: |
+          set -euo pipefail
+          test -s "$BACKUP_DIR/roles.sql"
+          test -s "$BACKUP_DIR/schema.sql"
+          test -s "$BACKUP_DIR/data.sql"
+          test -s "$BACKUP_DIR/metadata.json"
+
+          grep -q -- '-- PostgreSQL database dump' "$BACKUP_DIR/schema.sql"
+          grep -q -- '-- PostgreSQL database dump' "$BACKUP_DIR/data.sql"
+
+      - name: Package and encrypt backup
+        id: encrypt
+        shell: bash
+        env:
+          BACKUP_DIR: ${{ steps.dump.outputs.backup_dir }}
+          STAMP: ${{ steps.dump.outputs.stamp }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/kaiwa-supabase-$STAMP.tar.gz"
+          encrypted="$archive.enc"
+
+          tar -czf "$archive" -C "$BACKUP_DIR" .
+          gzip -t "$archive"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -in "$archive" \
+            -out "$encrypted" \
+            -pass env:BACKUP_ENCRYPTION_PASSWORD
+
+          test -s "$encrypted"
+          rm -rf "$BACKUP_DIR" "$archive"
+          echo "encrypted=$encrypted" >> "$GITHUB_OUTPUT"
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ steps.dump.outputs.stamp }}
+          path: ${{ steps.encrypt.outputs.encrypted }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Remove backup material from runner
+        if: always()
+        shell: bash
+        env:
+          BACKUP_DIR: ${{ steps.dump.outputs.backup_dir }}
+          ENCRYPTED_FILE: ${{ steps.encrypt.outputs.encrypted }}
+        run: |
+          rm -rf "${BACKUP_DIR:-}"
+          if [ -n "${ENCRYPTED_FILE:-}" ]; then
+            rm -f "$ENCRYPTED_FILE"
+          fi

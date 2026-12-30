@@ -38,6 +38,8 @@ export interface WorkboxRuntimeCachingRule {
 export const pwaGlobIgnores = [
   '**/images/**',
   '**/og-image.png',
+  '**/data/decks/**',
+  '**/data/curriculum/levels/**',
   '**/kanji-strokes-*.js',
   '**/jlpt-vocab-*.js',
   '**/jlpt-deck-*.js',
@@ -55,6 +57,9 @@ export const pwaGlobIgnores = [
   '**/framer-motion-*.js',
   '**/JlptGrammarKanjiMaster-*.js',
   '**/jlpt-grammar-kanji-data-*.js',
+  '**/jlptGrammarKanji-*.js',
+  '**/jlptKanjiDatabase-*.js',
+  '**/grammar_data-*.js',
   '**/minna_shokyu*.js',
   '**/pdf.worker-*.js',
   '**/pdf.worker-*.mjs',
@@ -74,6 +79,34 @@ export const pwaGlobIgnores = [
 ];
 
 export const pwaRuntimeCaching: WorkboxRuntimeCachingRule[] = [
+  {
+    urlPattern: /\/data\/curriculum\/levels\/.*\.json$/i,
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'curriculum-levels-cache',
+      expiration: {
+        maxEntries: 10,
+        maxAgeSeconds: 30 * 24 * 60 * 60,
+      },
+      cacheableResponse: {
+        statuses: [0, 200],
+      },
+    },
+  },
+  {
+    urlPattern: /\/data\/decks\/jlpt_n[1-5]\.json$/i,
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'jlpt-decks-cache',
+      expiration: {
+        maxEntries: 5,
+        maxAgeSeconds: 30 * 24 * 60 * 60,
+      },
+      cacheableResponse: {
+        statuses: [0, 200],
+      },
+    },
+  },
   {
     urlPattern: /\/data\/vocab\/chunks\/.*\.json$/i,
     handler: 'CacheFirst',
