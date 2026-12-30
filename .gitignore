@@ -58,7 +58,9 @@ book_3/
 *.rar
 *.zip
 supabase/.temp/
-.env*
+.env
+.env.*
+!.env.example
 src/data/decks/backups/
 scripts/live_session.json
 backups/**/test_users.json
