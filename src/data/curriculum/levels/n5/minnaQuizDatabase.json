@@ -269,21 +269,23 @@
         "id": "ja-minna-l1-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_002.mp3",
         "audioTitle": "1-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang va mos javobni tanlang:\n「あなたは サントスさんですか。」",
+        "audioTranscript": "「あなたは サントスさんですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、サントスじゃ ありません。",
-          "いいえ、サントスです。",
           "いいえ、サントスじゃ ありません。ミラーです。",
+          "いいえ、サントスです。",
           "初めまして、サントスです。"
         ],
-        "correctAnswerIndex": 2,
+        "correctAnswerIndex": 1,
         "explanation": "Audioda «Siz Santosmisiz?» deb so'ralmoqda. Bunga mos inkor javob: «いいえ、サントスじゃ ありません。ミラーです» (Yo'q, Santos emasman. Miller bo'laman)."
       },
       {
         "id": "ja-minna-l1-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_002.mp3",
         "audioTitle": "1-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 2】Audioni tinglang:\n「お名前[なまえ]は？」",
+        "audioTranscript": "「お名前[なまえ]は？」",
+        "question": "【Mondai 1 - Savol 2】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "アメリカから 来ました。",
           "会社員[かいしゃいん]です。",
@@ -297,21 +299,23 @@
         "id": "ja-minna-l1-m1-q3",
         "audioUrl": "/audio/minna/minna_shokyu_1_002.mp3",
         "audioTitle": "1-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 3】Audioni tinglang:\n「何歳[なんさい]ですか。」",
+        "audioTranscript": "「何歳[なんさい]ですか。」",
+        "question": "【Mondai 1 - Savol 3】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "アメリカ人[じん]です。",
-          "28歳[にじゅうはっさい]です。",
           "学生[がくせい]じゃ ありません。",
-          "いいえ、違[ちが]います。"
+          "いいえ、違[ちが]います。",
+          "28歳[にじゅうはっさい]です。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 3,
         "explanation": "«Yoshingiz nechida?» (何歳ですか) savoliga yosh aytiladi: «28歳です» (28 yoshdaman)."
       },
       {
         "id": "ja-minna-l1-m1-q4",
         "audioUrl": "/audio/minna/minna_shokyu_1_002.mp3",
         "audioTitle": "1-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「アメリカ人[じん]ですか。」",
+        "audioTranscript": "「アメリカ人[じん]ですか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、アメリカ人です。",
           "いいえ、アメリカから 来ました。",
@@ -638,21 +642,23 @@
         "id": "ja-minna-l2-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_006.mp3",
         "audioTitle": "2-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「これは 手帳[てちょう]ですか。」",
+        "audioTranscript": "「これは 手帳[てちょう]ですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、そうです。手帳です。",
           "いいえ、手帳です。",
           "これは 本じゃ ありません。",
-          "だれの 手帳ですか。"
+          "だれの 手帳ですか。",
+          "はい、そうです。手帳です。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Bu yon daftarcha (bloknot)mi?» savoliga eng to'g'ri javob: «はい、そうです。手帳です» (Ha shunday, yon daftarcha)."
       },
       {
         "id": "ja-minna-l2-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_006.mp3",
         "audioTitle": "2-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「これは 何[なん]の 雑誌[ざっし]ですか。」",
+        "audioTranscript": "「これは 何[なん]の 雑誌[ざっし]ですか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "自動車[じどうしゃ]の 雑誌です。",
           "はい、雑誌です。",
@@ -666,14 +672,15 @@
         "id": "ja-minna-l2-m1-q3",
         "audioUrl": "/audio/minna/minna_shokyu_1_006.mp3",
         "audioTitle": "2-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 5】Audioni tinglang:\n「この かばんは あなたのですか。」",
+        "audioTranscript": "「この かばんは あなたのですか。」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、かばんじゃ ありません。",
-          "いいえ、わたしのじゃ ありません。サントスさんのです。",
           "だれの かばんですか。",
+          "いいえ、わたしのじゃ ありません。サントスさんのです。",
           "これ、どうぞ。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 2,
         "explanation": "«Bu sumka siznikimi?» savoliga: «いいえ、わたしのじゃ ありません。サントスさんのです» (Yo'q, meniki emas. Santosnikidir) degan javob to'g'ri."
       },
       {
@@ -690,8 +697,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_007.mp3",
         "audioTitle": "2-dars Mondai 2: Qisqa suhbat",
         "question": "【Mondai 2 - Suhbat 2】Suhbatni tinglang:\nミラーさんは 田中[たなか]さんに 何[なに]を あげましたか。",
-        "options": ["コーヒー", "手帳[てちょう]", "チョコレート", "雑誌[ざっし]"],
-        "correctAnswerIndex": 2,
+        "options": ["コーヒー", "手帳[てちょう]", "雑誌[ざっし]", "チョコレート"],
+        "correctAnswerIndex": 3,
         "explanation": "Audioda: «あの、これ、どうぞ。... え？ 何ですか？... チョコレートです。どうも ありがとうございます» deb aytiladi. Sovg'a shokolad edi."
       },
       {
@@ -969,28 +976,30 @@
         "id": "ja-minna-l3-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_010.mp3",
         "audioTitle": "3-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「お国[くに]は どちらですか。」",
+        "audioTranscript": "「お国[くに]は どちらですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "事務所[じむしょ]です。",
           "ウズベキスタンです。",
+          "事務所[じむしょ]です。",
           "あそこです。",
           "1階[いっかい]です。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 0,
         "explanation": "«Mamlakatingiz qaysi?» (hurmat shakli: お国はどちらですか) degan savolga o'z yurtini aytiladi: «ウズベキスタンです»."
       },
       {
         "id": "ja-minna-l3-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_010.mp3",
         "audioTitle": "3-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 5】Audioni tinglang:\n「あなたの カメラは いくらですか。」",
+        "audioTranscript": "「あなたの カメラは いくらですか。」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "日本[にほん]のです。",
-          "28,000円[にまんはっせんえん]です。",
           "はい、カメラです。",
-          "そこに あります。"
+          "そこに あります。",
+          "28,000円[にまんはっせんえん]です。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 3,
         "explanation": "«Kamerangiz qancha turadi?» (いくらですか) savoliga narx aytiladi: «28,000円です»."
       },
       {
@@ -999,12 +1008,12 @@
         "audioTitle": "3-dars Mondai 2: Joylar va Xonalar",
         "question": "【Mondai 2 - Suhbat 1】Suhbatni tinglang:\n事務所[じむしょ]と 食堂[しょくどう]は どこですか。",
         "options": [
-          "事務所は あそこ、食堂は そこ",
           "事務所は 2階、食堂は 地下",
+          "事務所は あそこ、食堂は そこ",
           "事務所は ここ、食堂は あそこ",
           "事務所は 1階、食堂は 3階"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «すみません、事務所は どこですか？... あそこです。食堂は？... 食堂は そこです» deb javob beriladi."
       },
       {
@@ -1012,8 +1021,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_011.mp3",
         "audioTitle": "3-dars Mondai 2: Joylar va Xonalar",
         "question": "【Mondai 2 - Suhbat 2】Suhbatni tinglang:\n佐藤[さとう]さんと ミラーさんは どこに いますか。",
-        "options": ["教室[きょうしつ]", "会議室[かいぎしつ]", "受付[うけつけ]", "食堂[しょくどう]"],
-        "correctAnswerIndex": 1,
+        "options": ["教室[きょうしつ]", "受付[うけつけ]", "会議室[かいぎしつ]", "食堂[しょくどう]"],
+        "correctAnswerIndex": 2,
         "explanation": "Audioda: «佐藤さんは どちらですか？... 会議室です。ミラーさんも 会議室ですか？... はい、そうです» deb aytiladi. Ikkalasi ham majlislar xonasida (会議室)."
       },
       {
@@ -1022,12 +1031,12 @@
         "audioTitle": "3-dars Mondai 2: Joylar va Xonalar",
         "question": "【Mondai 2 - Suhbat 3】Suhbatni tinglang:\nパワー電気[でんき]は 何[なん]の 会社[かいしゃ]ですか。",
         "options": [
+          "コンピューターの 会社",
           "自動車[じどうしゃ]の 会社",
           "カメラの 会社",
-          "コンピューターの 会社",
           "時計[とけい]の 会社"
         ],
-        "correctAnswerIndex": 2,
+        "correctAnswerIndex": 0,
         "explanation": "«何の 会社ですか？... コンピューターの 会社です» deyiladi. Demak kompyuter kompaniyasi."
       },
       {
@@ -1035,8 +1044,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_011.mp3",
         "audioTitle": "3-dars Mondai 2: Joylar va Xonalar",
         "question": "【Mondai 2 - Suhbat 5】Suhbatni tinglang:\n時計[とけい]は いくらですか。",
-        "options": ["2,300円", "23,600円", "23,800円", "28,000円"],
-        "correctAnswerIndex": 1,
+        "options": ["2,300円", "23,800円", "28,000円", "23,600円"],
+        "correctAnswerIndex": 3,
         "explanation": "Xaridor soatning narxini so'raganda: «すみません、この時計は いくらですか？... 23,600円です» (ni-man san-zen roppyaku en) deyiladi."
       }
     ]
@@ -1306,7 +1315,8 @@
         "id": "ja-minna-l4-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_013.mp3",
         "audioTitle": "4-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「今[いま] 何時[なんじ]ですか。」",
+        "audioTranscript": "「今[いま] 何時[なんじ]ですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "7時半[しちじはん]です。",
           "月曜日[げつようび]です。",
@@ -1320,14 +1330,15 @@
         "id": "ja-minna-l4-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_013.mp3",
         "audioTitle": "4-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 3】Audioni tinglang:\n「毎朝[まいあさ] 何時[なんじ]に 起[お]きますか。」",
+        "audioTranscript": "「毎朝[まいあさ] 何時[なんじ]に 起[お]きますか。」",
+        "question": "【Mondai 1 - Savol 3】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "6時[ろくじ]に 起きます。",
           "11時[じゅういちじ]に 寝ます。",
+          "6時[ろくじ]に 起きます。",
           "はい、起きます。",
           "きのう 起きました。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Har kuni ertalab soat nechada uyg'onasiz?» savoliga: «6時に 起きます» (Soat 6 da uyg'onaman) deb javob beriladi."
       },
       {
@@ -1335,8 +1346,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_014.mp3",
         "audioTitle": "4-dars Mondai 2: Qisqa suhbat",
         "question": "【Mondai 2 - Suhbat 1】Suhbatni tinglang:\n今[いま]、ロンドンは 何時[なんじ]ですか。",
-        "options": ["午前[ごぜん] 4時", "午前[ごぜん] 1時半", "午後[ごご] 1時半", "午後[ごご] 4時"],
-        "correctAnswerIndex": 1,
+        "options": ["午前[ごぜん] 4時", "午後[ごご] 1時半", "午前[ごぜん] 1時半", "午後[ごご] 4時"],
+        "correctAnswerIndex": 2,
         "explanation": "Audioda: «今 何時ですか？... 4時です。ロンドンは 何時ですか？... 午前 1時半です» deb aytiladi."
       },
       {
@@ -1362,8 +1373,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_016.mp3",
         "audioTitle": "4-dars Mondai 4: Raqamlar va Vaqtlar",
         "question": "【Mondai 4 - 5-savol】Audioni tinglang:\n田中[たなか]さんの うちの 電話番号[でんわばんごう]は 何番[なんばん]ですか。",
-        "options": ["349-7865", "349-7856", "075-138-667", "348-7965"],
-        "correctAnswerIndex": 0,
+        "options": ["349-7856", "075-138-667", "348-7965", "349-7865"],
+        "correctAnswerIndex": 3,
         "explanation": "Audioda: «田中さんの うちの 電話番号は 349の 7865 (san-yon-kyuu no nana-hachi-roku-go) です» deyiladi."
       }
     ]
@@ -1628,28 +1639,30 @@
         "id": "ja-minna-l5-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_018.mp3",
         "audioTitle": "5-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「日曜日[にちようび] どこへ 行[い]きますか。」",
+        "audioTranscript": "「日曜日[にちようび] どこへ 行[い]きますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "スーパーへ 行きます。",
           "電車[でんしゃ]で 行きます。",
+          "スーパーへ 行きます。",
           "友[とも]だちと 行きます。",
           "どこも 行きませんでした。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Yakshanba kuni qayerga borasiz?» degan kelasi zamon savoliga boriladigan joy: «スーパーへ 行きます» (Supermarketga boraman) deb javob beriladi."
       },
       {
         "id": "ja-minna-l5-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_018.mp3",
         "audioTitle": "5-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 2】Audioni tinglang:\n「何[なん]で スーパーへ 行[い]きますか。」",
+        "audioTranscript": "「何[なん]で スーパーへ 行[い]きますか。」",
+        "question": "【Mondai 1 - Savol 2】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "日曜日に行きます。",
-          "自転車[じてんしゃ]で 行きます。",
           "一人[ひとり]で 行きます。",
+          "自転車[じてんしゃ]で 行きます。",
           "パンを 買います。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 2,
         "explanation": "«Supermarketga nima bilan (qaysi transportda) borasiz?» savoliga transport vositasi aytiladi: «自転車で 行きます» (Velosipedda boraman)."
       },
       {
@@ -1658,12 +1671,12 @@
         "audioTitle": "5-dars Mondai 2: Qisqa suhbat",
         "question": "【Mondai 2 - Suhbat 1】Suhbatni tinglang:\n佐藤[さとう]さんは 日曜日[にちようび] どこへ 行[い]きましたか。",
         "options": [
+          "どこも 行きませんでした。",
           "奈良[なら]へ 行きました。",
           "京都[きょうと]へ 行きました。",
-          "どこも 行きませんでした。",
           "東京[とうきょう]へ 行きました。"
         ],
-        "correctAnswerIndex": 2,
+        "correctAnswerIndex": 0,
         "explanation": "Audioda Miller Naraga borganini aytadi, Sato xonimdan so'ralganda esa: «佐藤さんは？... どこも 行きませんでした» (Hech qayerga bormadim) deb javob beradi."
       },
       {
@@ -1671,8 +1684,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_020.mp3",
         "audioTitle": "5-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「ミラーさんは あさって 山田[やまだ]さんと 名古屋[なごや]へ 行[い]きます。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «いつ 名古屋へ 行きますか？... あさって 行きます。一人で 行きますか？... いいえ、山田さんと 行きます» deb aytiladi. Bayonot to'liq to'g'ri (〇)."
       },
       {
@@ -1856,28 +1869,30 @@
         "id": "ja-minna-l6-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_022.mp3",
         "audioTitle": "6-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「あなたは たばこを 吸[す]いますか。」",
+        "audioTranscript": "「あなたは たばこを 吸[す]いますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、吸いません。",
-          "いいえ、吸いません。",
           "お酒[さけ]を 飲みます。",
+          "いいえ、吸いません。",
           "喫茶店[きっさてん]で 吸いました。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 2,
         "explanation": "«Tamaki chekasizmi?» savoliga chekmaydigan kishi inkor bilan: «いいえ、吸いません» (Yo'q, chekmayman) deb javob beradi."
       },
       {
         "id": "ja-minna-l6-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_022.mp3",
         "audioTitle": "6-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 5】Audioni tinglang:\n「いつも どこで 昼[ひる]ご飯[はん]を 食[た]べますか。」",
+        "audioTranscript": "「いつも どこで 昼[ひる]ご飯[はん]を 食[た]べますか。」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "12時[じゅうにじ]に 食べます。",
-          "会社[かいしゃ]の 食堂[しょくどう]で 食べます。",
           "魚[さかな]と ご飯を 食べます。",
-          "一人[ひとり]で 食べます。"
+          "一人[ひとり]で 食べます。",
+          "会社[かいしゃ]の 食堂[しょくどう]で 食べます。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 3,
         "explanation": "«Odatda qayerda tushlik qilasiz?» (どこで) degan joy savoliga «会社の 食堂で 食べます» (Kompaniya oshxonasida yeyman) deb javob beriladi."
       },
       {
@@ -2060,7 +2075,8 @@
         "id": "ja-minna-l7-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_025.mp3",
         "audioTitle": "7-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「もう 晩[ばん]ご飯[はん]を 食[た]べましたか。」",
+        "audioTranscript": "「もう 晩[ばん]ご飯[はん]を 食[た]べましたか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、もう 食べました。",
           "いいえ、食べました。",
@@ -2074,14 +2090,15 @@
         "id": "ja-minna-l7-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_025.mp3",
         "audioTitle": "7-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 2】Audioni tinglang:\n「何[なん]で ご飯[はん]を 食[た]べますか。」",
+        "audioTranscript": "「何[なん]で ご飯[はん]を 食[た]べますか。」",
+        "question": "【Mondai 1 - Savol 2】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はしで 食べます。",
           "食堂[しょくどう]で 食べます。",
+          "はしで 食べます。",
           "7時[しちじ]に 食べます。",
           "肉[にく]を 食べます。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Nima bilan (qaysi asbobda) ovqatlanasiz?» savoliga «はしで 食べます» (Hashi/cho'p bilan yeyman) deb javob beriladi."
       },
       {
@@ -2091,11 +2108,11 @@
         "question": "【Mondai 2 - Suhbat 2】Suhbatni tinglang:\nミラーさんは だれに ネクタイを もらいましたか。",
         "options": [
           "父[ちち]に もらいました。",
-          "母[はは]に もらいました。",
           "友[とも]だちに もらいました。",
-          "会社[かいしゃ]の 人[ひと]に もらいました。"
+          "会社[かいしゃ]の 人[ひと]に もらいました。",
+          "母[はは]に もらいました。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 3,
         "explanation": "Audioda: «そのネクタイ素敵ですね。... 誕生日に 母に もらいました» deyiladi. Bo'yinbog' onasidan sovg'a olingan."
       },
       {
@@ -2293,7 +2310,8 @@
         "id": "ja-minna-l8-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_029.mp3",
         "audioTitle": "8-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 2】Audioni tinglang:\n「あなたの 国[くに]は 今[いま] 暑[あつ]いですか。」",
+        "audioTranscript": "「あなたの 国[くに]は 今[いま] 暑[あつ]いですか。」",
+        "question": "【Mondai 1 - Savol 2】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、とても 暑いです。",
           "いいえ、暑いです。",
@@ -2307,14 +2325,15 @@
         "id": "ja-minna-l8-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_029.mp3",
         "audioTitle": "8-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 5】Audioni tinglang:\n「日本語[にほんご]は どうですか。」",
+        "audioTranscript": "「日本語[にほんご]は どうですか。」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "面白[おもしろ]いですが、難[むずか]しいです。",
           "日本語を 勉強[べんきょう]します。",
+          "面白[おもしろ]いですが、難[むずか]しいです。",
           "はい、そうです。",
           "日本の 人[ひと]です。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Yapon tili qanday?» (どうですか) degan taassurot savoliga qarama-qarshilik bilan: «面白いですが、難しいです» (Qiziq, lekin qiyin) deb javob beriladi."
       },
       {
@@ -2322,8 +2341,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_030.mp3",
         "audioTitle": "8-dars Mondai 2: Qisqa suhbat",
         "question": "【Mondai 2 - Suhbat 1】Suhbatni tinglang:\n白[しろ]い シャツは いくらですか。",
-        "options": ["2,500円", "3,500円", "4,500円", "5,500円"],
-        "correctAnswerIndex": 1,
+        "options": ["2,500円", "4,500円", "3,500円", "5,500円"],
+        "correctAnswerIndex": 2,
         "explanation": "Audioda xaridor oq ko'ylak narxini so'raydi va sotuvchi «これは 3,500円 (san-zen go-hyaku en) です» deb javob beradi."
       },
       {
@@ -2331,8 +2350,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_031.mp3",
         "audioTitle": "8-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「男[おとこ]の 人[ひと]は これから 冷[つめ]たい お茶[ちゃ]を 飲[の]みます。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «冷たい お茶は いかがですか？... ええ、ありがとうございます» deyilgan. Erkak mehmondo'stlik taklifini qabul qilib sovuq choy ichadi (〇)."
       },
       {
@@ -2340,8 +2359,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_031.mp3",
         "audioTitle": "8-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 2-gap】Suhbatni tinglang va bayonotni tekshiring:\n「カリナさんは 先週[せんしゅう] 大阪城[おおさかじょう]へ 行[い]きました。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 1,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 0,
         "explanation": "Audioda Karina ertaga borishini aytadi, suhbatdoshi esa o'zi o'tgan hafta borganini aytadi. Shuning uchun bayonot noto'g'ri (✕)."
       }
     ]
@@ -2516,28 +2535,30 @@
         "id": "ja-minna-l9-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_033.mp3",
         "audioTitle": "9-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「お母[かあ]さんは 料理[りょうり]が 上手[じょうず]ですか。」",
+        "audioTranscript": "「お母[かあ]さんは 料理[りょうり]が 上手[じょうず]ですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、とても 上手です。",
           "いいえ、料理が 好きじゃ ありません。",
+          "はい、とても 上手です。",
           "はい、上手じゃ ありません。",
           "料理を 食べます。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Onangiz taom pishirishga ustami?» savoliga to'g'ri javob: «はい、とても 上手です» (Ha, juda usta)."
       },
       {
         "id": "ja-minna-l9-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_033.mp3",
         "audioTitle": "9-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「漢字[かんじ]が 分[わ]かりますか。」",
+        "audioTranscript": "「漢字[かんじ]が 分[わ]かりますか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、少[すこ]し 分かります。",
           "いいえ、よく 分かります。",
           "はい、全然[ぜんぜん] 分かりません。",
+          "はい、少[すこ]し 分かります。",
           "漢字を 書[か]きませんでした。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Kanji (iyerogliflar)ni tushunasizmi?» savoliga mos javob: «はい、少し 分かります» (Ha, bir oz tushunaman)."
       },
       {
@@ -2545,8 +2566,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_034.mp3",
         "audioTitle": "9-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「マリアさんの ご主人[しゅじん]は テニスが 好[す]きです。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 1,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 0,
         "explanation": "Audioda: Mariyaning eri futbolni yaxshi ko'radi («サッカーが 好きです»), Mariyaning o'zi esa tennisni yoqtiradi («私は テニスが 好きです»). Demak bayonot noto'g'ri (✕)."
       },
       {
@@ -2735,21 +2756,23 @@
         "id": "ja-minna-l10-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_036.mp3",
         "audioTitle": "10-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「あなたの 部屋[へや]に 何[なに]が ありますか。」",
+        "audioTranscript": "「あなたの 部屋[へや]に 何[なに]が ありますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "ベッドや 机[つくえ]が あります。",
           "犬[いぬ]が います。",
           "静[しず]かじゃ ありません。",
-          "部屋へ 行[い]きます。"
+          "部屋へ 行[い]きます。",
+          "ベッドや 机[つくえ]が あります。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Xonangizda nimalar bor?» (jonsiz buyumlar uchun あります) savoliga: «ベッドや 机が あります» (Karavot va stol bor) deb javob beriladi."
       },
       {
         "id": "ja-minna-l10-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_036.mp3",
         "audioTitle": "10-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 5】Audioni tinglang:\n「今[いま] 教室[きょうしつ]に だれが いますか。」",
+        "audioTranscript": "「今[いま] 教室[きょうしつ]に だれが いますか。」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "先生[せんせい]と 学生[がくせい]が います。",
           "本[ほん]が あります。",
@@ -2766,11 +2789,11 @@
         "question": "【Mondai 2 - Suhbat 1】Audioni tinglang:\n写真[しゃしん]の 中[なか]、木[き]の 下[した]に だれが いますか。",
         "options": [
           "女の子[おんなのこ]",
-          "男の子[おとこのこ]と 犬[いぬ]",
           "猫[ねこ]",
+          "男の子[おとこのこ]と 犬[いぬ]",
           "お父[とう]さん"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 2,
         "explanation": "Audioda rasm tasvirlanadi: «木の下に 男の子と 犬が います» (Daraxt ostida o'g'il bola va kuchukcha bor)."
       },
       {
@@ -2778,8 +2801,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_038.mp3",
         "audioTitle": "10-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「ポストは コンビニの 隣[となり]に あります。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «ポストは どこに ありますか？... 駅の 前です。コンビニの 隣に あります» deyilgan. Bayonot to'g'ri (〇)."
       }
     ]
@@ -2949,16 +2972,18 @@
         "id": "ja-minna-l11-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_040.mp3",
         "audioTitle": "11-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「ご家族[かぞく]は 何人[なんにん]ですか。」",
-        "options": ["4人[よにん]です。", "4つです。", "4回[よんかい]です。", "4年[よねん]です。"],
-        "correctAnswerIndex": 0,
+        "audioTranscript": "「ご家族[かぞく]は 何人[なんにん]ですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
+        "options": ["4つです。", "4回[よんかい]です。", "4年[よねん]です。", "4人[よにん]です。"],
+        "correctAnswerIndex": 3,
         "explanation": "Oila a'zolari soni (odamlar soni) «〜人 (nin)» bilan sanaladi: «4人 (yonin) です»."
       },
       {
         "id": "ja-minna-l11-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_040.mp3",
         "audioTitle": "11-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「あなたの 国[くに]から 日本[にほん]まで 飛行機[ひこうき]で 何時間[なんじかん] かかりますか。」",
+        "audioTranscript": "「あなたの 国[くに]から 日本[にほん]まで 飛行機[ひこうき]で 何時間[なんじかん] かかりますか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "7時間[ななじかん]ぐらい かかります。",
           "7時[しちじ]に 着[つ]きます。",
@@ -2982,8 +3007,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_042.mp3",
         "audioTitle": "11-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「カリナさんの 家族[かぞく]は 4人[よにん]です。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «家族は 4人です。両親と 姉と 私です» deyilgan. Oilada 4 kishi (ota-ona, opasi va Karina). Bayonot to'g'ri (〇)."
       }
     ]
@@ -3158,7 +3183,8 @@
         "id": "ja-minna-l12-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_044.mp3",
         "audioTitle": "12-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「きのうは 寒[さむ]かったですか。」",
+        "audioTranscript": "「きのうは 寒[さむ]かったですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、とても 寒かったです。",
           "いいえ、寒いです。",
@@ -3172,14 +3198,15 @@
         "id": "ja-minna-l12-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_044.mp3",
         "audioTitle": "12-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「日本料理[にほんりょうり]で 何[なに]が 一番[いちばん] 好[す]きですか。」",
+        "audioTranscript": "「日本料理[にほんりょうり]で 何[なに]が 一番[いちばん] 好[す]きですか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "すしが 一番 好きです。",
           "日本料理を 食べました。",
+          "すしが 一番 好きです。",
           "おいしかったです。",
           "はい、好きです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Yapon taomlari orasida eng yoqtirganingiz qaysi?» savoliga: «すしが 一番 好きです» (Eng yaxshi ko'rganim sushi) deb javob beriladi."
       },
       {
@@ -3382,28 +3409,30 @@
         "id": "ja-minna-l13-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_047.mp3",
         "audioTitle": "13-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「今[いま] 何[なに]が 一番[いちばん] 欲[ほ]しいですか。」",
+        "audioTranscript": "「今[いま] 何[なに]が 一番[いちばん] 欲[ほ]しいですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "新[あたら]しい 車[くるま]が 欲しいです。",
           "日本へ 行きたいです。",
           "はい、欲しいです。",
+          "新[あたら]しい 車[くるま]が 欲しいです。",
           "車を 買いました。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Hozir nimani eng ko'p xohlaysiz?» savoliga ot + が 欲しいです shaklida javob beriladi: «新しい 車が 欲しいです»."
       },
       {
         "id": "ja-minna-l13-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_047.mp3",
         "audioTitle": "13-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「週末[しゅうまつ] どこへ 遊[あそ]びに 行[い]きたいですか。」",
+        "audioTranscript": "「週末[しゅうまつ] どこへ 遊[あそ]びに 行[い]きたいですか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "海[うみ]へ 遊びに 行きたいです。",
           "友だちと 会いました。",
           "はい、行きたいです。",
-          "日曜日でした。"
+          "日曜日でした。",
+          "海[うみ]へ 遊びに 行きたいです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Dam olish kunlari qayerga dam olgani/aylangani bormoqchisiz?» savoliga: «海へ 遊びに 行きたいです» (Dengizga aylangani bormoqchiman) deb javob beriladi."
       },
       {
@@ -3420,8 +3449,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_048.mp3",
         "audioTitle": "13-dars Mondai 2: Qisqa suhbat",
         "question": "【Mondai 2 - Suhbat 2】Suhbatni tinglang:\n二人は 何[なに]を 食[た]べに 行[い]きますか。",
-        "options": ["ラーメン", "カレー", "すし", "そば"],
-        "correctAnswerIndex": 1,
+        "options": ["カレー", "ラーメン", "すし", "そば"],
+        "correctAnswerIndex": 0,
         "explanation": "Audioda: «何を食べたいですか？... カレーを食べたいです。じゃあ、そうしましょう» deb aytiladi. Ular karri yeyishga borishadi."
       }
     ]
@@ -3601,14 +3630,15 @@
         "id": "ja-minna-l14-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_050.mp3",
         "audioTitle": "14-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「今[いま] 雨[あめ]が 降[ふ]っていますか。」",
+        "audioTranscript": "「今[いま] 雨[あめ]が 降[ふ]っていますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、降っています。",
           "いいえ、雨でした。",
           "はい、降りませんでした。",
+          "はい、降っています。",
           "あした 降ります。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Hozir yomg'ir yog'yaptimi?» savoliga davomli zamonda: «はい、降っています» (Ha, yog'yapti) deb javob beriladi."
       },
       {
@@ -3618,11 +3648,11 @@
         "question": "【Mondai 2 - Suhbat 1】Audioni tinglang:\n佐藤[さとう]さんは 今[いま] どこで 何[なに]を していますか。",
         "options": [
           "2階で 会議[かいぎ]を しています。",
-          "1階で コピーしています。",
           "食堂で ご飯を 食べています。",
-          "外で タクシーを 呼んでいます。"
+          "外で タクシーを 呼んでいます。",
+          "1階で コピーしています。"
         ],
-        "correctAnswerIndex": 1,
+        "correctAnswerIndex": 3,
         "explanation": "Audioda: «佐藤さんは どこに いますか？... 1階で コピーしています» deb javob beriladi."
       },
       {
@@ -3821,14 +3851,15 @@
         "id": "ja-minna-l15-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_054.mp3",
         "audioTitle": "15-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「美術館[びじゅつかん]で 写真[しゃしん]を 撮[と]っても いいですか。」",
+        "audioTranscript": "「美術館[びじゅつかん]で 写真[しゃしん]を 撮[と]っても いいですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "いいえ、撮っては いけません。",
           "はい、写真じゃ ありません。",
           "いいえ、撮りませんでした。",
-          "写真を 見ました。"
+          "写真を 見ました。",
+          "いいえ、撮っては いけません。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«San'at muzeyida rasmga tushirish mumkinmi?» savoliga taqiq javobi: «いいえ、撮っては いけません» (Yo'q, tushirish mumkin emas)."
       },
       {
@@ -3836,8 +3867,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_055.mp3",
         "audioTitle": "15-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「ロビーで たばこを 吸[す]っても いいです。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «ここで たばこを 吸っても いいですか？... すみません、あちらの ロビーで お願いします» deyilgan. Demak lobbida chekish mumkin (〇)."
       },
       {
@@ -3845,8 +3876,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_055.mp3",
         "audioTitle": "15-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 2-gap】Suhbatni tinglang va bayonotni tekshiring:\n「ここへ 車[くるま]を 止[と]めても いいです。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 1,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 0,
         "explanation": "Audioda: «ここに 車を 止めても いいですか？... すみません、あちらに 止めてください» deyilgan. Bu yerga to'xtatish mumkin emas. Bayonot noto'g'ri (✕)."
       }
     ]
@@ -4026,7 +4057,8 @@
         "id": "ja-minna-l16-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_057.mp3",
         "audioTitle": "16-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「朝[あさ] 起[お]きて 何[なに]を しますか。」",
+        "audioTranscript": "「朝[あさ] 起[お]きて 何[なに]を しますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "顔[かお]を 洗[あら]って、ご飯を 食べます。",
           "6時に 起きました。",
@@ -4055,8 +4087,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_059.mp3",
         "audioTitle": "16-dars Mondai 3: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 3 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「女[おんな]の 人[ひと]は 3時[さんじ]に テニスを します。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 1,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 0,
         "explanation": "Audioda dars 3 da tugashi («3時に 終わります»), tennis esa 3 yarimda boshlanishi («3時半に ロビーで») aytiladi. Demak bayonot noto'g'ri (✕)."
       }
     ]
@@ -4241,14 +4273,15 @@
         "id": "ja-minna-l17-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_061.mp3",
         "audioTitle": "17-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「外国旅行[がいこくりょこう]に 何[なに]を 持[も]って行[い]かなければ なりませんか。」",
+        "audioTranscript": "「外国旅行[がいこくりょこう]に 何[なに]を 持[も]って行[い]かなければ なりませんか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "パスポートを 持って行かなければ なりません。",
           "旅行へ 行きました。",
           "いいえ、持って行かないで ください。",
+          "パスポートを 持って行かなければ なりません。",
           "とても 楽[たの]しかったです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Chet el safariga nimani olib borish majburiy?» savoliga: «パスポートを 持って行かなければ なりません» (Pasportni olib borish kerak) deb javob beriladi."
       },
       {
@@ -4256,8 +4289,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_062.mp3",
         "audioTitle": "17-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「女[おんな]の 人[ひと]は 今晩[こんばん] 食事[しょくじ]に 行[い]きません。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «今晩は レポートを 書かなければ なりませんから...» (Bugun oqshom hisobot yozishim kerak) deb taklifni rad etadi. Bayonot to'g'ri (〇)."
       }
     ]
@@ -4432,28 +4465,30 @@
         "id": "ja-minna-l18-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_064.mp3",
         "audioTitle": "18-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「ダンスが できますか。」",
+        "audioTranscript": "「ダンスが できますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、少し できます。",
           "いいえ、ダンスを しました。",
           "ダンスが 好きでした。",
+          "はい、少し できます。",
           "はい、できません。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Raqsga tusha olasizmi?» savoliga qobiliyat ifodasi bilan: «はい、少し できます» (Ha, ozroq eplay olaman) deb javob beriladi."
       },
       {
         "id": "ja-minna-l18-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_064.mp3",
         "audioTitle": "18-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「趣味[しゅみ]は 何[なん]ですか。」",
+        "audioTranscript": "「趣味[しゅみ]は 何[なん]ですか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "音楽[おんがく]を 聞[き]く ことです。",
           "映画[えいが]を 見ました。",
           "スポーツじゃ ありません。",
-          "日曜日です。"
+          "日曜日です。",
+          "音楽[おんがく]を 聞[き]く ことです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Qiziqishingiz/hobbingiz nima?» deyilganda Lug'at shakli + ことです bilan javob beriladi: «音楽を 聞く ことです»."
       },
       {
@@ -4642,7 +4677,8 @@
         "id": "ja-minna-l19-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_067.mp3",
         "audioTitle": "19-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「相撲[すもう]を 見[み]た ことが ありますか。」",
+        "audioTranscript": "「相撲[すもう]を 見[み]た ことが ありますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "はい、一度[いちど] あります。",
           "いいえ、見ました。",
@@ -4657,8 +4693,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_068.mp3",
         "audioTitle": "19-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「女[おんな]の 人[ひと]の ご両親[りょうしん]は 元気[げんき]です。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: ota-onasi 80 yoshdan oshgan bo'lsa-da, sayohat qilib, sabzavot yetishtirib tetik yurgani aytiladi. Bayonot to'g'ri (〇)."
       },
       {
@@ -4842,21 +4878,23 @@
         "id": "ja-minna-l20-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_070.mp3",
         "audioTitle": "20-dars Mondai 1: Savollarga javob (Oddiy uslub)",
-        "question": "【Mondai 1 - Savol 1】Oddiy uslubdagi audioni tinglang:\n「日曜日[にちようび] 何[なに] する？」",
+        "audioTranscript": "「日曜日[にちようび] 何[なに] する？」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "友達[ともだち]と 遊[あそ]ぶ。",
           "日曜日です。",
+          "友達[ともだち]と 遊[あそ]ぶ。",
           "勉強[べんきょう]しました。",
           "どこも 行きません。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "Oddiy uslubda (Futsuugo) do'stlar o'rtasida berilgan savolga oddiy fe'l shaklida: «友達と 遊ぶ» (Do'stlarim bilan aylanaman/o'ynayman) deb javob qaytariladi."
       },
       {
         "id": "ja-minna-l20-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_070.mp3",
         "audioTitle": "20-dars Mondai 1: Savollarga javob (Oddiy uslub)",
-        "question": "【Mondai 1 - Savol 5】Oddiy uslubdagi audioni tinglang:\n「日本[にほん]の 映画[えいが]を 見[み]た こと ある？」",
+        "audioTranscript": "「日本[にほん]の 映画[えいが]を 見[み]た こと ある？」",
+        "question": "【Mondai 1 - Savol 5】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "うん、あるよ。",
           "ううん、見ない。",
@@ -5052,28 +5090,30 @@
         "id": "ja-minna-l21-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_073.mp3",
         "audioTitle": "21-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「明日[あした]は 天気[てんき]が いいと 思[おも]いますか。」",
+        "audioTranscript": "「明日[あした]は 天気[てんき]が いいと 思[おも]いますか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、いいと 思います。",
           "いいえ、天気です。",
+          "はい、いいと 思います。",
           "はい、雨でした。",
           "きのう よかったです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Ertaga ob-havo yaxshi bo'ladi deb o'ylaysizmi?» savoliga fikr bildirib: «はい、いいと 思います» (Ha, yaxshi bo'ladi deb o'ylayman) deb javob beriladi."
       },
       {
         "id": "ja-minna-l21-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_073.mp3",
         "audioTitle": "21-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「日本人は ご飯[はん]を 食[た]べる 前[まえ]に 何[なん]と 言[い]いますか。」",
+        "audioTranscript": "「日本人は ご飯[はん]を 食[た]べる 前[まえ]に 何[なん]と 言[い]いますか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "「いただきます」と 言います。",
           "「ごちそうさま」と 言います。",
           "「さようなら」と 言います。",
+          "「いただきます」と 言います。",
           "「いってきます」と 言います。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "Yaponlar ovqat yeyishdan oldin «いただきます» (Itadakimasu) deb aytadilar."
       },
       {
@@ -5262,28 +5302,30 @@
         "id": "ja-minna-l22-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_076.mp3",
         "audioTitle": "22-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「あなたが 生[う]まれた 所[ところ]は どこですか。」",
+        "audioTranscript": "「あなたが 生[う]まれた 所[ところ]は どこですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "サマルカンドです。",
           "先週[せんしゅう] 生まれました。",
           "病院[びょういん]へ 行きました。",
-          "はい、生まれました。"
+          "はい、生まれました。",
+          "サマルカンドです。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Siz tug'ilgan joy qayer?» savoliga shahar/joy nomi aytiladi: «サマルカンドです»."
       },
       {
         "id": "ja-minna-l22-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_076.mp3",
         "audioTitle": "22-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 3】Audioni tinglang:\n「家族[かぞく]で 眼鏡[めがね]を かけている 人[ひと]が いますか。」",
+        "audioTranscript": "「家族[かぞく]で 眼鏡[めがね]を かけている 人[ひと]が いますか。」",
+        "question": "【Mondai 1 - Savol 3】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、父[ちち]が かけています。",
           "いいえ、眼鏡じゃ ありません。",
           "眼鏡を 買いました。",
+          "はい、父[ちち]が かけています。",
           "はい、だれも いません。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«Oilangizda ko'zoynak taqqan odam bormi?» savoliga: «はい、父が かけています» (Ha, otam taqqanlar) deb javob beriladi."
       },
       {
@@ -5291,8 +5333,8 @@
         "audioUrl": "/audio/minna/minna_shokyu_1_077.mp3",
         "audioTitle": "22-dars Mondai 2: To'g'ri (〇) yoki Noto'g'ri (✕)",
         "question": "【Mondai 2 - 1-gap】Suhbatni tinglang va bayonotni tekshiring:\n「女[おんな]の 人[ひと]は クッキーを 作[つく]りました。」",
-        "options": ["〇 正[ただ]しい (To'g'ri)", "✕ 間違[まちが]い (Noto'g'ri)"],
-        "correctAnswerIndex": 0,
+        "options": ["✕ 間違[まちが]い (Noto'g'ri)", "〇 正[ただ]しい (To'g'ri)"],
+        "correctAnswerIndex": 1,
         "explanation": "Audioda: «これ、私が 作った クッキーですけど、いかがですか» deyiladi. Ayol o'zi kuki pechenyelarini pishirgan. Bayonot to'g'ri (〇)."
       }
     ]
@@ -5462,21 +5504,23 @@
         "id": "ja-minna-l23-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_079.mp3",
         "audioTitle": "23-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 2】Audioni tinglang:\n「道[みち]が 分[わ]からない とき、どうしますか。」",
+        "audioTranscript": "「道[みち]が 分[わ]からない とき、どうしますか。」",
+        "question": "【Mondai 1 - Savol 2】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "交番[こうばん]の 人[ひと]に 聞[き]きます。",
           "道を 歩[ある]きました。",
           "はい、分かりました。",
-          "タクシーが ありません。"
+          "タクシーが ありません。",
+          "交番[こうばん]の 人[ひと]に 聞[き]きます。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 3,
         "explanation": "«Yo'lni bilmagan paytda nima qilasiz?» savoliga: «交番の 人に 聞きます» (Militsiya maskanidagi xodimdan so'rayman) deb javob beriladi."
       },
       {
         "id": "ja-minna-l23-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_079.mp3",
         "audioTitle": "23-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 3】Audioni tinglang:\n「暇[ひま]な とき、何[なに]を しますか。」",
+        "audioTranscript": "「暇[ひま]な とき、何[なに]を しますか。」",
+        "question": "【Mondai 1 - Savol 3】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
           "本[ほん]を 読[よ]んだり、音楽[おんがく]を 聞[き]いたり します。",
           "はい、暇でした。",
@@ -5682,14 +5726,15 @@
         "id": "ja-minna-l24-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_083.mp3",
         "audioTitle": "24-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「子どもの とき、お母[かあ]さんは お菓子[かし]を くれましたか。」",
+        "audioTranscript": "「子どもの とき、お母[かあ]さんは お菓子[かし]を くれましたか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "はい、よく くれました。",
           "いいえ、あげました。",
+          "はい、よく くれました。",
           "母に お菓子を もらいました。",
           "お菓子を 買いました。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Bolaligingizda onangiz shirinliklar berarmidi?» (〜てくれましたか) savoliga to'g'ri javob: «はい、よく くれました» (Ha, tez-tez berib turardi)."
       },
       {
@@ -5882,28 +5927,30 @@
         "id": "ja-minna-l25-m1-q1",
         "audioUrl": "/audio/minna/minna_shokyu_1_086.mp3",
         "audioTitle": "25-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 1】Audioni tinglang:\n「もし 1億円[いちおくえん] あったら、何[なに]を したいですか。」",
+        "audioTranscript": "「もし 1億円[いちおくえん] あったら、何[なに]を したいですか。」",
+        "question": "【Mondai 1 - Savol 1】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "世界旅行[せかいりょこう]を したいです。",
           "お金[かね]が ありませんでした。",
+          "世界旅行[せかいりょこう]を したいです。",
           "はい、1億円です。",
           "銀行[ぎんこう]へ 行きました。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 1,
         "explanation": "«Agar 100 million iyenangiz bo'lganida nima qilardingiz?» (〜たら) savoliga: «世界旅行を したいです» (Dunyo bo'ylab sayohat qilmoqchi bo'lardim) deb javob beriladi."
       },
       {
         "id": "ja-minna-l25-m1-q2",
         "audioUrl": "/audio/minna/minna_shokyu_1_086.mp3",
         "audioTitle": "25-dars Mondai 1: Savollarga javob",
-        "question": "【Mondai 1 - Savol 4】Audioni tinglang:\n「第25課[だいにじゅうごか]の 問題[もんだい]が 終[お]わったら、何[なに]を しますか。」",
+        "audioTranscript": "「第25課[だいにじゅうごか]の 問題[もんだい]が 終[お]わったら、何[なに]を しますか。」",
+        "question": "【Mondai 1 - Savol 4】 Audio savolni tinglang va mos javobni tanlang.",
         "options": [
-          "初級[しょきゅう]2（第26課）を 勉強[べんきょう]します！",
           "日本語を やめます。",
           "きのう 終わりました。",
+          "初級[しょきゅう]2（第26課）を 勉強[べんきょう]します！",
           "はい、25課です。"
         ],
-        "correctAnswerIndex": 0,
+        "correctAnswerIndex": 2,
         "explanation": "«25-dars masalalari tugagach, nima qilasiz?» savoliga Minna no Nihongo Shokyu 1 kitobi tugagach Shokyu 2 (26-dars)ni o'rganish javobi to'g'ri keladi."
       },
       {

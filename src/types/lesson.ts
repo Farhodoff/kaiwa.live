@@ -118,6 +118,7 @@ export interface TestQuestion {
   id: string;
   question: string;
   audioUrl?: string; // Real CD audio track for listening comprehension
+  audioTranscript?: string; // Recorded speech shown only in the answer review
   audioScript?: string; // Text used to synthesize question-specific listening audio
   audioTitle?: string;
   options: string[];

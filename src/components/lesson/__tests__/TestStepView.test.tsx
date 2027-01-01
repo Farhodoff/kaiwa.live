@@ -71,6 +71,19 @@ describe('TestStepView', () => {
     expect(screen.getByText('駅へ 行きます。')).toBeInTheDocument();
   });
 
+  it('keeps recorded speech hidden until the listening test is submitted', () => {
+    const transcript = '図書館へ行きますか。';
+    const question: TestQuestion = { ...mockQuestions[0], audioTranscript: transcript };
+
+    render(<TestStepView instructions="Tinglang" questions={[question]} />);
+
+    expect(screen.getByText(/Studiya CD Audiosi/i)).toBeInTheDocument();
+    expect(screen.queryByText(transcript)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /田中/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Testni Yakunlash/i }));
+    expect(screen.getByText(transcript)).toBeInTheDocument();
+  });
+
   it('provides furigana mode toggles (ON, Hover, OFF)', () => {
     render(<TestStepView instructions="Testni yeching" questions={mockQuestions} />);
 
