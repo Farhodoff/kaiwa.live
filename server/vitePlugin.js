@@ -1,4 +1,3 @@
-import n5LessonAttempt from '../api/v1/n5-lesson-attempt.ts';
 import { setCorsHeaders } from '../api/_cors.js';
 /**
  * Vite plugin that adds server-side API middleware for Telegram operations.
@@ -25,7 +24,8 @@ function generateCode() {
   return code;
 }
 
-export function telegramApiPlugin() {
+/** @param {(request: Request) => Promise<Response>} [n5LessonAttempt] */
+export function telegramApiPlugin(n5LessonAttempt) {
   return {
     name: 'telegram-api',
     configureServer(server) {
@@ -83,7 +83,7 @@ export function telegramApiPlugin() {
         }
 
         // Run Web Request handlers in local development.
-        if (pathname === '/api/speech-token' || pathname === '/api/tts' || pathname === '/api/v1/n5-lesson-attempt') {
+        if (pathname === '/api/speech-token' || pathname === '/api/tts' || (n5LessonAttempt && pathname === '/api/v1/n5-lesson-attempt')) {
           const handler = pathname === '/api/tts'
             ? (await import('../api/tts.js')).default
             : pathname === '/api/speech-token'
