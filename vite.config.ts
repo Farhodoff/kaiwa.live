@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { telegramApiPlugin } from './server/vitePlugin.js';
+import n5LessonAttempt from './api/v1/n5-lesson-attempt';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { pwaGlobIgnores, pwaRuntimeCaching } from './src/config/pwaRuntimeCaching.ts';
 
@@ -74,7 +75,7 @@ export default defineConfig(({ mode }) => {
           ]
         : []),
       react(),
-      telegramApiPlugin(),
+      telegramApiPlugin(n5LessonAttempt),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg'],

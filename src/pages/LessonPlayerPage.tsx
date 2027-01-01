@@ -632,7 +632,13 @@ const LessonPlayerContent: React.FC = () => {
 
             {currentStep.type === 'test' && currentStep.testData && (
               <TestStepView
-                key={currentStep.id}
+                key={`${currentStep.id}:${user?.id || 'guest'}`}
+                n5StepId={
+                  lesson?.level === 'N5' && /^ja-minna-l(?:[1-9]|1\d|2[0-5])-s[34]$/.test(currentStep.id)
+                    ? currentStep.id
+                    : undefined
+                }
+                attemptUserId={user?.id}
                 instructions={currentStep.testData.instructions}
                 questions={currentStep.testData.questions}
                 passingScorePercentage={currentStep.testData.passingScorePercentage}

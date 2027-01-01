@@ -208,17 +208,17 @@
       },
       {
         "id": "ja-minna-l1-q11",
-        "question": "【Mondai 2: Bunpo】Yosh so'rash iborasini tanlang:\n「テレサちゃんは （　）ですか。」",
-        "options": ["何歳（なんさい）", "だれ", "どこ", "なん"],
+        "question": "【Mondai 2: Bunpo】Yangi o‘quvchi 「18歳です」 deb javob berdi. Qaysi savol shu javobga mos?",
+        "options": ["おいくつですか。", "学生ですか。", "どなたですか。", "お名前は何ですか。"],
         "correctAnswerIndex": 0,
-        "explanation": "Yosh so'rash uchun 「何歳（なんさい）」 yoki muloyim tarzda 「おいくつ」 ishlatiladi."
+        "explanation": "おいくつですか — yoshni muloyim so‘rash shakli. 18歳です — 18 yoshdaman."
       },
       {
         "id": "ja-minna-l1-q12",
-        "question": "【Mondai 3: Kaiwa】Savolga eng mos muloyim javobni tanlang:\n「失礼ですが、お名前は？」",
-        "options": ["アメリカから 来ました", "はい、そうです", "学生じゃ ありません", "ミラーです"],
+        "question": "【Mondai 3: Kaiwa】Suhbatdoshingiz ismingizni muloyim so‘radi. Ismingiz Tanaka. Nima deysiz?",
+        "options": ["学生です。", "日本人です。", "どういたしまして。", "田中です。"],
         "correctAnswerIndex": 3,
-        "explanation": "Ism so'ralganda to'g'ridan-to'g'ri ism aytiladi: 「ミラーです。」 (O'z ismiga hech qachon 'san' qo'shilmaydi)."
+        "explanation": "Ismni aytish uchun ism + です ishlatiladi. 田中です — Tanakaman."
       },
       {
         "id": "ja-minna-l1-q13",
@@ -551,24 +551,24 @@
       },
       {
         "id": "ja-minna-l2-q6",
-        "question": "【Mondai 2: Bunpo】「（　）傘は あなたのですか。」（suhbatdosh yonidagi buyum）",
-        "options": ["その", "それ", "あれ", "ここ"],
-        "correctAnswerIndex": 0,
-        "explanation": "Ot oldidan kelganda va suhbatdoshga yaqin bo'lganda 「その + Ot」 shakli tanlanadi."
+        "question": "【Mondai 2: Bunpo】Ikkalangizdan ham uzoqda turgan kamerani ko‘rsatib, uning kimga tegishli ekanini so‘rang.",
+        "options": ["このカメラは だれのですか。", "あのカメラは だれのですか。", "そのカメラは だれのですか。", "あれカメラは だれのですか。"],
+        "correctAnswerIndex": 1,
+        "explanation": "Ikkala suhbatdoshdan uzoq buyumda あの + ot ishlatiladi. あれ otdan oldin kelmaydi."
       },
       {
         "id": "ja-minna-l2-q7",
-        "question": "【Mondai 2: Bunpo】「あれは （　）の 鞄[かばん]ですか。」「佐藤さんのです。」",
-        "options": ["なん", "だれ", "どこ", "どれ"],
-        "correctAnswerIndex": 1,
-        "explanation": "Buyum kimga tegishli ekanini (egasini) so'rashda: 「だれの (kimning)」 qo'llaniladi."
+        "question": "【Mondai 2: Bunpo】Stolda bir nechta ruchka bor. Yamada o‘zinikini ko‘rsatib 「これです」 dedi. «Yamadaning ruchkasi qaysi biri?» degan savolni tanlang.",
+        "options": ["これは だれの ボールペンですか。", "これは 何ですか。", "山田さんの ボールペンは どれですか。", "これは 山田さんの ボールペンですか。"],
+        "correctAnswerIndex": 2,
+        "explanation": "どれ bir necha buyum orasidan «qaysi biri?» deb so‘raydi. これです — mana shu."
       },
       {
         "id": "ja-minna-l2-q8",
-        "question": "【Mondai 2: Bunpo】「これは 日本語[にほんご]（　）テープです。」",
-        "options": ["も", "は", "の", "と"],
-        "correctAnswerIndex": 2,
-        "explanation": "Lenta mavzusini/tarkibini ko'rsatish uchun 「日本語の テープ」 (yapon tili lentasi) bo'ladi."
+        "question": "【Mondai 2: Bunpo】Siz bitta lug‘atni ko‘rsatib, «Bu ingliz tili lug‘ati» demoqchisiz. Mos gapni tanlang.",
+        "options": ["これは 英語と 辞書です。", "これは 英語の 辞書です。", "これは 英語も 辞書です。", "これは 英語は 辞書です。"],
+        "correctAnswerIndex": 1,
+        "explanation": "英語の辞書 birikmasida の lug‘at qaysi tilga oidligini bildiradi."
       },
       {
         "id": "ja-minna-l2-q9",
@@ -918,10 +918,10 @@
       },
       {
         "id": "ja-minna-l3-q10",
-        "question": "【Mondai 2: Bunpo】「エレベーターは あちら（　）ございます。」",
-        "options": ["に", "で", "を", "は"],
-        "correctAnswerIndex": 1,
-        "explanation": "Do'kondagi o'ta muloyim bog'lama: 「～で ございます」."
+        "question": "【Mondai 2: Bunpo】Mijoz 「お手洗いは どちらですか」 deb so‘radi. Hojatxona suhbatdoshingiz yonida. Xodim sifatida muloyim javob bering.",
+        "options": ["ここで ございます。", "あちらで ございます。", "そちらに ございますか。", "そちらで ございます。"],
+        "correctAnswerIndex": 3,
+        "explanation": "そちら suhbatdosh yonidagi tomonni bildiradi. でございます bu yerda muloyim tasdiq shakli."
       },
       {
         "id": "ja-minna-l3-q11",
@@ -1243,17 +1243,17 @@
       },
       {
         "id": "ja-minna-l4-q8",
-        "question": "【Mondai 2: Bunpou】明日[あした]の 朝[あさ] 7時[しちじ]（　）起[お]きます。",
-        "options": ["を", "に", "で", "へ"],
-        "correctAnswerIndex": 1,
-        "explanation": "Aniq vaqtda harakat bajarilganda 「に」 zarrachasi qo'yiladi (7時に 起きます)."
+        "question": "【Mondai 2: Bunpou】Jadvalga ko‘ra muzey soat 17:30 da yopiladi. To‘g‘ri gapni tanlang.",
+        "options": ["美術館は 午後5時半に 終わります。", "美術館は 午前5時半に 終わります。", "美術館は 午後5時半からです。", "美術館は 午後5時に 終わります。"],
+        "correctAnswerIndex": 0,
+        "explanation": "17:30 — 午後5時半. Ish-harakatning aniq vaqtiga に qo‘yiladi."
       },
       {
         "id": "ja-minna-l4-q9",
-        "question": "【Mondai 2: Bunpou】わたしは きのう 働[はたら]き（　）。",
-        "options": ["ます", "ません", "ました", "ませんでした"],
-        "correctAnswerIndex": 2,
-        "explanation": "「きのう」 (kecha) o'tgan zamon bo'lgani uchun 「〜ました」 to'g'ri."
+        "question": "【Mondai 2: Bunpou】A: 「おととい 休みましたか。」 B: «Yo‘q, dam olmadim.» B ning javobini tanlang.",
+        "options": ["いいえ、休みません。", "いいえ、休みませんでした。", "はい、休みました。", "はい、休みます。"],
+        "correctAnswerIndex": 1,
+        "explanation": "おととい o‘tgan kunni bildiradi. O‘tgan zamon inkori 休みませんでした shaklida."
       },
       {
         "id": "ja-minna-l4-q10",
@@ -1299,15 +1299,10 @@
       },
       {
         "id": "ja-minna-l4-q16",
-        "question": "【Mondai 3: Sentence/Dialogue】A:「毎日[まいにち] 10時[じゅうじ]まで 勉強[べんきょう]します。」B:「（　）。」",
-        "options": [
-          "大変[たいへん]ですね",
-          "失礼[しつれい]ですが",
-          "どういたしまして",
-          "こちらこそ"
-        ],
-        "correctAnswerIndex": 0,
-        "explanation": "Birovning kechgacha dars qilishini eshitganda hamdardlik bildirish: 「大変ですね」 (Qiyin ekan-a!)."
+        "question": "【Mondai 3: Sentence/Dialogue】Hamkasbingiz 「きのうは 午前9時から 午後9時まで 働きました」 dedi. Unga hamdardlik bildiradigan javobni tanlang.",
+        "options": ["お名前は？", "初めまして。", "大変でしたね。", "どうぞ よろしく。"],
+        "correctAnswerIndex": 2,
+        "explanation": "大変でしたね — o‘tgan qiyin holatga hamdardlik bildirish iborasi."
       }
     ],
     "mondaiListening": [
@@ -1590,10 +1585,10 @@
       },
       {
         "id": "ja-minna-l5-q12",
-        "question": "【Mondai 2: Bunpou】（　）日本[にほん]へ 来[き]ましたか。… 3月[さんがつ]に 来[き]ました。",
-        "options": ["いつ", "どこ", "だれ", "なん"],
-        "correctAnswerIndex": 0,
-        "explanation": "Vaqtni so'rashda 「いつ」 (Qachon?) so'roq so'zi qo'llaniladi."
+        "question": "【Mondai 2: Bunpou】A: 「月曜日に 電車で 京都へ 行きます。」 B: 「（　）行きますか。」 A: 「月曜日です。」 Bo‘sh joyni to‘ldiring.",
+        "options": ["だれと", "どこへ", "いつ", "何で"],
+        "correctAnswerIndex": 2,
+        "explanation": "月曜日 kunni bildiradi, shuning uchun unga «qachon?» ma’nosidagi いつ mos."
       },
       {
         "id": "ja-minna-l5-q13",
@@ -1611,15 +1606,10 @@
       },
       {
         "id": "ja-minna-l5-q15",
-        "question": "【Mondai 3: Sentence/Dialogue】A:「いつ 国[くに]へ 帰[かえ]りますか。」B:「（　）。」",
-        "options": [
-          "来週[らいしゅう] 帰[かえ]ります",
-          "飛行機[ひこうき]で 帰ります",
-          "友達[ともだち]と 帰ります",
-          "一人[ひとり]で 帰ります"
-        ],
+        "question": "【Mondai 3: Sentence/Dialogue】Safar rejasida 来週・日曜日・大阪 deb yozilgan. 「いつ 大阪へ 行きますか」 savoliga aniq javobni tanlang.",
+        "options": ["来週の 日曜日に 行きます。", "大阪へ 行きます。", "先週の 日曜日に 行きました。", "一人で 行きます。"],
         "correctAnswerIndex": 0,
-        "explanation": "«いつ» (Qachon?) savoliga vaqt bildiruvchi so'z bilan javob beriladi: 「来週 帰ります」."
+        "explanation": "来週の 日曜日に — kelasi hafta yakshanba kuni. いつ savoliga vaqt bilan javob beriladi."
       },
       {
         "id": "ja-minna-l5-q16",
@@ -1806,17 +1796,17 @@
       },
       {
         "id": "ja-minna-l6-q4",
-        "question": "【Mondai 2: Bunpo】「図書館で 本（　）読みます。」",
-        "options": ["へ", "で", "に", "を"],
+        "question": "【Mondai 2: Bunpo】Do‘stingiz kecha suratga olish bilan band bo‘lgan. «Kecha suratga oldim» degan gapni tanlang.",
+        "options": ["きのう 写真が 撮りました。", "きのう 写真で 撮りました。", "きのう 写真を 撮ります。", "きのう 写真を 撮りました。"],
         "correctAnswerIndex": 3,
-        "explanation": "Kitobni o'qiyman: 「本を」."
+        "explanation": "写真を撮る birikmasida surat harakatning obyekti. きのう bilan o‘tgan zamon 撮りました ishlatiladi."
       },
       {
         "id": "ja-minna-l6-q5",
-        "question": "【Mondai 2: Bunpo】「どこ（　）その 靴を 買いましたか。」「デパートで 買いました。」",
-        "options": ["で", "を", "に", "へ"],
-        "correctAnswerIndex": 0,
-        "explanation": "Qayerda xarid qildingiz: 「どこで」."
+        "question": "【Mondai 2: Bunpo】A: 「昼ごはんは どこで 食べましたか。」 B: «Restoranda tushlik qildim.» Mos javobni tanlang.",
+        "options": ["レストランへ 行きました。", "レストランで 昼ごはんを 食べました。", "レストランで 昼ごはんを 食べます。", "レストランで 晩ごはんを 食べました。"],
+        "correctAnswerIndex": 1,
+        "explanation": "Harakat bajarilgan joy レストランで. 昼ごはん va 食べました tushlik va o‘tgan zamonni bildiradi."
       },
       {
         "id": "ja-minna-l6-q6",
@@ -1827,10 +1817,10 @@
       },
       {
         "id": "ja-minna-l6-q7",
-        "question": "【Mondai 2: Bunpo】「きのうの 晩 何を しましたか。」「何（　）しませんでした。」",
-        "options": ["で", "を", "も", "に"],
+        "question": "【Mondai 2: Bunpo】Nonushtada hech narsa ichmaganingizni ayting.",
+        "options": ["朝ごはんに 水を 飲みました。", "朝ごはんに 何を 飲みましたか。", "朝ごはんに 何も 飲みませんでした。", "朝ごはんに 何も 食べませんでした。"],
         "correctAnswerIndex": 2,
-        "explanation": "Hech narsa qilmadim: 「何もしませんでした」."
+        "explanation": "何も + inkor «hech narsa» ma’nosini beradi. 飲みませんでした — ichmadim."
       },
       {
         "id": "ja-minna-l6-q8",
@@ -2022,10 +2012,10 @@
       },
       {
         "id": "ja-minna-l7-q4",
-        "question": "【Mondai 2: Bunpo】「スプーン（　）カレーを 食べます。」",
-        "options": ["を", "で", "に", "へ"],
-        "correctAnswerIndex": 1,
-        "explanation": "Qoshiq bilan (vosita): 「スプーンで」."
+        "question": "【Mondai 2: Bunpo】Qog‘ozni qaychi bilan kesganingizni ayting.",
+        "options": ["紙を はさみで 切りました。", "はさみを 紙で 切りました。", "紙を はさみで 送りました。", "紙を はさみで 切ります。"],
+        "correctAnswerIndex": 0,
+        "explanation": "はさみで vositani, 紙を obyektni, 切りました o‘tgan harakatni bildiradi."
       },
       {
         "id": "ja-minna-l7-q5",
@@ -2472,10 +2462,10 @@
       },
       {
         "id": "ja-minna-l9-q4",
-        "question": "【Mondai 2: Bunpo】「マリアさんは ダンス（　）とても 上手です。」",
-        "options": ["を", "が", "に", "で"],
+        "question": "【Mondai 2: Bunpo】A: 「田中さんは 歌が 上手ですか。」 B: «Yo‘q, u qo‘shiq aytishga usta emas.» Mos javobni tanlang.",
+        "options": ["はい、歌が 上手です。", "いいえ、歌が 上手じゃ ありません。", "いいえ、料理が 上手じゃ ありません。", "はい、歌が 好きです。"],
         "correctAnswerIndex": 1,
-        "explanation": "Mahorat obyekti: 「ダンスが」."
+        "explanation": "歌が 上手じゃありません qo‘shiq aytish mahoratini inkor qiladi. 好き esa yoqtirishni bildiradi."
       },
       {
         "id": "ja-minna-l9-q5",
@@ -2709,10 +2699,10 @@
       },
       {
         "id": "ja-minna-l10-q7",
-        "question": "【Mondai 2: Bunpo】「パン（　）肉などを 買いました。」",
-        "options": ["も", "と", "や", "に"],
+        "question": "【Mondai 2: Bunpo】Qutida batareya, plyonka va boshqa narsalar ham bor. Ro‘yxat to‘liq emasligini qaysi gap bildiradi?",
+        "options": ["箱の中に 電池と フィルムが あります。", "箱の外に 電池や フィルムなどが あります。", "箱の中に 電池や フィルムなどが あります。", "箱の中に 電池や フィルムなどが います。"],
         "correctAnswerIndex": 2,
-        "explanation": "Sanash misollari: 「パンや 肉など」."
+        "explanation": "や〜など misollar ro‘yxati to‘liq emasligini bildiradi. Jonsiz narsalar uchun あります ishlatiladi."
       },
       {
         "id": "ja-minna-l10-q8",
@@ -3348,10 +3338,10 @@
       },
       {
         "id": "ja-minna-l13-q5",
-        "question": "【Mondai 2: Bunpo】「郵便局へ 切手を 買い（　）行きます。」",
-        "options": ["を", "で", "に", "へ"],
-        "correctAnswerIndex": 2,
-        "explanation": "Harakat maqsadi: 「買いに 行きます」."
+        "question": "【Mondai 2: Bunpo】Hovuzga suzish maqsadida borishingizni ayting.",
+        "options": ["プールへ 泳ぎに 行きます。", "プールへ 泳ぐに 行きます。", "プールへ 買い物に 行きます。", "プールへ 泳ぎに 来ます。"],
+        "correctAnswerIndex": 0,
+        "explanation": "Maqsadni ifodalash uchun 泳ぎます fe’lidan ます olib tashlanadi: 泳ぎに行きます."
       },
       {
         "id": "ja-minna-l13-q6",
@@ -3562,10 +3552,10 @@
       },
       {
         "id": "ja-minna-l14-q4",
-        "question": "【Mondai 2: Bunpo】「ボールペンで （　）ください。」",
-        "options": ["書かない", "書きます", "書く", "書いて"],
+        "question": "【Mondai 2: Bunpo】Suhbatdoshingizdan manzilni aytishini muloyim so‘rang.",
+        "options": ["住所を 教えます。", "住所を 教えないで ください。", "住所を 見せます。", "住所を 教えて ください。"],
         "correctAnswerIndex": 3,
-        "explanation": "Iltimos: 「書いて ください」."
+        "explanation": "教えます ning て-shakli 教えて. 教えてください — ayting, iltimos."
       },
       {
         "id": "ja-minna-l14-q5",
@@ -4003,17 +3993,17 @@
       },
       {
         "id": "ja-minna-l16-q6",
-        "question": "【Mondai 2: Bunpo】「東京駅で 新幹線（　）乗り換えます。」",
-        "options": ["を", "に", "で", "へ"],
+        "question": "【Mondai 2: Bunpo】Avval avtobus, keyin metro. Metroga o‘tishni bildirgan gapni tanlang.",
+        "options": ["地下鉄を 降ります。", "地下鉄に 乗り換えます。", "バスに 乗り換えます。", "地下鉄に 乗りません。"],
         "correctAnswerIndex": 1,
-        "explanation": "Qayta minish: 「新幹線に 乗り換えます」."
+        "explanation": "乗り換えます transportni almashtirishni bildiradi. Yangi transport 地下鉄に bilan ko‘rsatiladi."
       },
       {
         "id": "ja-minna-l16-q7",
-        "question": "【Mondai 2: Bunpo】「田中さんは 目（　）大きいです。」",
-        "options": ["に", "を", "が", "で"],
+        "question": "【Mondai 2: Bunpo】Suratdagi odamni «Sochi uzun, bo‘yi past» deb ta’riflang.",
+        "options": ["髪が 短くて、背が 低いです。", "髪が 長くて、背が 高いです。", "髪が 長くて、背が 低いです。", "髪が 長くて、背が 高くないですか。"],
         "correctAnswerIndex": 2,
-        "explanation": "Xususiyat: 「目が 大きい」."
+        "explanation": "髪が長い — sochi uzun, 背が低い — bo‘yi past. 長くて ikki ta’rifni bitta gapga bog‘laydi."
       },
       {
         "id": "ja-minna-l16-q8",
@@ -4226,10 +4216,10 @@
       },
       {
         "id": "ja-minna-l17-q7",
-        "question": "【Mondai 2: Bunpo】「本は 土曜日（　）返さなければ なりません。」",
-        "options": ["までに", "まで", "から", "に"],
+        "question": "【Mondai 2: Bunpo】O‘qituvchi 「レポートは 金曜日までに 出さなければ なりません」 dedi. Talab nimadan iborat?",
+        "options": ["Hisobotni juma kunidan kechiktirmay topshirish.", "Hisobotni juma kunidan boshlab topshirish.", "Hisobot ustida jumagacha ishlash, topshirish sanasi aytilmagan.", "Hisobotni topshirish ixtiyoriy."],
         "correctAnswerIndex": 0,
-        "explanation": "Shanbagacha qaytarish shart (dedlayn): 「までに」."
+        "explanation": "までに oxirgi muddatni, なければなりません majburiyatni bildiradi."
       },
       {
         "id": "ja-minna-l17-q8",
@@ -4409,10 +4399,10 @@
       },
       {
         "id": "ja-minna-l18-q5",
-        "question": "【Mondai 2: Bunpo】「わたしの 趣味は 古い コインを （　）ことです。」",
-        "options": ["集める（あつめる）", "集め", "集めます", "集めた"],
-        "correctAnswerIndex": 0,
-        "explanation": "Jishokei: 「集める ことです」."
+        "question": "【Mondai 2: Bunpo】Dam olish kunlari suratga olish bilan shug‘ullanasiz. 「趣味は 何ですか」 savoliga mos gapni tanlang.",
+        "options": ["写真を 撮ったことです。", "写真を 撮りますことです。", "写真を 撮りことです。", "写真を 撮ることです。"],
+        "correctAnswerIndex": 3,
+        "explanation": "Qiziqish yoki mashg‘ulotni aytishda lug‘at shakli 撮る + ことです ishlatiladi."
       },
       {
         "id": "ja-minna-l18-q6",
@@ -4616,10 +4606,10 @@
       },
       {
         "id": "ja-minna-l19-q5",
-        "question": "【Mondai 2: Bunpo】「日曜日は 部屋を 掃除（　）り、洗濯したり します。」",
-        "options": ["する", "して", "した", "し"],
-        "correctAnswerIndex": 2,
-        "explanation": "Tari konstruksiyasi: 「掃除したり」."
+        "question": "【Mondai 2: Bunpo】Dam olish kunlaridagi ikki mashg‘ulotni misol qilib keltiring: tog‘ga chiqish va golf o‘ynash.",
+        "options": ["山に 登ったことが あります。", "山に 登ったり、ゴルフを したり します。", "山に 登りたいです。", "山に 登ったり、ゴルフを しましたか。"],
+        "correctAnswerIndex": 1,
+        "explanation": "〜たり、〜たりします bir nechta odatiy ishni misol sifatida sanaydi."
       },
       {
         "id": "ja-minna-l19-q6",
@@ -5467,10 +5457,10 @@
       },
       {
         "id": "ja-minna-l23-q7",
-        "question": "【Mondai 2: Bunpo】「あの 信号を 右（　）曲がって ください。」",
-        "options": ["へ（に）", "を", "で", "から"],
-        "correctAnswerIndex": 0,
-        "explanation": "O'ng tomonga buriling: 「右へ 曲がって」."
+        "question": "【Mondai 2: Bunpo】Yo‘riqnomada 「二つ目の 角を 左へ 曲がってください」 yozilgan. Qaysi yo‘l-yo‘riq to‘g‘ri?",
+        "options": ["Birinchi burchakdan chapga buriling.", "Ikkinchi burchakdan o‘ngga buriling.", "Ikkinchi burchakdan chapga buriling.", "Ikkinchi burchakdan to‘g‘ri davom eting."],
+        "correctAnswerIndex": 2,
+        "explanation": "二つ目の角 ikkinchi burchakni, 左へ曲がる chapga burilishni bildiradi."
       },
       {
         "id": "ja-minna-l23-q8",
@@ -5670,24 +5660,24 @@
       },
       {
         "id": "ja-minna-l24-q5",
-        "question": "【Mondai 2: Bunpo】「わたしは 妹に 日本語を 教えて （　）。」",
-        "options": ["あげました", "くれました", "もらいました", "いただきました"],
+        "question": "【Mondai 2: Bunpo】Mehmon uchun o‘zingiz qahva tayyorlab berdingiz. Qaysi gap shuni anglatadi?",
+        "options": ["わたしは お客さんに コーヒーを いれて あげました。", "お客さんが わたしに コーヒーを いれて くれました。", "わたしは お客さんに コーヒーを いれて もらいました。", "わたしは お客さんに コーヒーを いれて あげませんでした。"],
         "correctAnswerIndex": 0,
-        "explanation": "Singlimga o'rgatib berdim: 「〜て あげました」."
+        "explanation": "わたしは … に 〜てあげました so‘zlovchi boshqa odam uchun ish qilganini bildiradi."
       },
       {
         "id": "ja-minna-l24-q6",
-        "question": "【Mondai 2: Bunpo】「山田さんに 大阪城を 案内して （　）。」",
-        "options": ["あげました", "もらいました", "くれました", "やりました"],
+        "question": "【Mondai 2: Bunpo】Sizga tanish bir kishi yangi so‘z ma’nosini tushuntirib berdi. Gapni わたしは bilan boshlang.",
+        "options": ["わたしは 友達に ことばの 意味を 説明して あげました。", "わたしは 友達に ことばの 意味を 説明して もらいました。", "わたしは 友達に ことばの 意味を 説明します。", "わたしは 友達に ことばの 意味を 説明しませんでした。"],
         "correctAnswerIndex": 1,
-        "explanation": "Yamadaga aylantirib berishini iltimos qilib oldim: 「〜て もらいました」."
+        "explanation": "わたしは 友達に 〜てもらいました do‘st so‘zlovchi uchun ish qilganini bildiradi."
       },
       {
         "id": "ja-minna-l24-q7",
-        "question": "【Mondai 2: Bunpo】「母が 誕生日に おいしい ケーキを 作って （　）。」",
-        "options": ["もらいました", "あげました", "くれました", "やりました"],
-        "correctAnswerIndex": 2,
-        "explanation": "Onam menga pishirib berdi: 「作って くれました」."
+        "question": "【Mondai 2: Bunpo】「友達が わたしを 駅まで 送って くれました。」 Kim kimga yordam berdi?",
+        "options": ["Men do‘stimni vokzalgacha kuzatdim.", "Do‘stim meni vokzalgacha kuzatishimni so‘radi.", "Men vokzalga yolg‘iz bordim.", "Do‘stim meni vokzalgacha kuzatib qo‘ydi."],
+        "correctAnswerIndex": 3,
+        "explanation": "友達が ishni bajargan odam. 〜てくれました uning so‘zlovchi uchun qilgan yordamini bildiradi."
       },
       {
         "id": "ja-minna-l24-q8",

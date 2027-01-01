@@ -24,7 +24,8 @@ function generateCode() {
   return code;
 }
 
-export function telegramApiPlugin() {
+/** @param {(request: Request) => Promise<Response>} [n5LessonAttempt] */
+export function telegramApiPlugin(n5LessonAttempt) {
   return {
     name: 'telegram-api',
     configureServer(server) {
@@ -81,11 +82,13 @@ export function telegramApiPlugin() {
           }
         }
 
-        // Run the production Speech handlers locally as well, including Azure TTS.
-        if (pathname === '/api/speech-token' || pathname === '/api/tts') {
+        // Run Web Request handlers in local development.
+        if (pathname === '/api/speech-token' || pathname === '/api/tts' || (n5LessonAttempt && pathname === '/api/v1/n5-lesson-attempt')) {
           const handler = pathname === '/api/tts'
             ? (await import('../api/tts.js')).default
-            : (await import('../api/speech-token.js')).default;
+            : pathname === '/api/speech-token'
+              ? (await import('../api/speech-token.js')).default
+              : n5LessonAttempt;
           const chunks = [];
           for await (const chunk of req) chunks.push(chunk);
           const headers = new Headers();
