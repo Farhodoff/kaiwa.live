@@ -1,0 +1,677 @@
+{
+  "1": {
+    "written": {
+      "id": "ja-minna-l1-retry-written-1",
+      "question": "「学生じゃありません。会社員です。」 gapiga mos javobni tanlang.",
+      "options": [
+        "U kompaniya xodimi.",
+        "U talaba.",
+        "U shifokor.",
+        "U o‘qituvchi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "会社員です kompaniya xodimi ekanini bildiradi."
+    },
+    "listening": {
+      "id": "ja-minna-l1-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchining kasbi nima?",
+      "audioScript": "わたしは医者です。",
+      "options": [
+        "Shifokor",
+        "O‘qituvchi",
+        "Talaba",
+        "Muhandis"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "医者 — shifokor."
+    }
+  },
+  "2": {
+    "written": {
+      "id": "ja-minna-l2-retry-written-1",
+      "question": "「それは英語の辞書です。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Ingliz tili lug‘ati.",
+        "Yapon tili lug‘ati.",
+        "Inglizcha gazeta.",
+        "Yaponcha jurnal."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "英語の辞書 — ingliz tili lug‘ati."
+    },
+    "listening": {
+      "id": "ja-minna-l2-retry-listening-1",
+      "question": "Audioni tinglang. Uzoqdagi buyum nima?",
+      "audioScript": "あれはカメラです。",
+      "options": [
+        "Kamera",
+        "Soat",
+        "Ruchka",
+        "Daftar"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "カメラ — kamera."
+    }
+  },
+  "3": {
+    "written": {
+      "id": "ja-minna-l3-retry-written-1",
+      "question": "「食堂は三階です。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Uchinchi qavatda.",
+        "Ikkinchi qavatda.",
+        "Birinchi qavatda.",
+        "To‘rtinchi qavatda."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "三階 — uchinchi qavat."
+    },
+    "listening": {
+      "id": "ja-minna-l3-retry-listening-1",
+      "question": "Audioni tinglang. Kutubxona nechanchi qavatda?",
+      "audioScript": "図書館は二階です。",
+      "options": [
+        "Ikkinchi qavat",
+        "Uchinchi qavat",
+        "Birinchi qavat",
+        "To‘rtinchi qavat"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "二階 — ikkinchi qavat."
+    }
+  },
+  "4": {
+    "written": {
+      "id": "ja-minna-l4-retry-written-1",
+      "question": "「銀行は午前九時から午後三時までです。」 Bank qachon ochiladi?",
+      "options": [
+        "Ertalab soat to‘qqizda.",
+        "Ertalab soat sakkizda.",
+        "Tushdan keyin soat uchda.",
+        "Tushdan keyin soat to‘qqizda."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "午前九時から — ertalab soat to‘qqizdan boshlab."
+    },
+    "listening": {
+      "id": "ja-minna-l4-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "毎朝、六時半に起きます。",
+      "options": [
+        "06:30 da turadi.",
+        "06:00 da turadi.",
+        "07:30 da turadi.",
+        "Soat oltida uxlaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "六時半 — soat olti yarim."
+    }
+  },
+  "5": {
+    "written": {
+      "id": "ja-minna-l5-retry-written-1",
+      "question": "「日曜日に家族と電車で行きます。」 So‘zlovchi kim bilan boradi?",
+      "options": [
+        "Oilasi bilan.",
+        "Do‘sti bilan.",
+        "Yolg‘iz.",
+        "O‘qituvchisi bilan."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "家族と — oilasi bilan."
+    },
+    "listening": {
+      "id": "ja-minna-l5-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi qaysi transportda qaytadi?",
+      "audioScript": "来週、飛行機で国へ帰ります。",
+      "options": [
+        "Samolyotda",
+        "Poyezdda",
+        "Avtobusda",
+        "Kemada"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "飛行機で — samolyotda."
+    }
+  },
+  "6": {
+    "written": {
+      "id": "ja-minna-l6-retry-written-1",
+      "question": "「きのう、庭で写真を撮りました。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Bog‘da suratga oldi.",
+        "Uyda suratga oldi.",
+        "Bog‘da gazeta o‘qidi.",
+        "Do‘konda suratga oldi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "庭で写真を撮りました — bog‘da suratga oldim."
+    },
+    "listening": {
+      "id": "ja-minna-l6-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi nonushtada nima qiladi?",
+      "audioScript": "朝ごはんにパンを食べます。",
+      "options": [
+        "Non yeydi.",
+        "Baliq yeydi.",
+        "Go‘sht yeydi.",
+        "Sut ichadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "パンを食べます — non yeyman."
+    }
+  },
+  "7": {
+    "written": {
+      "id": "ja-minna-l7-retry-written-1",
+      "question": "「母に花をあげました。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Onasiga gul berdi.",
+        "Onasidan gul oldi.",
+        "Otasiga gul berdi.",
+        "Onasiga xat yubordi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "母に花をあげました — onamga gul berdim."
+    },
+    "listening": {
+      "id": "ja-minna-l7-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi qog‘ozni nima bilan kesadi?",
+      "audioScript": "はさみで紙を切ります。",
+      "options": [
+        "Qaychi bilan",
+        "Pichoq bilan",
+        "Ruchka bilan",
+        "Qo‘l bilan"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "はさみで — qaychi bilan."
+    }
+  },
+  "8": {
+    "written": {
+      "id": "ja-minna-l8-retry-written-1",
+      "question": "「この町は静かです。そして、きれいです。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Tinch va chiroyli.",
+        "Gavjum va chiroyli.",
+        "Tinch va eski.",
+        "Katta va gavjum."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "静か va きれい shaharni tinch va chiroyli deb ta’riflaydi."
+    },
+    "listening": {
+      "id": "ja-minna-l8-retry-listening-1",
+      "question": "Audioni tinglang. Sumka qanday?",
+      "audioScript": "このかばんは新しいです。",
+      "options": [
+        "Sumka yangi.",
+        "Sumka eski.",
+        "Sumka qimmat.",
+        "Sumka arzon."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "新しい — yangi."
+    }
+  },
+  "9": {
+    "written": {
+      "id": "ja-minna-l9-retry-written-1",
+      "question": "「時間がありませんから、コンサートへ行きません。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Vaqti yo‘q.",
+        "Puli yo‘q.",
+        "Konsertni yoqtirmaydi.",
+        "Chiptasi bor."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "時間がありませんから — vaqti yo‘qligi sababli."
+    },
+    "listening": {
+      "id": "ja-minna-l9-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "わたしはジャズが好きです。",
+      "options": [
+        "Jazzni yoqtiradi.",
+        "Klassik musiqani yoqtiradi.",
+        "Sportni yoqtiradi.",
+        "Jazzni yoqtirmaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "ジャズが好きです — jazzni yoqtiraman."
+    }
+  },
+  "10": {
+    "written": {
+      "id": "ja-minna-l10-retry-written-1",
+      "question": "「猫はベッドの下にいます。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Karavot ostida.",
+        "Karavot ustida.",
+        "Karavot yonida.",
+        "Xona tashqarisida."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "ベッドの下 — karavot osti."
+    },
+    "listening": {
+      "id": "ja-minna-l10-retry-listening-1",
+      "question": "Audioni tinglang. Kalit qayerda?",
+      "audioScript": "鍵はテーブルの上にあります。",
+      "options": [
+        "Stol ustida.",
+        "Stol ostida.",
+        "Stol yonida.",
+        "Quti ichida."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "テーブルの上 — stol usti."
+    }
+  },
+  "11": {
+    "written": {
+      "id": "ja-minna-l11-retry-written-1",
+      "question": "「りんごを三つと、みかんを二つ買いました。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Uchta olma va ikkita mandarin.",
+        "Ikkita olma va uchta mandarin.",
+        "Uchta olma va uchta mandarin.",
+        "Faqat ikkita mandarin."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "三つ uchta, 二つ ikkita."
+    },
+    "listening": {
+      "id": "ja-minna-l11-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi qancha va nima sotib oldi?",
+      "audioScript": "切手を五枚買いました。",
+      "options": [
+        "Beshta marka",
+        "Uchta marka",
+        "Beshta kitob",
+        "Ikkita marka"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "五枚 — beshta yassi buyum."
+    }
+  },
+  "12": {
+    "written": {
+      "id": "ja-minna-l12-retry-written-1",
+      "question": "「きのうより今日のほうが暑いです。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Bugun kechagidan issiqroq.",
+        "Kecha bugungidan issiqroq.",
+        "Bugun kechagidan sovuqroq.",
+        "Bugun ham, kecha ham birdek issiq."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "今日のほうが暑い — bugun issiqroq."
+    },
+    "listening": {
+      "id": "ja-minna-l12-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "バスより電車のほうが速いです。",
+      "options": [
+        "Poyezd tezroq.",
+        "Avtobus tezroq.",
+        "Ikkalasi bir xil tezlikda.",
+        "Poyezd sekinroq."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "電車のほうが速い — poyezd tezroq."
+    }
+  },
+  "13": {
+    "written": {
+      "id": "ja-minna-l13-retry-written-1",
+      "question": "「友達を迎えに駅へ行きます。」 So‘zlovchi vokzalga nima maqsadda boradi?",
+      "options": [
+        "Do‘stini kutib olish uchun.",
+        "Xat jo‘natish uchun.",
+        "Sayr qilish uchun.",
+        "Ovqatlanish uchun."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "迎えに行きます — kutib olishga boraman."
+    },
+    "listening": {
+      "id": "ja-minna-l13-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi nima istaydi?",
+      "audioScript": "新しい靴が欲しいです。",
+      "options": [
+        "Yangi oyoq kiyim",
+        "Yangi sumka",
+        "Yangi mashina",
+        "Yangi kitob"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "靴が欲しい — oyoq kiyim istayman."
+    }
+  },
+  "14": {
+    "written": {
+      "id": "ja-minna-l14-retry-written-1",
+      "question": "「エアコンを消してください。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Konditsionerni o‘chirishni.",
+        "Konditsionerni yoqishni.",
+        "Eshikni ochishni.",
+        "Eshikni yopishni."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "消してください — o‘chiring, iltimos."
+    },
+    "listening": {
+      "id": "ja-minna-l14-retry-listening-1",
+      "question": "Audioni tinglang. So‘zlovchi nimani so‘rayapti?",
+      "audioScript": "窓を開けてください。",
+      "options": [
+        "Derazani ochish",
+        "Derazani yopish",
+        "Chiroqni yoqish",
+        "Chiroqni o‘chirish"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "窓を開けてください — derazani oching, iltimos."
+    }
+  },
+  "15": {
+    "written": {
+      "id": "ja-minna-l15-retry-written-1",
+      "question": "「ここで写真を撮ってはいけません。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Bu yerda suratga olish taqiqlangan.",
+        "Bu yerda suratga olish mumkin.",
+        "Suratni ko‘rsatish shart.",
+        "Bu yerda kutish taqiqlangan."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てはいけません taqiqni bildiradi."
+    },
+    "listening": {
+      "id": "ja-minna-l15-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "ここでたばこを吸ってもいいです。",
+      "options": [
+        "Bu yerda chekishga ruxsat bor.",
+        "Bu yerda chekish taqiqlangan.",
+        "Bu yerda ovqatlanishga ruxsat bor.",
+        "Bu yerda kutish shart."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てもいいです ruxsatni bildiradi."
+    }
+  },
+  "16": {
+    "written": {
+      "id": "ja-minna-l16-retry-written-1",
+      "question": "「バスを降りてから、地下鉄に乗ります。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Avtobusdan tushib, metroga chiqadi.",
+        "Metrodan tushib, avtobusga chiqadi.",
+        "Avtobusdan tushib, uyiga boradi.",
+        "Avval metroga, keyin avtobusga chiqadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てから birinchi harakatdan keyin ikkinchisi bajarilishini ko‘rsatadi."
+    },
+    "listening": {
+      "id": "ja-minna-l16-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "シャワーを浴びてから寝ます。",
+      "options": [
+        "Dush qabul qilib, keyin uxlaydi.",
+        "Uyg‘onib, keyin dush qabul qiladi.",
+        "Dush qabul qilib, keyin ishlaydi.",
+        "Dush qabul qilmaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てから shundan keyin degani."
+    }
+  },
+  "17": {
+    "written": {
+      "id": "ja-minna-l17-retry-written-1",
+      "question": "「今日は薬を飲まなくてもいいです。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Bugun dori ichmasa ham bo‘ladi.",
+        "Bugun dori ichishi shart.",
+        "Bugun dori ichish taqiqlangan.",
+        "Bugun dorini olib kelish shart."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜なくてもいいです — qilmasa ham bo‘ladi."
+    },
+    "listening": {
+      "id": "ja-minna-l17-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "明日までにお金を払わなければなりません。",
+      "options": [
+        "Ertagacha pul to‘lashi kerak.",
+        "Ertadan boshlab pul to‘lashi kerak.",
+        "Ertagacha pul to‘lamasa ham bo‘ladi.",
+        "Bugun pul olishi kerak."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "明日までに — ertagacha, 払う — to‘lamoq."
+    }
+  },
+  "18": {
+    "written": {
+      "id": "ja-minna-l18-retry-written-1",
+      "question": "「寝る前に、本を読みます。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Uyqudan oldin kitob o‘qiydi.",
+        "Uyqudan keyin kitob o‘qiydi.",
+        "Kitob o‘qishdan oldin uxlaydi.",
+        "Uyqudan oldin xat yozadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "寝る前に — uxlashdan oldin."
+    },
+    "listening": {
+      "id": "ja-minna-l18-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "妹はピアノを弾くことができます。",
+      "options": [
+        "Pianino chala oladi.",
+        "Pianino chala olmaydi.",
+        "Futbol o‘ynay oladi.",
+        "Suzishni biladi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "弾くことができます — chala oladi."
+    }
+  },
+  "19": {
+    "written": {
+      "id": "ja-minna-l19-retry-written-1",
+      "question": "「富士山に一度登ったことがあります。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Fudzi tog‘iga bir marta chiqqan.",
+        "Fudzi tog‘iga umuman chiqmagan.",
+        "Fudzi tog‘iga ikki marta chiqqan.",
+        "Ertaga Fudzi tog‘iga chiqadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "一度〜たことがあります — bu ishni bir marta qilgan."
+    },
+    "listening": {
+      "id": "ja-minna-l19-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "北海道へ行ったことがありません。",
+      "options": [
+        "Hokkaydoga hech bormagan.",
+        "Hokkaydoga bir marta borgan.",
+        "Ertaga Hokkaydoga boradi.",
+        "Hokkaydoga tez-tez boradi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜たことがありません tajriba yo‘qligini bildiradi."
+    }
+  },
+  "20": {
+    "written": {
+      "id": "ja-minna-l20-retry-written-1",
+      "question": "「今日は行かない。明日行く。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Bugun bormaydi, ertaga boradi.",
+        "Bugun boradi, ertaga bormaydi.",
+        "Ikkala kuni ham boradi.",
+        "Ikkala kuni ham bormaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "行かない — bormaydi, 行く — boradi."
+    },
+    "listening": {
+      "id": "ja-minna-l20-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "きのうはテレビを見なかった。",
+      "options": [
+        "Kecha televizor ko‘rmadi.",
+        "Kecha televizor ko‘rdi.",
+        "Bugun televizor ko‘rmaydi.",
+        "Hozir televizor ko‘rmoqda."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "見なかった oddiy uslubdagi o‘tgan zamon inkori."
+    }
+  },
+  "21": {
+    "written": {
+      "id": "ja-minna-l21-retry-written-1",
+      "question": "「明日は忙しいと思います。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Ertaga band bo‘laman deb o‘ylaydi.",
+        "Ertaga dam olaman deb o‘ylaydi.",
+        "Bugun band ekanini aytadi.",
+        "Kecha band bo‘lganini aytadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "明日は忙しいと思います — ertaga band bo‘laman deb o‘ylayman."
+    },
+    "listening": {
+      "id": "ja-minna-l21-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "日本語の勉強はおもしろいと思います。",
+      "options": [
+        "Yapon tilini o‘rganish qiziq deb o‘ylaydi.",
+        "Yapon tilini o‘rganish zerikarli deb o‘ylaydi.",
+        "Yapon tilini o‘rganmaydi.",
+        "Yapon tilini o‘rganish juda oson deb o‘ylaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "おもしろいと思います — qiziq deb o‘ylayman."
+    }
+  },
+  "22": {
+    "written": {
+      "id": "ja-minna-l22-retry-written-1",
+      "question": "「これは母が作ったかばんです。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Sumkani onasi yasagan.",
+        "Sumkani otasi yasagan.",
+        "Sumkani onasi sotib olgan.",
+        "Sumkani o‘zi sotib olgan."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "母が作った iborasi かばんni aniqlab kelgan."
+    },
+    "listening": {
+      "id": "ja-minna-l22-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "これはきのう買った本です。",
+      "options": [
+        "Kecha sotib olingan kitob.",
+        "Bugun sotib olingan kitob.",
+        "Kecha o‘qilgan gazeta.",
+        "Ertaga sotib olinadigan kitob."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "きのう買った 本 — kecha sotib olgan kitob."
+    }
+  },
+  "23": {
+    "written": {
+      "id": "ja-minna-l23-retry-written-1",
+      "question": "「このボタンを押すと、お釣りが出ます。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Tugma bosilsa, qaytim chiqadi.",
+        "Tugma bosilsa, eshik yopiladi.",
+        "Tugma bosilsa, soat ishlaydi.",
+        "Tugma bosilsa, ovoz chiqmaydi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "押すと、お釣りが出ます — bossangiz, qaytim chiqadi."
+    },
+    "listening": {
+      "id": "ja-minna-l23-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "家を出るとき、電気を消します。",
+      "options": [
+        "Uydan chiqayotganda chiroqni o‘chiradi.",
+        "Uyga kirganda chiroqni yoqadi.",
+        "Uydan chiqayotganda chiroqni yoqadi.",
+        "Uyga kirganda derazani ochadi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "出るとき — chiqayotganda, 電気を消す — chiroqni o‘chirmoq."
+    }
+  },
+  "24": {
+    "written": {
+      "id": "ja-minna-l24-retry-written-1",
+      "question": "「妹がコーヒーをいれてくれました。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Singlisi unga qahva tayyorladi.",
+        "U singlisiga qahva tayyorladi.",
+        "Singlisi choy tayyorladi.",
+        "U singlisiga qahva sotib oldi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てくれました so‘zlovchi uchun qilingan ishni bildiradi."
+    },
+    "listening": {
+      "id": "ja-minna-l24-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "友達に町を案内してもらいました。",
+      "options": [
+        "Do‘sti unga shaharni ko‘rsatdi.",
+        "U do‘stiga shaharni ko‘rsatdi.",
+        "U shaharni yolg‘iz tomosha qildi.",
+        "Do‘sti undan yo‘l so‘radi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜てもらいました boshqa odam qilgan yordamni bildiradi."
+    }
+  },
+  "25": {
+    "written": {
+      "id": "ja-minna-l25-retry-written-1",
+      "question": "「雨が降っても、行きます。」 gapiga mos javobni tanlang.",
+      "options": [
+        "Yomg‘ir yog‘sa ham boradi.",
+        "Yomg‘ir yog‘sa bormaydi.",
+        "Faqat yomg‘ir yog‘sa boradi.",
+        "Yomg‘ir to‘xtagandan keyin boradi."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜ても «bo‘lsa ham» ma’nosini bildiradi."
+    },
+    "listening": {
+      "id": "ja-minna-l25-retry-listening-1",
+      "question": "Audioni tinglang va unga mos javobni tanlang.",
+      "audioScript": "時間があったら、映画を見ます。",
+      "options": [
+        "Vaqti bo‘lsa, film ko‘radi.",
+        "Vaqti bo‘lmasa, film ko‘radi.",
+        "Vaqti bo‘lsa, kitob o‘qiydi.",
+        "Kecha film ko‘rgan."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "〜たら shartni bildiradi: vaqt bo‘lsa."
+    }
+  }
+}
