@@ -498,10 +498,13 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
                         <FuriganaText text={q.explanation} mode={furiganaMode} />
                       </div>
                     )}
-                    {q.audioScript && (
+                    {(q.audioTranscript || q.audioScript) && (
                       <p>
                         <span className="font-semibold">{t('lessons.test.scriptLabel')} </span>
-                        <FuriganaText text={q.audioScript} mode={furiganaMode} />
+                        <FuriganaText
+                          text={q.audioTranscript || q.audioScript || ''}
+                          mode={furiganaMode}
+                        />
                       </p>
                     )}
                     {q.audioUrl && (

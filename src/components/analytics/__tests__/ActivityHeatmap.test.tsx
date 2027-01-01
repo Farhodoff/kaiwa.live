@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import ActivityHeatmap from '../ActivityHeatmap';
 import { ActivityLoggingService } from '../../../services/ActivityLoggingService';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,7 +7,13 @@ import { MemoryRouter } from 'react-router-dom';
 describe('ActivityHeatmap Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
     vi.spyOn(ActivityLoggingService, 'getActivities').mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders heatmap container, title and 2026 calendar legend', async () => {
