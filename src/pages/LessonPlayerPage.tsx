@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { LearningOrchestrator } from '../services/LearningOrchestrator';
 import { useStudyData } from '../context/StudyPlannerContext';
 import { LessonService } from '../services/LessonService';
+import { resolveCanonicalCurriculumId } from '../data/curriculum/curriculumLessons';
 import { LearningSignalService } from '../services/LearningSignalService';
 import { Lesson, LessonStep, UserLessonProgress } from '../types/lesson';
 import { IncorrectAnswerSignal } from '../types/learningSignals';
@@ -229,7 +230,7 @@ const LessonPlayerContent: React.FC = () => {
     };
 
     const syncLesson = LessonService.getLessonById(lessonId);
-    if (syncLesson && syncLesson.steps && syncLesson.steps.length > 0) {
+    if (!resolveCanonicalCurriculumId(lessonId) && syncLesson?.steps.length) {
       setupLesson(syncLesson);
     } else {
       setLoading(true);
@@ -634,7 +635,8 @@ const LessonPlayerContent: React.FC = () => {
               <TestStepView
                 key={`${currentStep.id}:${user?.id || 'guest'}`}
                 n5StepId={
-                  lesson?.level === 'N5' && /^ja-minna-l(?:[1-9]|1\d|2[0-5])-s[34]$/.test(currentStep.id)
+                  lesson?.level === 'N5' &&
+                  /^ja-minna-l(?:[1-9]|1\d|2[0-5])-s[34]$/.test(currentStep.id)
                     ? currentStep.id
                     : undefined
                 }

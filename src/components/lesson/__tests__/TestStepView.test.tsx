@@ -86,7 +86,8 @@ describe('TestStepView', () => {
 
   it('loads a new N5 question on retry and scores shuffled options correctly', async () => {
     const question = mockQuestions[0];
-    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ questionIds: [question.id] }))
       .mockResolvedValueOnce(Response.json({ questionIds: ['ja-minna-l1-retry-listening-1'] }));
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -94,33 +95,41 @@ describe('TestStepView', () => {
     const storageKey = 'kaiwa:n5-attempts:rotation-test:ja-minna-l1-s4';
     localStorage.removeItem(storageKey);
     try {
-      render(<TestStepView
-        instructions="Tinglang"
-        questions={[question]}
-        n5StepId="ja-minna-l1-s4"
-        attemptUserId="rotation-test"
-        passingScorePercentage={70}
-        onCompleteTest={onCompleteTest}
-      />);
+      render(
+        <TestStepView
+          instructions="Tinglang"
+          questions={[question]}
+          n5StepId="ja-minna-l1-s4"
+          attemptUserId="rotation-test"
+          passingScorePercentage={70}
+          onCompleteTest={onCompleteTest}
+        />,
+      );
       const wrong = await screen.findByRole('button', { name: /机/ });
       fireEvent.click(wrong);
       fireEvent.click(screen.getByRole('button', { name: /Testni Yakunlash/i }));
-      expect(onCompleteTest).toHaveBeenLastCalledWith(expect.objectContaining({ score: 0, total: 1 }));
+      expect(onCompleteTest).toHaveBeenLastCalledWith(
+        expect.objectContaining({ score: 0, total: 1 }),
+      );
 
       random.mockReturnValue(0.99);
       fireEvent.click(screen.getByRole('button', { name: /Qayta/i }));
       fireEvent.click(await screen.findByRole('button', { name: /Shifokor/i }));
       fireEvent.click(screen.getByRole('button', { name: /Testni Yakunlash/i }));
-      expect(onCompleteTest).toHaveBeenLastCalledWith(expect.objectContaining({ score: 1, total: 1 }));
-      expect(JSON.parse(localStorage.getItem(storageKey)!).map((record: { score: number }) => record.score))
-        .toEqual([0, 1]);
+      expect(onCompleteTest).toHaveBeenLastCalledWith(
+        expect.objectContaining({ score: 1, total: 1 }),
+      );
+      expect(
+        JSON.parse(localStorage.getItem(storageKey)!).map(
+          (record: { score: number }) => record.score,
+        ),
+      ).toEqual([0, 1]);
     } finally {
       random.mockRestore();
       fetchMock.mockRestore();
       localStorage.removeItem(storageKey);
     }
   });
-
   it('provides furigana mode toggles (ON, Hover, OFF)', () => {
     render(<TestStepView instructions="Testni yeching" questions={mockQuestions} />);
 
