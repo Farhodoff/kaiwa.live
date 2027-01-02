@@ -1,3 +1,7 @@
+import {
+  CanonicalLessonService,
+  type PublishedLessonMetadata,
+} from '../../services/CanonicalLessonService';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
@@ -126,10 +130,42 @@ export const MinnaLessonsExplorer: React.FC<MinnaLessonsExplorerProps> = ({
     void loadCustomLessons();
   }, [loadCustomLessons]);
 
+  const [publishedMetadata, setPublishedMetadata] = useState<{
+    level: JlptLevel;
+    rows: PublishedLessonMetadata[];
+  }>();
+
+  useEffect(() => {
+    let active = true;
+    const lessonIds = getLessonsForJlptLevel(activeLevel).map((lesson) => lesson.id);
+    void CanonicalLessonService.listPublishedMetadata(lessonIds)
+      .then((rows) => {
+        if (active) setPublishedMetadata({ level: activeLevel, rows });
+      })
+      .catch(() => {
+        // Retain the loaded catalog when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeLevel]);
+
   const currentLessons: Lesson[] = useMemo(() => {
-    const merged = [...getLessonsForJlptLevel(activeLevel), ...customLessons];
+    const overrides = new Map(
+      (publishedMetadata?.level === activeLevel ? publishedMetadata.rows : []).map((row) => [
+        row.lesson_id,
+        row,
+      ]),
+    );
+    const canonical = getLessonsForJlptLevel(activeLevel).map((lesson) => {
+      const override = overrides.get(lesson.id);
+      return override
+        ? { ...lesson, title: override.title, description: override.description }
+        : lesson;
+    });
+    const merged = [...canonical, ...customLessons];
     return Array.from(new Map(merged.map((lesson) => [lesson.id, lesson])).values());
-  }, [activeLevel, customLessons]);
+  }, [activeLevel, customLessons, publishedMetadata]);
 
   const currentUnitTabs = UNIT_TABS_BY_LEVEL[activeLevel];
 

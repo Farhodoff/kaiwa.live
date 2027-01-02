@@ -159,6 +159,12 @@ function getCanonicalLessonId(id: string): string | undefined {
   return undefined;
 }
 
+const bundledLessonIds = new Set(metadata.canonicalLessons.map((lesson) => lesson.id));
+
+export function resolveCanonicalCurriculumId(id: string): string | undefined {
+  return bundledLessonIds.has(id) ? id : getCanonicalLessonId(id);
+}
+
 export function getCurriculumLessonById(id: string): Lesson | undefined {
   const lesson = CURRICULUM_LESSONS_BY_ID.get(id);
   if (lesson) return attachLessonKanji([lesson])[0];

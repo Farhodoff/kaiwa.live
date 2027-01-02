@@ -143,4 +143,6 @@
     - Foydalanuvchi tomonida faqat tasdiqlangan eng so'nggi versiyani ko'rsatish.
     - Kanonik dars ID, ketma-ketlik va prerequisite bog'lanishlarini saqlab qolish.
   - **Qabul mezoni:** Admin bir kanonik darsdagi xatoni tuzatadi, preview qiladi, nashr etadi; foydalanuvchi yangilangan darsni ko'radi va zarur bo'lsa admin avvalgi versiyani qaytara oladi.
-  - **Holat:** Rejalashtirilgan. Hozir bajarilmaydi; darslar kontent auditi vaqtida boshlanadi.
+  - **Holat:** Admin muharriri, nashr qilingan versiyani o‘quvchiga yuklash, versiya tarixi va qaytarish amalga oshirildi. Staging bazasida migratsiya va to‘liq qabul sinovi kutilmoqda.
+  - **Staging tekshiruvi:** Migratsiyani qo‘llagach, **Admin → Kontent → Darslar** bo‘limida N5–N1 dan dars tanlang. Qoralamani saqlab, mobil va desktopda ko‘ring. Alohida o‘quvchi sessiyasida qoralama va review ko‘rinmasligini, nashrdan keyin darsni qayta ochganda tahrir ko‘rinishini, so‘ng asl yoki oldingi versiyaga qaytishini tekshiring.
+  - **Baza sinovi:** Bo‘sh PostgreSQL bazasida `psql -f supabase/tests/canonical_lesson_versions.sql` orqali rollar va versiya o‘tishlarini tekshiring.

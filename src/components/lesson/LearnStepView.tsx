@@ -33,6 +33,7 @@ interface LearnStepViewProps {
   language: SupportedLanguage;
   lesson?: Lesson;
   userId?: string;
+  preview?: boolean;
 }
 
 export const LearnStepView: React.FC<LearnStepViewProps> = ({
@@ -40,6 +41,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
   language,
   lesson,
   userId = 'guest',
+  preview = false,
 }) => {
   const t = useSafeT();
   const [activeTab, setActiveTab] = useState<'all' | 'vocab' | 'grammar' | 'kanji' | 'dialogue'>(
@@ -56,7 +58,7 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
   const [shadowingTarget, setShadowingTarget] = useState<ShadowingTarget | null>(null);
 
   useEffect(() => {
-    if (!lesson || lessonKanji.length === 0) {
+    if (preview || !lesson || lessonKanji.length === 0) {
       setKanjiProgress([]);
       return;
     }
@@ -64,13 +66,13 @@ export const LearnStepView: React.FC<LearnStepViewProps> = ({
     void LessonKanjiService.syncProgressFromDatabase(userId, lesson.id).then((remoteProgress) => {
       if (remoteProgress.length > 0) setKanjiProgress(remoteProgress);
     });
-  }, [lesson, lessonKanji, userId]);
+  }, [lesson, lessonKanji, userId, preview]);
 
   const getKanjiProgress = (kanji: string) =>
     kanjiProgress.find((progress) => progress.kanji === kanji);
 
   const handleKanjiReview = (kanji: string, result: 'correct' | 'incorrect') => {
-    if (!lesson) return;
+    if (preview || !lesson) return;
     const progress = LessonKanjiService.recordReview(userId, lesson.id, kanji, result);
     setKanjiProgress((current) => [...current.filter((item) => item.kanji !== kanji), progress]);
     void LessonKanjiService.syncProgress(userId, progress);

@@ -4,7 +4,14 @@ import {
   getCurriculumLessonById,
   getCurriculumLessonsByLanguage,
   loadCurriculumLessonById,
+  resolveCanonicalCurriculumId,
 } from '../data/curriculum/curriculumLessons';
+import {
+  CanonicalLessonService,
+  withCanonicalLessonContent,
+  type CanonicalLessonContent,
+} from './CanonicalLessonService';
+import { quarantineInvalidExercises } from '../data/curriculum/contentQuality';
 import { supabase } from '../lib/supabase';
 import { toDeterministicUUID } from '../utils/uuid';
 import { safeLocalStorage } from '../utils/storage/safeLocalStorage';
@@ -20,6 +27,33 @@ import {
 } from '../utils/lessonProgression';
 
 const PROGRESS_STORAGE_PREFIX = 'study_planner_lesson_progress_';
+const publishedCanonicalContent = new Map<string, CanonicalLessonContent>();
+const canonicalRequests = new Map<string, Promise<void>>();
+
+function refreshCanonicalContent(id: string): Promise<void> {
+  const pending = canonicalRequests.get(id);
+  if (pending) return pending;
+
+  const request = CanonicalLessonService.readPublished(id)
+    .then((content) => {
+      if (content) publishedCanonicalContent.set(id, content);
+      else publishedCanonicalContent.delete(id);
+    })
+    .catch(() => {
+      // Offline sessions can use the last successful response or bundled lesson.
+    })
+    .finally(() => canonicalRequests.delete(id));
+  canonicalRequests.set(id, request);
+  return request;
+}
+
+function applyPublishedLesson(lesson: Lesson): Lesson {
+  const canonicalId = resolveCanonicalCurriculumId(lesson.id);
+  const content = canonicalId && publishedCanonicalContent.get(canonicalId);
+  if (!content) return lesson;
+  return quarantineInvalidExercises([withCanonicalLessonContent(lesson, content)])[0];
+}
+
 const CUSTOM_LESSON_CACHE = new Map<string, Lesson>();
 
 async function boundedProgressWrite(request: any) {
@@ -39,11 +73,10 @@ export const LessonService = {
    * Retrieve a lesson by ID (synchronous from memory/metadata).
    */
   getLessonById(lessonId: string): Lesson | null {
+    const canonical = getCurriculumLessonById(lessonId);
+    if (canonical) return applyPublishedLesson(canonical);
     return (
-      CUSTOM_LESSON_CACHE.get(lessonId) ||
-      getCurriculumLessonById(lessonId) ||
-      SAMPLE_LESSONS.find((l) => l.id === lessonId) ||
-      null
+      CUSTOM_LESSON_CACHE.get(lessonId) || SAMPLE_LESSONS.find((l) => l.id === lessonId) || null
     );
   },
 
@@ -60,6 +93,15 @@ export const LessonService = {
    * If already loaded into memory, resolves immediately.
    */
   async loadLessonById(lessonId: string): Promise<Lesson | null> {
+    const canonicalId = resolveCanonicalCurriculumId(lessonId);
+    if (canonicalId) {
+      const [bundled] = await Promise.all([
+        loadCurriculumLessonById(canonicalId),
+        refreshCanonicalContent(canonicalId),
+      ]);
+      return bundled ? applyPublishedLesson({ ...bundled, id: lessonId }) : null;
+    }
+
     const existing = this.getLessonById(lessonId);
     if (existing && existing.steps && existing.steps.length > 0) {
       return existing;

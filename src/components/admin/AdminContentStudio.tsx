@@ -47,6 +47,8 @@ import { Button } from '../ui/Button';
 import { toast } from '../../hooks/use-toast';
 import { ALL_JAPANESE_LESSONS } from '../../data/curriculum/curriculumLessons';
 import { AdminLessonService, type AdminLessonRecord } from '../../services/AdminLessonService';
+import { CanonicalLessonEditor } from './CanonicalLessonEditor';
+import type { Lesson } from '../../types/lesson';
 import { AdminLessonEditorModal } from './AdminLessonEditorModal';
 import { AdminLessonBulkImportModal } from './AdminLessonBulkImportModal';
 import type { AdminLessonLevel } from '../../services/AdminLessonService';
@@ -191,6 +193,7 @@ export const AdminContentStudio: React.FC = () => {
     'ALL' | 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
   >('ALL');
   const [showCurriculumQualityModal, setShowCurriculumQualityModal] = useState(false);
+  const [editingCanonicalLesson, setEditingCanonicalLesson] = useState<Lesson | null>(null);
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
   const [showBulkLessonImport, setShowBulkLessonImport] = useState(false);
   const [customLessons, setCustomLessons] = useState<AdminLessonRecord[]>([]);
@@ -2330,7 +2333,9 @@ export const AdminContentStudio: React.FC = () => {
 
                   <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
                     <span>⏱ {lesson.estimatedDurationMinutes} daqiqa</span>
-                    <span>{lesson.steps.length} ta bosqich</span>
+                    <Button variant="outline" onClick={() => setEditingCanonicalLesson(lesson)}>
+                      Tahrirlash
+                    </Button>
                   </div>
                 </div>
               );
@@ -2350,6 +2355,14 @@ export const AdminContentStudio: React.FC = () => {
 
       {/* ==================== 6. SCENARIOS TAB ==================== */}
       {activeSubTab === 'scenarios' && <AdminScenarioManager />}
+
+      {editingCanonicalLesson && (
+        <CanonicalLessonEditor
+          key={editingCanonicalLesson.id}
+          lesson={editingCanonicalLesson}
+          onClose={() => setEditingCanonicalLesson(null)}
+        />
+      )}
 
       {/* ==================== MODALS ==================== */}
 

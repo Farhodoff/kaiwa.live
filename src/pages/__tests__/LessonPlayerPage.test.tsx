@@ -4,6 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LessonPlayerPage } from '../LessonPlayerPage';
 import { LearningSignalService } from '../../services/LearningSignalService';
 import { LessonService } from '../../services/LessonService';
+import {
+  CanonicalLessonService,
+  editableLessonContent,
+} from '../../services/CanonicalLessonService';
 import { LearningOrchestrator } from '../../services/LearningOrchestrator';
 
 vi.mock('../../context/StudyPlannerContext', () => ({
@@ -66,11 +70,12 @@ describe('LessonPlayerPage', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.spyOn(CanonicalLessonService, 'readPublished').mockResolvedValue(null);
     vi.spyOn(LessonService, 'saveLessonProgress').mockResolvedValue(undefined);
     vi.spyOn(LessonService, 'completeLesson').mockResolvedValue(undefined as any);
   });
 
-  it('renders Japanese lesson properly with title, level, and Learn step', () => {
+  it('renders Japanese lesson properly with title, level, and Learn step', async () => {
     render(
       <MemoryRouter initialEntries={['/lesson/ja-n3-u1-l1']}>
         <Routes>
@@ -79,11 +84,45 @@ describe('LessonPlayerPage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText(/Passive Voice/i).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Passive Voice/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/JLPT N3/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Passive Voice Formation/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/褒/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/叱/).length).toBeGreaterThan(0);
+  });
+
+  it('shows a published canonical revision and reopens the bundled lesson after rollback', async () => {
+    const id = 'ja-n3-u1-l1';
+    const original = LessonService.getLessonById(id)!;
+    const remote = vi.mocked(CanonicalLessonService.readPublished);
+    remote.mockResolvedValueOnce({
+      ...editableLessonContent(original),
+      title: 'Tasdiqlangan N3 darsi',
+    });
+
+    const openLesson = () =>
+      render(
+        <MemoryRouter initialEntries={[`/lesson/${id}`]}>
+          <Routes>
+            <Route path="/lesson/:lessonId" element={<LessonPlayerPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+    const first = openLesson();
+    expect(
+      await screen.findByRole('heading', { name: 'Tasdiqlangan N3 darsi', level: 1 }),
+    ).toBeInTheDocument();
+    expect(LessonService.getLessonById(id)?.steps.map((step) => step.id)).toEqual(
+      original.steps.map((step) => step.id),
+    );
+    first.unmount();
+
+    openLesson();
+    expect(
+      await screen.findByRole('heading', { name: original.title, level: 1 }),
+    ).toBeInTheDocument();
+    expect(remote).toHaveBeenNthCalledWith(2, id);
   });
 
   it('opens a selected N4 lesson even when the learner has not completed N5', async () => {
@@ -130,7 +169,7 @@ describe('LessonPlayerPage', () => {
     );
 
     // Click next step button
-    const nextBtn = screen.getByRole('button', { name: /Keyingi Qadamga O'tish/i });
+    const nextBtn = await screen.findByRole('button', { name: /Keyingi Qadamga O'tish/i });
     fireEvent.click(nextBtn);
 
     // Now in Practice step (real curriculum content)
@@ -181,7 +220,7 @@ describe('LessonPlayerPage', () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Keyingi Qadamga O'tish/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keyingi Qadamga O'tish/i }));
     await screen.findByText(/To'g'ri majhul nisbat shaklini tanlang/i);
     expect(screen.getByRole('button', { name: /Keyingi Qadamga O'tish/i })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /Keyingi Qadamga O'tish/i }));
