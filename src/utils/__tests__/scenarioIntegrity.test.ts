@@ -31,12 +31,27 @@ describe('Speaking Conversation Scenarios Integrity Tests', () => {
     }
   });
 
-  it('5. Verify accurate scenario counts (0 English, 34 Japanese = 34 total)', () => {
+  it('registers the DK mock interview independently from the generic IT interview', () => {
+    expect(DEFAULT_SCENARIOS).toContainEqual(
+      expect.objectContaining({
+        id: 'it_job_interview_dk',
+        title_ja: 'IT Job Interview DK',
+        language: 'ja',
+        category: 'business',
+        difficulty: 'N2',
+        opening_line_ja: expect.stringContaining('声は聞こえていますか'),
+        context_prompt: expect.stringContaining('Excel'),
+      }),
+    );
+    expect(DEFAULT_SCENARIOS.some((scenario) => scenario.id === 'mensetsu_it')).toBe(true);
+  });
+
+  it('5. Verify accurate scenario counts (0 English, 35 Japanese = 35 total)', () => {
     const enScenarios = DEFAULT_SCENARIOS.filter((s) => s.language === 'en');
     const jaScenarios = DEFAULT_SCENARIOS.filter((s) => s.language === 'ja' || !s.language);
 
     expect(enScenarios.length).toBe(0);
-    expect(jaScenarios.length).toBe(34);
-    expect(DEFAULT_SCENARIOS.length).toBe(34);
+    expect(jaScenarios.length).toBe(35);
+    expect(DEFAULT_SCENARIOS.length).toBe(35);
   });
 });

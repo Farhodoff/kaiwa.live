@@ -1,3 +1,4 @@
+import { DK_INTERVIEW_SCENARIO } from '../../data/dkInterviewScenario';
 import { parseAIError } from './aiConfig';
 import { callCoachAI } from '../coachAI';
 import { callDeepSeek } from '../deepseek';
@@ -623,7 +624,8 @@ export const buildCoachPrompts = (
     history[history.length - 1].content.trim() === message.trim()
       ? history.slice(0, -1)
       : history;
-  const recentHistory = priorHistory.slice(-6);
+  const isDkInterview = scenario?.id === DK_INTERVIEW_SCENARIO.id;
+  const recentHistory = priorHistory.slice(isDkInterview ? -40 : -6);
   const historyText =
     recentHistory.length > 0
       ? recentHistory
@@ -818,26 +820,30 @@ You MUST respond with a VALID JSON object matching this schema exactly:
       Target Level: ${effectiveLevel === 'FREE' ? 'Free Conversation (フリートーク・自由会話)' : effectiveLevel}
       ${levelBoundary}
       ${weakItemsSnippet}
-      ${antiLoopDirective}
+      ${isDkInterview ? '' : antiLoopDirective}
 
       ${jsonContract}
 
       PEDAGOGICAL & DIALOGUE RULES:
       1. ONLY return a valid JSON object matching the contract. Do not include any text, preamble, or markdown outside the JSON.
       2. ${
-        effectiveLevel === 'FREE'
-          ? 'Keep responses natural, lively, and conversational (1-3 sentences). Act as an active conversation partner and coach. Discuss topics freely and naturally, and ask engaging, progressive follow-up questions that build on what the student said. NEVER repeat a question that was already asked or answered.'
-          : `Keep responses brief (1-2 sentences maximum, strictly adhering to ${effectiveLevel} linguistic and sentence length limits). Act as an active conversation partner and coach. Always encourage the student to speak more by asking a natural, progressive follow-up question strictly within their level that directly acknowledges their previous answer and moves the interaction forward. NEVER repeat a question already asked or answered. Even in realistic roleplays (waiter, clerk, station staff, friend), NEVER escalate vocabulary or use business Keigo above ${effectiveLevel}.`
+        isDkInterview
+          ? 'Follow the interview flow above. Ask one question at a time and close without another question when the interview ends.'
+          : effectiveLevel === 'FREE'
+            ? 'Keep responses natural, lively, and conversational (1-3 sentences). Act as an active conversation partner and coach. Discuss topics freely and naturally, and ask engaging, progressive follow-up questions that build on what the student said. NEVER repeat a question that was already asked or answered.'
+            : `Keep responses brief (1-2 sentences maximum, strictly adhering to ${effectiveLevel} linguistic and sentence length limits). Act as an active conversation partner and coach. Always encourage the student to speak more by asking a natural, progressive follow-up question strictly within their level that directly acknowledges their previous answer and moves the interaction forward. NEVER repeat a question already asked or answered. Even in realistic roleplays (waiter, clerk, station staff, friend), NEVER escalate vocabulary or use business Keigo above ${effectiveLevel}.`
       }
       3. For Japanese: "reply" and "ttsText" MUST be 100% Japanese (Kanji/Kana). NEVER mix Romaji or English into reply or ttsText. Romaji goes ONLY in "romaji" field for UI display.
       4. For English: "reply" and "ttsText" MUST be 100% English. "romaji" must be an empty string.
       5. Error Correction & Critique Policy:
          ${
-           effectiveLevel === 'FREE'
-             ? `Supportive correction: Only gently correct noticeable grammatical mistakes or unnatural phrasing while keeping the conversation flowing naturally. If the student speaks naturally, celebrate it ("hasError": false). Keep any explanation brief in Uzbek.`
-             : persona === 'roast'
-               ? `ROAST MODE IS ACTIVE: Call out errors with playful strictness and witty sarcasm calibrated strictly to ${effectiveLevel}. If the student gives an overly short answer, drops particles, or makes a grammar slip, roast them sharply using vocabulary and explanations suited for ${effectiveLevel}. Do NOT demand grammar or words beyond ${effectiveLevel}!`
-               : `Correct ONLY meaningful mistakes matching ${effectiveLevel} expectations (incorrect particles は/が/に/で/を, wrong verb/adjective forms, incorrect tenses, or unnatural vocabulary). Do NOT nitpick minor stylistic variations. If the student made no mistake, set "hasError": false. Keep explanations concise (1 short sentence).`
+           isDkInterview
+             ? 'Stay in character. Set "hasError" to false and defer feedback to the final session report.'
+             : effectiveLevel === 'FREE'
+               ? `Supportive correction: Only gently correct noticeable grammatical mistakes or unnatural phrasing while keeping the conversation flowing naturally. If the student speaks naturally, celebrate it ("hasError": false). Keep any explanation brief in Uzbek.`
+               : persona === 'roast'
+                 ? `ROAST MODE IS ACTIVE: Call out errors with playful strictness and witty sarcasm calibrated strictly to ${effectiveLevel}. If the student gives an overly short answer, drops particles, or makes a grammar slip, roast them sharply using vocabulary and explanations suited for ${effectiveLevel}. Do NOT demand grammar or words beyond ${effectiveLevel}!`
+                 : `Correct ONLY meaningful mistakes matching ${effectiveLevel} expectations (incorrect particles は/が/に/で/を, wrong verb/adjective forms, incorrect tenses, or unnatural vocabulary). Do NOT nitpick minor stylistic variations. If the student made no mistake, set "hasError": false. Keep explanations concise (1 short sentence).`
          }
       6. Vocabulary Engine: Provide 1 to 3 truly useful, contextual words or collocations with reading, meaning, and contextual example.
          CRITICAL REQUIREMENT FOR "meaning" FIELD:
