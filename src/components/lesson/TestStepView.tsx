@@ -8,6 +8,8 @@ import { useTTS } from '../../hooks/useTTS';
 import { useSafeT } from '../../hooks/useSafeT';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
+import { LoadingState } from '../ui/LoadingState';
+import { loadN5Attempt, recordN5Attempt } from '../../services/N5TestAttemptService';
 
 export interface MissedQuestionInfo {
   questionId: string;
@@ -21,6 +23,8 @@ interface TestStepViewProps {
   instructions: string;
   questions: TestQuestion[];
   passingScorePercentage?: number;
+  n5StepId?: string;
+  attemptUserId?: string;
   onCompleteTest?: (result: {
     score: number;
     total: number;
@@ -34,6 +38,8 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   instructions,
   questions,
   passingScorePercentage = 75,
+  n5StepId,
+  attemptUserId = 'guest',
   onCompleteTest,
   onDirtyChange,
 }) => {
@@ -42,6 +48,18 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
   const [attemptSeed, setAttemptSeed] = useState(0);
+  const [selection, setSelection] = useState<{ seed: number; questions: TestQuestion[] }>();
+  const waitingForQuestions = !!n5StepId && selection?.seed !== attemptSeed;
+
+  useEffect(() => {
+    if (!n5StepId) return;
+    const controller = new AbortController();
+    void loadN5Attempt(n5StepId, attemptUserId, questions, controller.signal).then((selected) => {
+      if (!controller.signal.aborted) setSelection({ seed: attemptSeed, questions: selected });
+    });
+    return () => controller.abort();
+  }, [attemptSeed, attemptUserId, n5StepId, questions]);
+
   const [furiganaMode, setFuriganaMode] = useState<FuriganaMode>('hover');
   const [audioError, setAudioError] = useState('');
   const [speaking, setSpeaking] = useState(false);
@@ -69,7 +87,7 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   }, [isCompleted]);
 
   const activeQuestions = useMemo(() => {
-    return questions.map((q) => {
+    return (n5StepId && selection ? selection.questions : questions).map((q) => {
       if (!q.options || q.options.length < 2) return q;
       const correctOptionText = q.options[q.correctAnswerIndex];
 
@@ -86,7 +104,7 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
         correctAnswerIndex: newCorrectIdx >= 0 ? newCorrectIdx : q.correctAnswerIndex,
       };
     });
-  }, [questions, attemptSeed]);
+  }, [questions, attemptSeed, n5StepId, selection]);
 
   const currentQuestion = activeQuestions[currentIdx];
   const totalQuestions = activeQuestions.length;
@@ -166,6 +184,9 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
 
     const percentage = Math.round((correctCount / totalQuestions) * 100);
     setIsCompleted(true);
+    if (n5StepId) {
+      recordN5Attempt(n5StepId, attemptUserId, activeQuestions.map(({ id }) => id), correctCount);
+    }
     onCompleteTest?.({
       score: correctCount,
       total: totalQuestions,
@@ -191,6 +212,8 @@ export const TestStepView: React.FC<TestStepViewProps> = ({
   }
   const scorePercentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
   const isPassed = totalQuestions > 0 && (score / totalQuestions) * 100 >= passingScorePercentage;
+
+  if (waitingForQuestions) return <LoadingState />;
 
   if (!currentQuestion && !isCompleted) {
     return <EmptyState compact title={t('common.emptyTitle')} />;
