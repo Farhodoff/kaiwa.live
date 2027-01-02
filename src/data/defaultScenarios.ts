@@ -1,4 +1,5 @@
 import { ConversationScenario } from '../components/speaking/scenarioTypes';
+import { DK_INTERVIEW_SCENARIO } from './dkInterviewScenario';
 
 export const DEFAULT_SCENARIOS: ConversationScenario[] = [
   // ==========================================
@@ -173,6 +174,7 @@ export const DEFAULT_SCENARIOS: ConversationScenario[] = [
     key_phrases: ['志望動機', '開発経験', '貴社に貢献', 'キャリアプラン', '自己PR'],
     is_custom: false,
   },
+  DK_INTERVIEW_SCENARIO,
   {
     id: 'business_koushou',
     language: 'ja',

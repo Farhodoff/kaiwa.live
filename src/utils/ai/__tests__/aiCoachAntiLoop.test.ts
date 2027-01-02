@@ -1,3 +1,4 @@
+import { DK_INTERVIEW_SCENARIO } from '../../../data/dkInterviewScenario';
 import { describe, it, expect } from 'vitest';
 import { buildCoachPrompts } from '../aiCoach';
 import { MINNA_SCENARIOS } from '../../../data/minnaScenarios';
@@ -103,4 +104,27 @@ describe('AI Coach Anti-Loop & Conversational Progression Verification', () => {
       expect(scenario?.difficulty).toBe('N1');
     }
   });
+});
+
+it('keeps early DK answers in context and reserves feedback for the report', () => {
+  const history = [
+    { role: 'user' as const, content: '大学ではITマネジメントを学びました。' },
+    ...Array.from({ length: 10 }, () => ({
+      role: 'assistant' as const,
+      content: '経験を教えてください。',
+    })),
+  ];
+
+  const { systemPrompt, userPrompt } = buildCoachPrompts(
+    '以上です。',
+    history,
+    'ja',
+    'roast',
+    DK_INTERVIEW_SCENARIO,
+  );
+
+  expect(userPrompt).toContain(history[0].content);
+  expect(systemPrompt).toContain('defer feedback to the final session report');
+  expect(systemPrompt).toContain('close without another question');
+  expect(systemPrompt).not.toContain('ROAST MODE IS ACTIVE');
 });
